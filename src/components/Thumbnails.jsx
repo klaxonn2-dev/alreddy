@@ -225,8 +225,6 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
               setGhostTarget(null);
               setGhostFade(false);
               setDragging(null);
-              setJustLanded(insertAt);
-              setTimeout(() => setJustLanded(null), 400);
             }, FADE_MS);
           }, FLY_MS);
         });
@@ -358,7 +356,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
                 onMouseDown, onPointerDown }) {
   const [hovered, setHovered] = useState(false);
 
-  const boxShadow   = justLanded ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
+  const boxShadow   = active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
   const borderColor = active ? 'transparent' : hovered ? t.borderHover : t.border;
 
   // During crossfade: tile transitions from 0→1 opacity while ghost fades 1→0
@@ -393,7 +391,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
         overflow:     'hidden',
         transition:   'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        animation:    justLanded ? 'tile-land 400ms ease forwards' : 'none',
+        animation:    'none',
       }} />
     </div>
   );
