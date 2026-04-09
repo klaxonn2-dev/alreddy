@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import { useStorage, useMutation } from '../liveblocks.config';
 
-export default function DrawingCanvas({ activeSlide, isPresenter }) {
+export default function DrawingCanvas({ activeSlide, isParticipant }) {
   const canvasRef = useRef(null);
   const isDrawingRef = useRef(false);
   const currentPointsRef = useRef([]);
@@ -65,10 +65,10 @@ export default function DrawingCanvas({ activeSlide, isPresenter }) {
   };
 
   const startDraw = useCallback((e) => {
-    if (!drawMode || !isPresenter) return;
+    if (!drawMode || !isParticipant) return;
     isDrawingRef.current = true;
     currentPointsRef.current = [getPoint(e)];
-  }, [drawMode, isPresenter]);
+  }, [drawMode, isParticipant]);
 
   const draw = useCallback((e) => {
     if (!isDrawingRef.current) return;
@@ -78,7 +78,6 @@ export default function DrawingCanvas({ activeSlide, isPresenter }) {
     const pts = currentPointsRef.current;
     currentPointsRef.current.push(point);
 
-    // Preview locally
     if (pts.length >= 1) {
       ctx.beginPath();
       ctx.strokeStyle = '#FF6B9D';
@@ -116,11 +115,11 @@ export default function DrawingCanvas({ activeSlide, isPresenter }) {
         onMouseLeave={endDraw}
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%',
-          pointerEvents: drawMode && isPresenter ? 'auto' : 'none',
-          cursor: drawMode && isPresenter ? 'crosshair' : 'default',
+          pointerEvents: drawMode && isParticipant ? 'auto' : 'none',
+          cursor: drawMode && isParticipant ? 'crosshair' : 'default',
         }}
       />
-      {isPresenter && (
+      {isParticipant && (
         <div style={{
           position: 'absolute', bottom: 16, right: 16,
           display: 'flex', gap: 8, zIndex: 10,
