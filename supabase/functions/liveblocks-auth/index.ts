@@ -35,9 +35,17 @@ Deno.serve(async (req) => {
     || 'Anonymous';
   const avatar = user.user_metadata?.avatar_url || '';
 
+  // Read role from presentation_users; default to 'viewer' if not found
+  const { data: pu } = await supabase
+    .from('presentation_users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+  const role: string = pu?.role ?? 'viewer';
+
   const { body } = await liveblocks.identifyUser(
     { userId: user.id },
-    { userInfo: { name, avatar } }
+    { userInfo: { name, avatar, role } }
   );
 
   return new Response(body, {
