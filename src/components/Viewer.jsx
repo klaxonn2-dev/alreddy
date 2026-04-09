@@ -225,17 +225,16 @@ export default function Viewer({ slug, user }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-          {!loaderLeaving && (
-            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: '50%',
-                border: `2px solid ${t.surface3}`,
-                borderTopColor: t.accent,
-                animation: 'spin 0.7s linear infinite',
-                willChange: 'transform',
-              }} />
-            </div>
-          )}
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+            opacity: loaderLeaving ? 0 : 1, transition: loaderLeaving ? 'opacity 300ms ease' : 'none' }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: '50%',
+              border: `2px solid ${t.surface3}`,
+              borderTopColor: t.accent,
+              animation: 'spin 0.7s linear infinite',
+              willChange: 'transform',
+            }} />
+          </div>
         </div>
       )}
 
