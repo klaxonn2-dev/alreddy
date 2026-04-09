@@ -5,7 +5,7 @@ import { t } from '../tokens';
 const TILE_W    = 200;
 const TILE_H    = Math.round(TILE_W * 810 / 1440); // 113
 const NUM_W     = 22;
-const TILE_GAP  = 8;
+const TILE_GAP  = 10;
 const TILE_STEP = TILE_H + 10; // 123
 const PAD_TOP   = 12;
 
