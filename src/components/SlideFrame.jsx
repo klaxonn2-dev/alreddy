@@ -7,6 +7,9 @@ const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckI
     goTo(index) {
       iframeRef.current?.contentWindow?.postMessage({ type: 'goTo', index }, '*');
     },
+    reorder(order) {
+      iframeRef.current?.contentWindow?.postMessage({ type: 'reorder', order }, '*');
+    },
   }));
 
   useEffect(() => {
