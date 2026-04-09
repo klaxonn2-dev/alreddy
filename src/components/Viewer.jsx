@@ -16,7 +16,8 @@ function loadSavedOrder(slug) {
 export default function Viewer({ slug, user }) {
   const [slideCount,  setSlideCount]  = useState(1);
   const [slideOrder,  setSlideOrder]  = useState(() => loadSavedOrder(slug));
-  const [deckReady,   setDeckReady]   = useState(false);
+  const [deckReady,    setDeckReady]   = useState(false);
+  const [loaderVisible, setLoaderVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasJoined,   setHasJoined]   = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
@@ -69,6 +70,13 @@ export default function Viewer({ slug, user }) {
   useEffect(() => {
     frameRef.current?.setEmbedMode(true);
   }, [isFullscreen]);
+
+  // Remove loader from DOM after blur-out transition completes
+  useEffect(() => {
+    if (!deckReady) return;
+    const t = setTimeout(() => setLoaderVisible(false), 700);
+    return () => clearTimeout(t);
+  }, [deckReady]);
 
   // Prevent page scroll while viewer is mounted
   useEffect(() => {
@@ -202,11 +210,16 @@ export default function Viewer({ slug, user }) {
         </div>
       )}
 
-      {/* Loader — shown until deck iframe responds with deckInfo */}
-      {!deckReady && (
+      {/* Loader — fades + blurs out once deck iframe is ready */}
+      {loaderVisible && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 9000,
-          background: '#000',
+          background: 'rgba(0,0,0,0.92)',
+          backdropFilter:       `blur(${deckReady ? 0 : 20}px)`,
+          WebkitBackdropFilter: `blur(${deckReady ? 0 : 20}px)`,
+          opacity:    deckReady ? 0 : 1,
+          transition: 'opacity 600ms ease, backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease',
+          pointerEvents: deckReady ? 'none' : 'auto',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
@@ -215,6 +228,8 @@ export default function Viewer({ slug, user }) {
             border: `2px solid ${t.surface3}`,
             borderTopColor: t.accent,
             animation: 'spin 0.7s linear infinite',
+            opacity:    deckReady ? 0 : 1,
+            transition: 'opacity 200ms ease',
           }} />
         </div>
       )}
