@@ -18,10 +18,9 @@ const KEYFRAMES = `
     100% { transform: translateX(200%) }
   }
   @keyframes tile-land {
-    0%   { transform: scale(1.05); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 6px ${t.accent}; }
-    55%  { transform: scale(0.97); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px ${t.accent}80; }
-    80%  { transform: scale(1.01); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 3px ${t.accent}40; }
-    100% { transform: scale(1.0);  box-shadow: none; }
+    0%   { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 6px ${t.accent}; }
+    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px ${t.accent}60; }
+    100% { box-shadow: none; }
   }
   body.thumbnails-dragging iframe { pointer-events: none !important; }
 `;
@@ -35,15 +34,18 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   const [dragGhostX,   setDragGhostX]   = useState(0);
   const [justLanded,   setJustLanded]   = useState(null);
   const [noTransition, setNoTransition] = useState(false);
+  const [ghostFadeOut, setGhostFadeOut] = useState(false);
 
   const scrollRef       = useRef(null);
   const rafRef          = useRef(null);
   const scrollDirRef    = useRef(0);
-  // Always-fresh refs so event handlers see current values without stale closures
   const dragOverRef     = useRef(null);
   const orderRef        = useRef(order);
   const activeSlideRef  = useRef(activeSlide);
   const onReorderRef    = useRef(onReorder);
+  // Prevents onMove from updating position while ghost is fading out
+  const isFinishingRef  = useRef(false);
+
   useEffect(() => { orderRef.current = order; });
   useEffect(() => { activeSlideRef.current = activeSlide; });
   useEffect(() => { onReorderRef.current = onReorder; });
@@ -110,26 +112,25 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
-  // ── Pointer drag (replaces HTML5 drag API) ────────────────────
-  const pendingDrag = useRef(null); // { pos, startX, startY } before threshold
+  // ── Pointer drag ──────────────────────────────────────────────
+  const pendingDrag = useRef(null);
 
   const handleTilePointerDown = useCallback((pos, e) => {
     if (e.button !== 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     pendingDrag.current = {
       pos,
-      startX:  e.clientX,
-      startY:  e.clientY,
-      tileLeft: rect.left,       // fixed X — no horizontal drift
+      startX:   e.clientX,
+      startY:   e.clientY,
+      tileLeft: rect.left,
       offsetY:  e.clientY - rect.top,
     };
   }, []);
 
-  const DRAG_THRESHOLD = 6; // px before drag activates
+  const DRAG_THRESHOLD = 6;
 
   useEffect(() => {
     if (dragging === null) {
-      // Handle pre-drag threshold tracking
       const onPreMove = (e) => {
         const p = pendingDrag.current;
         if (!p) return;
@@ -142,6 +143,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           setDragXY({ x: e.clientX, y: e.clientY });
           setDragOffsetY(p.offsetY);
           setDragGhostX(p.tileLeft);
+          setGhostFadeOut(false);
+          isFinishingRef.current = false;
           setJustLanded(null);
         }
       };
@@ -155,6 +158,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
     }
 
     const onMove = (e) => {
+      if (isFinishingRef.current) return;
       setDragXY({ x: e.clientX, y: e.clientY });
       const pos = posFromCursorY(e.clientY);
       if (pos !== null) {
@@ -166,14 +170,16 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
     const onUp = () => {
       stopAutoScroll();
-      const dropPos  = dragOverRef.current;
-      const srcPos   = dragging; // captured at effect registration, correct
+      const dropPos = dragOverRef.current;
+      const srcPos  = dragging;
+
       if (dropPos !== null && dropPos !== srcPos) {
-        const currentOrder  = orderRef.current;
-        const next          = [...currentOrder];
-        const [moved]       = next.splice(srcPos, 1);
+        const currentOrder = orderRef.current;
+        const next = [...currentOrder];
+        const [moved] = next.splice(srcPos, 1);
         next.splice(srcPos < dropPos ? dropPos - 1 : dropPos, 0, moved);
 
+        // Disable transform transitions so other tiles snap instantly to new positions
         setNoTransition(true);
         requestAnimationFrame(() => requestAnimationFrame(() => setNoTransition(false)));
         setOrder(next);
@@ -182,12 +188,28 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
         onReorderRef.current?.(next, newActivePos >= 0 ? newActivePos : activeSlideRef.current);
 
         const insertAt = srcPos < dropPos ? dropPos - 1 : dropPos;
-        setJustLanded(insertAt);
-        setTimeout(() => setJustLanded(null), 500);
+
+        // Phase 1: ghost fades out at drop position, dragged tile stays invisible
+        // (dragging = insertAt keeps isSource=true for the tile in its new position)
+        isFinishingRef.current = true;
+        setGhostFadeOut(true);
+        setDragging(insertAt);
+        setDragOver(null);
+        dragOverRef.current = null;
+
+        // Phase 2: ghost is gone, tile fades in with glow
+        setTimeout(() => {
+          isFinishingRef.current = false;
+          setGhostFadeOut(false);
+          setDragging(null);
+          setJustLanded(insertAt);
+          setTimeout(() => setJustLanded(null), 500);
+        }, 260);
+      } else {
+        setDragging(null);
+        setDragOver(null);
+        dragOverRef.current = null;
       }
-      setDragging(null);
-      setDragOver(null);
-      dragOverRef.current = null;
     };
 
     window.addEventListener('pointermove', onMove);
@@ -274,7 +296,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
         </div>
       </div>
 
-      {/* Floating drag preview */}
+      {/* Floating drag ghost */}
       {dragging !== null && createPortal(
         <div style={{
           position:      'fixed',
@@ -286,6 +308,11 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           overflow:      'hidden',
           pointerEvents: 'none',
           zIndex:        9999,
+          opacity:       ghostFadeOut ? 0 : 1,
+          transform:     ghostFadeOut ? 'scale(0.88)' : 'scale(1)',
+          transition:    ghostFadeOut
+            ? 'opacity 240ms ease, transform 240ms cubic-bezier(0.32,0.72,0,1)'
+            : 'none',
           boxShadow:     `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
           border:        `1px solid ${t.accent}`,
           background:    `${t.surface2} url("/decks/thumbs/${slug}/${order[dragging] + 1}.jpg?v=2") center/cover no-repeat`,
@@ -301,9 +328,8 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
                 onMouseDown, onPointerDown }) {
   const [hovered, setHovered] = useState(false);
 
-  const showLandAnim = justLanded; // plays on both active and non-active
-  const boxShadow    = showLandAnim ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
-  const borderColor  = active ? 'transparent' : hovered ? t.borderHover : t.border;
+  const boxShadow   = justLanded ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
+  const borderColor = active ? 'transparent' : hovered ? t.borderHover : t.border;
 
   return (
     <div
@@ -324,15 +350,15 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
       }}
     >
       <div style={{
-        width:               TILE_W,
-        height:              TILE_H,
-        borderRadius:        6,
-        border:              `1px solid ${borderColor}`,
-        background:          `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2") center/cover no-repeat`,
-        overflow:            'hidden',
-        transition:          'border-color 140ms ease, box-shadow 180ms ease',
+        width:        TILE_W,
+        height:       TILE_H,
+        borderRadius: 6,
+        border:       `1px solid ${borderColor}`,
+        background:   `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2") center/cover no-repeat`,
+        overflow:     'hidden',
+        transition:   'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        animation:           showLandAnim ? 'tile-land 420ms cubic-bezier(0.32,0.72,0,1) forwards' : 'none',
+        animation:    justLanded ? 'tile-land 400ms ease forwards' : 'none',
       }} />
     </div>
   );
