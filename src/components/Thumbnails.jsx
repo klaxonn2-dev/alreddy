@@ -70,10 +70,9 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
 
   // ── Drag handlers ─────────────────────────────────────────────
   const handleDragStart = useCallback((pos) => {
-    if (!isPresenter) return;
     setDragging(pos);
     setDragOver(pos);
-  }, [isPresenter]);
+  }, []);
 
   const handleTileDragOver = useCallback((pos, e) => {
     if (dragging === null) return;
@@ -161,7 +160,6 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
             origIdx={origIdx}
             pos={pos}
             active={origIdx === activeSlide}
-            isPresenter={isPresenter}
             dragging={dragging === pos}
             isDragTarget={dragOver === pos && dragging !== null && dragging !== pos}
             onClick={() => onSelect(origIdx)}
@@ -195,7 +193,7 @@ function DropLine() {
 }
 
 // ── Individual tile ───────────────────────────────────────────
-function Tile({ slug, origIdx, pos, active, isPresenter, dragging, isDragTarget,
+function Tile({ slug, origIdx, pos, active, dragging, isDragTarget,
                 onClick, onDragStart, onDragOver, onDrop, onDragEnd }) {
   const [shouldLoad, setShouldLoad] = useState(false);
   const [loaded,     setLoaded]     = useState(false);
@@ -222,7 +220,7 @@ function Tile({ slug, origIdx, pos, active, isPresenter, dragging, isDragTarget,
       <div
         ref={rootRef}
         data-drag-pos={pos}
-        draggable={isPresenter}
+        draggable
         onClick={onClick}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -231,7 +229,7 @@ function Tile({ slug, origIdx, pos, active, isPresenter, dragging, isDragTarget,
         onDrop={(e)      => { e.preventDefault(); onDrop(); }}
         onDragEnd={onDragEnd}
         style={{
-          cursor: isPresenter ? 'grab' : 'pointer',
+          cursor: dragging ? 'grabbing' : 'grab',
           opacity: dragging ? 0.3 : 1,
           marginBottom: 8,
           transition: 'opacity 150ms',
