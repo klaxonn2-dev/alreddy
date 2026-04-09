@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { useStorage, useMutation, useSelf } from '../liveblocks.config';
+import { useStorage, useMutation, useSelf, useUpdateMyPresence } from '../liveblocks.config';
 import SlideFrame from './SlideFrame';
 import Thumbnails from './Thumbnails';
 import PresenceBar from './PresenceBar';
+import CursorOverlay from './CursorOverlay';
 
 export default function Viewer({ slug, user }) {
   const [slideCount, setSlideCount] = useState(1);
@@ -13,6 +14,7 @@ export default function Viewer({ slug, user }) {
   const presenterId = useStorage((root) => root.presenterId);
   const self = useSelf();
   const isPresenter = self?.id === presenterId;
+  const updateMyPresence = useUpdateMyPresence();
 
   // Mutations — write to Liveblocks Storage
   const goToSlide = useMutation(({ storage }, index) => {
@@ -36,6 +38,20 @@ export default function Viewer({ slug, user }) {
       goToSlide(idx);
     }
   }, [isPresenter, goToSlide]);
+
+  const handleMouseMove = useCallback((e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    updateMyPresence({
+      cursor: {
+        x: (e.clientX - rect.left) / rect.width,
+        y: (e.clientY - rect.top) / rect.height,
+      },
+    });
+  }, [updateMyPresence]);
+
+  const handleMouseLeave = useCallback(() => {
+    updateMyPresence({ cursor: null });
+  }, [updateMyPresence]);
 
   // Only presenter can change slides via thumbnails
   const handleSelect = useCallback((idx) => {
@@ -72,13 +88,18 @@ export default function Viewer({ slug, user }) {
           activeSlide={currentSlide ?? 0}
           onSelect={handleSelect}
         />
-        <div style={{ flex: 1, position: 'relative' }}>
+        <div
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={{ flex: 1, position: 'relative' }}
+        >
           <SlideFrame
             ref={frameRef}
             slug={slug}
             onSlideChange={handleSlideChange}
             onDeckInfo={setSlideCount}
           />
+          <CursorOverlay />
         </div>
       </div>
     </div>
