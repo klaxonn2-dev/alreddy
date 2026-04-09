@@ -1,33 +1,35 @@
+// Design tokens — Framer dark aesthetic
+// Flat, solid, zero glass. Tight spacing. One accent.
 export const t = {
-  bg: '#0d0d0d',
-  surface1: '#111111',
-  surface2: '#181818',
-  surface3: '#1f1f1f',
-  border: 'rgba(255,255,255,0.06)',
-  borderHover: 'rgba(255,255,255,0.11)',
-  accent: '#9b8fff',
-  accentDim: 'rgba(155, 143, 255, 0.12)',
-  text: '#f0f0f0',
-  textSub: '#888',
-  textMuted: '#4a4a4a',
-  font: "'Outfit', system-ui, sans-serif",
-  ease: 'cubic-bezier(0.32, 0.72, 0, 1)',
-  trans: 'all 250ms cubic-bezier(0.32, 0.72, 0, 1)',
-  r: { sm: '6px', md: '10px', lg: '14px', xl: '20px', '2xl': '28px' },
+  bg:          '#111111',
+  surface1:    '#1a1a1a',   // card / panel
+  surface2:    '#1f1f1f',   // hover
+  surface3:    '#252525',   // active / pressed / selected
+  border:      '#252525',   // solid borders — no rgba
+  borderHover: '#2e2e2e',
+  accent:      '#f06840',   // single accent — coral
+  accentDim:   'rgba(240,104,64,0.12)',
+  text:        '#f2f2f2',
+  textSub:     '#888888',
+  textMuted:   '#555555',
+  font:        "'Outfit', system-ui, sans-serif",
+  ease:        'cubic-bezier(0.32, 0.72, 0, 1)',
+  trans:       'all 200ms cubic-bezier(0.32, 0.72, 0, 1)',
+  r: { sm: '5px', md: '8px', lg: '10px', xl: '12px', '2xl': '16px' },
 };
 
 export const accentColors = {
-  violet: '#9b8fff',
-  lime:   '#b5e85a',
-  blue:   '#6eb5ff',
-  coral:  '#ff7a5a',
-  pink:   '#ff8ac1',
+  violet: '#8b7fff',
+  lime:   '#a8d94e',
+  blue:   '#5aa8f5',
+  coral:  '#f06840',
+  pink:   '#e87ab8',
 };
 
 export const accentBg = {
-  violet: 'rgba(155, 143, 255, 0.08)',
-  lime:   'rgba(181, 232, 90, 0.08)',
-  blue:   'rgba(110, 181, 255, 0.08)',
-  coral:  'rgba(255, 122, 90, 0.08)',
-  pink:   'rgba(255, 138, 193, 0.08)',
+  violet: 'rgba(139,127,255,0.1)',
+  lime:   'rgba(168,217,78,0.1)',
+  blue:   'rgba(90,168,245,0.1)',
+  coral:  'rgba(240,104,64,0.1)',
+  pink:   'rgba(232,122,184,0.1)',
 };

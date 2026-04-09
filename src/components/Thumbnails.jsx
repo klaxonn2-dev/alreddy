@@ -1,14 +1,14 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { t } from '../tokens';
 
-// Sidebar is 200px, padding 8px each side → 184px usable
+// Layout: sidebar 200px, padding 8px each side → 184px usable
 // NUM_W (18) + TILE_GAP (6) + TILE_W (160) = 184 ✓
 const TILE_W    = 160;
 const TILE_H    = Math.round(TILE_W * 810 / 1440); // 90
 const SCALE     = TILE_W / 1440;
 const NUM_W     = 18;
 const TILE_GAP  = 6;
-const TILE_STEP = TILE_H + 8; // 98 — distance from one tile top to the next
+const TILE_STEP = TILE_H + 8; // 98 — vertical distance between tile top edges
 
 const SCROLL_ZONE  = 64;
 const SCROLL_SPEED = 10;
@@ -19,17 +19,17 @@ const KEYFRAMES = `
     100% { transform: translateX(200%) }
   }
   @keyframes tile-land {
-    0%   { box-shadow: 0 0 0 2px ${t.accent}; }
-    60%  { box-shadow: 0 0 0 2px ${t.accent}60; }
-    100% { box-shadow: 0 0 0 0px ${t.accent}00; }
+    0%   { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}; }
+    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}60; }
+    100% { box-shadow: none; }
   }
 `;
 
 export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter, onSelect, onReorder }) {
   const [order,      setOrder]      = useState(() => Array.from({ length: slideCount }, (_, i) => i));
-  const [dragging,   setDragging]   = useState(null); // pos index being dragged
-  const [dragOver,   setDragOver]   = useState(null); // pos index under cursor
-  const [justLanded, setJustLanded] = useState(null); // pos index that just received drop
+  const [dragging,   setDragging]   = useState(null);
+  const [dragOver,   setDragOver]   = useState(null);
+  const [justLanded, setJustLanded] = useState(null);
 
   const scrollRef     = useRef(null);
   const rafRef        = useRef(null);
@@ -40,17 +40,18 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     setOrder(Array.from({ length: slideCount }, (_, i) => i));
   }, [slideCount]);
 
-  // Auto-scroll thumbnail list to keep active tile visible
+  // Auto-scroll to keep active tile visible (skip during drag)
   useEffect(() => {
     if (dragging !== null) return;
     const el = scrollRef.current;
     if (!el) return;
-    const tile = el.querySelector(`[data-slide-orig="${activeSlide}"]`);
+    // Active tile is found by its current position (data-drag-pos), not origIdx
+    const tile = el.querySelector(`[data-drag-pos="${activeSlide}"]`);
     if (tile) tile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeSlide, dragging]);
 
   // Virtual order: what the list would look like if dropped right now.
-  // Used to compute translateY for each tile so they animate into the preview position.
+  // Used to compute translateY offsets for animated tile shifting.
   const virtualOrder = useMemo(() => {
     if (dragging === null || dragOver === null || dragging === dragOver) return null;
     const next = [...order];
@@ -70,6 +71,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     const el = scrollRef.current;
     if (!el || scrollDirRef.current === 0) return;
     el.scrollTop += scrollDirRef.current * SCROLL_SPEED;
+    // Re-detect target by visual position after scroll
     const under = document.elementFromPoint(lastCursorRef.current.x, lastCursorRef.current.y);
     const tile  = under?.closest('[data-drag-pos]');
     if (tile) {
@@ -104,18 +106,20 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     setJustLanded(null);
   }, []);
 
-  const handleTileDragOver = useCallback((pos, e) => {
-    if (dragging === null) return;
-    lastCursorRef.current = { x: e.clientX, y: e.clientY };
-    updateAutoScroll(e.clientY);
-    setDragOver(pos);
-  }, [dragging, updateAutoScroll]);
-
+  // ALL dragover detection goes through the container using elementFromPoint.
+  // This correctly handles CSS-transformed tiles (visual ≠ layout position).
   const handleContainerDragOver = useCallback((e) => {
     if (dragging === null) return;
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
     lastCursorRef.current = { x: e.clientX, y: e.clientY };
     updateAutoScroll(e.clientY);
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const tile  = under?.closest('[data-drag-pos]');
+    if (tile) {
+      const pos = parseInt(tile.dataset.dragPos, 10);
+      if (!isNaN(pos)) setDragOver(pos);
+    }
   }, [dragging, updateAutoScroll]);
 
   const handleDragEnd = useCallback(() => {
@@ -124,9 +128,13 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     setDragOver(null);
   }, [stopAutoScroll]);
 
-  const handleDrop = useCallback((dropPos) => {
+  // Drop is handled by the container using the current dragOver state
+  const handleContainerDrop = useCallback((e) => {
+    e.preventDefault();
     stopAutoScroll();
-    if (dragging === null || dragging === dropPos) {
+    if (dragging === null) return;
+    const dropPos = dragOver;
+    if (dropPos === null || dropPos === dragging) {
       setDragging(null);
       setDragOver(null);
       return;
@@ -141,7 +149,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     onReorder?.(next);
     setJustLanded(insertAt);
     setTimeout(() => setJustLanded(null), 500);
-  }, [dragging, order, onReorder, stopAutoScroll]);
+  }, [dragging, dragOver, order, onReorder, stopAutoScroll]);
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
@@ -174,14 +182,14 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
         </span>
       </div>
 
-      {/* Scrollable tile list */}
+      {/* Scrollable tile list — all drag events handled here */}
       <div
         ref={scrollRef}
         onDragOver={handleContainerDragOver}
+        onDrop={handleContainerDrop}
         style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '10px 8px', display: 'flex', flexDirection: 'column' }}
       >
         {order.map((origIdx, pos) => {
-          // How far this tile should visually shift from its natural position
           const deltaY = (dragging === pos || !virtualOrder)
             ? 0
             : (virtualOrder.indexOf(origIdx) - pos) * TILE_STEP;
@@ -192,14 +200,12 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
               slug={slug}
               origIdx={origIdx}
               pos={pos}
-              active={origIdx === activeSlide}
+              active={pos === activeSlide}
               isSource={dragging === pos}
               justLanded={justLanded === pos}
               deltaY={deltaY}
-              onClick={() => onSelect(origIdx)}
+              onClick={() => onSelect(pos)}
               onDragStart={() => handleDragStart(pos)}
-              onDragOver={(e) => handleTileDragOver(pos, e)}
-              onDrop={() => handleDrop(pos)}
               onDragEnd={handleDragEnd}
             />
           );
@@ -211,12 +217,12 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
 
 // ── Individual tile ───────────────────────────────────────────
 function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
-                onClick, onDragStart, onDragOver, onDrop, onDragEnd }) {
+                onClick, onDragStart, onDragEnd }) {
   const [shouldLoad, setShouldLoad] = useState(false);
   const [loaded,     setLoaded]     = useState(false);
   const [hovered,    setHovered]    = useState(false);
   const rootRef  = useRef(null);
-  const thumbRef = useRef(null); // reference to the thumbnail frame div (used for ghost image)
+  const thumbRef = useRef(null);
 
   // Lazy-load via IntersectionObserver
   useEffect(() => {
@@ -228,7 +234,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
     return () => io.disconnect();
   }, []);
 
-  // Custom drag ghost: elevated thumbnail card (no number, no iframe blank)
+  // Custom drag ghost: elevated, slightly rotated thumbnail card
   const handleDragStartInternal = useCallback((e) => {
     e.dataTransfer.effectAllowed = 'move';
     if (thumbRef.current) {
@@ -257,24 +263,23 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
     onDragStart();
   }, [onDragStart]);
 
-  const borderColor = active ? t.accent : hovered ? t.borderHover : t.border;
-  const boxShadow   = justLanded
-    ? `0 0 0 2px ${t.accent}`
+  // Active: thin border + outer ring separated by a gap (surface1 color matches bg)
+  // gap shadow uses t.surface1, outer ring uses t.accent
+  const boxShadow = justLanded
+    ? undefined // handled by animation
     : active
-      ? `0 0 0 1px ${t.accent}30`
+      ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}`
       : 'none';
 
+  const border = `1px solid ${active ? t.accent : hovered ? t.borderHover : t.border}`;
+
   return (
-    // Outer row: holds number + thumbnail, handles drop events
     <div
       ref={rootRef}
       data-drag-pos={pos}
-      data-slide-orig={origIdx}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; onDragOver(e); }}
-      onDrop={(e) => { e.preventDefault(); onDrop(); }}
       style={{
         display:      'flex',
         alignItems:   'center',
@@ -289,24 +294,24 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
         cursor:       'default',
       }}
     >
-      {/* Slide number — static, not part of drag */}
+      {/* Slide number — position-based, not tied to original index */}
       <div style={{
-        width:             NUM_W,
-        flexShrink:        0,
-        textAlign:         'right',
-        fontSize:          10,
-        fontWeight:        active ? 600 : 400,
-        color:             active ? t.accent : t.textMuted,
+        width:              NUM_W,
+        flexShrink:         0,
+        textAlign:          'right',
+        fontSize:           10,
+        fontWeight:         active ? 600 : 400,
+        color:              active ? t.accent : t.textMuted,
         fontVariantNumeric: 'tabular-nums',
-        fontFamily:        t.font,
-        lineHeight:        1,
-        transition:        'color 140ms ease',
-        pointerEvents:     'none',
+        fontFamily:         t.font,
+        lineHeight:         1,
+        transition:         'color 140ms ease',
+        pointerEvents:      'none',
       }}>
-        {String(origIdx + 1).padStart(2, '0')}
+        {String(pos + 1).padStart(2, '0')}
       </div>
 
-      {/* Thumbnail — only this part is draggable */}
+      {/* Thumbnail — only this div is draggable */}
       <div
         draggable
         onDragStart={handleDragStartInternal}
@@ -320,7 +325,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
             height:       TILE_H,
             borderRadius: 6,
             overflow:     'hidden',
-            border:       `1.5px solid ${borderColor}`,
+            border,
             background:   t.surface3,
             position:     'relative',
             transition:   'border-color 140ms ease, box-shadow 180ms ease',

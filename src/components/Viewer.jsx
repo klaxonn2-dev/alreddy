@@ -8,11 +8,12 @@ import CursorOverlay from './CursorOverlay';
 import DrawingCanvas from './DrawingCanvas';
 
 export default function Viewer({ slug, user }) {
-  const [slideCount, setSlideCount] = useState(1);
+  const [slideCount,  setSlideCount]  = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [hasJoined, setHasJoined] = useState(false);
+  const [hasJoined,   setHasJoined]   = useState(false);
+  const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const containerRef = useRef(null);
-  const frameRef = useRef(null);
+  const frameRef     = useRef(null);
 
   const currentSlide = useStorage((root) => root.currentSlide);
   const presenterId  = useStorage((root) => root.presenterId);
@@ -72,21 +73,22 @@ export default function Viewer({ slug, user }) {
     if (!isPresenter) return;
     const handler = (e) => {
       if (document.activeElement?.tagName === 'IFRAME') return;
-      const active = currentSlide ?? 0;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
-        const next = Math.min(active + 1, slideCount - 1);
-        if (next !== active) { e.preventDefault(); goToSlide(next); }
+        const next = Math.min(localSlide + 1, slideCount - 1);
+        if (next !== localSlide) { e.preventDefault(); goToSlide(next); }
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        const prev = Math.max(active - 1, 0);
-        if (prev !== active) { e.preventDefault(); goToSlide(prev); }
+        const prev = Math.max(localSlide - 1, 0);
+        if (prev !== localSlide) { e.preventDefault(); goToSlide(prev); }
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isPresenter, currentSlide, slideCount, goToSlide]);
+  }, [isPresenter, localSlide, slideCount, goToSlide]);
 
+  // Always track slide from iframe — this is the source of truth for sidebar + nav
   const handleSlideChange = useCallback((idx) => {
+    setLocalSlide(idx);
     if (isPresenter) goToSlide(idx);
   }, [isPresenter, goToSlide]);
 
@@ -99,9 +101,11 @@ export default function Viewer({ slug, user }) {
     updateMyPresence({ cursor: null });
   }, [updateMyPresence]);
 
+  // Clicking a thumbnail navigates for everyone; only presenter syncs others
   const handleSelect = useCallback((idx) => {
-    if (!isPresenter) return;
-    goToSlide(idx);
+    setLocalSlide(idx);
+    frameRef.current?.goTo(idx);
+    if (isPresenter) goToSlide(idx);
   }, [isPresenter, goToSlide]);
 
   const handleReorder = useCallback((newOrder) => {
@@ -124,7 +128,7 @@ export default function Viewer({ slug, user }) {
     setHasJoined(true);
   };
 
-  const active = currentSlide ?? 0;
+  const active = localSlide;
   const total  = slideCount;
 
   const navPrev = () => { if (!isPresenter) return; const p = Math.max(active - 1, 0); if (p !== active) goToSlide(p); };
