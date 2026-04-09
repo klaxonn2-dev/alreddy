@@ -25,6 +25,11 @@ const KEYFRAMES = `
   body.thumbnails-dragging iframe { pointer-events: none !important; }
 `;
 
+// Ghost fly duration (ms) — tile crossfade starts after this
+const FLY_MS   = 200;
+// Crossfade duration (ms)
+const FADE_MS  = 140;
+
 export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder }) {
   const [order,        setOrder]        = useState(() => Array.from({ length: slideCount }, (_, i) => i));
   const [dragging,     setDragging]     = useState(null);
@@ -34,17 +39,20 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   const [dragGhostX,   setDragGhostX]   = useState(0);
   const [justLanded,   setJustLanded]   = useState(null);
   const [noTransition, setNoTransition] = useState(false);
-  const [ghostFadeOut, setGhostFadeOut] = useState(false);
+  // Ghost fly-to target — when set, ghost CSS-transitions to the tile's DOM position
+  const [ghostTarget,  setGhostTarget]  = useState(null); // { left, top } | null
+  // True during the crossfade phase (ghost opacity → 0, tile opacity → 1)
+  const [ghostFade,    setGhostFade]    = useState(false);
 
-  const scrollRef       = useRef(null);
-  const rafRef          = useRef(null);
-  const scrollDirRef    = useRef(0);
-  const dragOverRef     = useRef(null);
-  const orderRef        = useRef(order);
-  const activeSlideRef  = useRef(activeSlide);
-  const onReorderRef    = useRef(onReorder);
-  // Prevents onMove from updating position while ghost is fading out
-  const isFinishingRef  = useRef(false);
+  const scrollRef      = useRef(null);
+  const rafRef         = useRef(null);
+  const scrollDirRef   = useRef(0);
+  const dragOverRef    = useRef(null);
+  const orderRef       = useRef(order);
+  const activeSlideRef = useRef(activeSlide);
+  const onReorderRef   = useRef(onReorder);
+  // Blocks onMove from moving the ghost while it's flying to target
+  const isFinishingRef = useRef(false);
 
   useEffect(() => { orderRef.current = order; });
   useEffect(() => { activeSlideRef.current = activeSlide; });
@@ -143,7 +151,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           setDragXY({ x: e.clientX, y: e.clientY });
           setDragOffsetY(p.offsetY);
           setDragGhostX(p.tileLeft);
-          setGhostFadeOut(false);
+          setGhostTarget(null);
+          setGhostFade(false);
           isFinishingRef.current = false;
           setJustLanded(null);
         }
@@ -179,7 +188,6 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
         const [moved] = next.splice(srcPos, 1);
         next.splice(srcPos < dropPos ? dropPos - 1 : dropPos, 0, moved);
 
-        // Disable transform transitions so other tiles snap instantly to new positions
         setNoTransition(true);
         requestAnimationFrame(() => requestAnimationFrame(() => setNoTransition(false)));
         setOrder(next);
@@ -189,22 +197,39 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
         const insertAt = srcPos < dropPos ? dropPos - 1 : dropPos;
 
-        // Phase 1: ghost fades out at drop position, dragged tile stays invisible
-        // (dragging = insertAt keeps isSource=true for the tile in its new position)
+        // Freeze ghost position, keep tile invisible (dragging = insertAt → isSource = true)
         isFinishingRef.current = true;
-        setGhostFadeOut(true);
         setDragging(insertAt);
         setDragOver(null);
         dragOverRef.current = null;
 
-        // Phase 2: ghost is gone, tile fades in with glow
-        setTimeout(() => {
-          isFinishingRef.current = false;
-          setGhostFadeOut(false);
-          setDragging(null);
-          setJustLanded(insertAt);
-          setTimeout(() => setJustLanded(null), 500);
-        }, 260);
+        // After React renders the new order, read the tile's DOM position
+        // and fly the ghost there
+        requestAnimationFrame(() => {
+          const tileEl = scrollRef.current?.querySelector(`[data-drag-pos="${insertAt}"]`);
+          if (!tileEl) {
+            // Fallback: no animation
+            isFinishingRef.current = false;
+            setDragging(null);
+            setGhostTarget(null);
+            return;
+          }
+          const rect = tileEl.getBoundingClientRect();
+          setGhostTarget({ left: rect.left, top: rect.top });
+
+          // Phase 2: crossfade (ghost → 0, tile → 1)
+          setTimeout(() => {
+            setGhostFade(true);
+            setTimeout(() => {
+              isFinishingRef.current = false;
+              setGhostTarget(null);
+              setGhostFade(false);
+              setDragging(null);
+              setJustLanded(insertAt);
+              setTimeout(() => setJustLanded(null), 400);
+            }, FADE_MS);
+          }, FLY_MS);
+        });
       } else {
         setDragging(null);
         setDragOver(null);
@@ -227,6 +252,9 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
     if (e.key === 'ArrowUp')   onSelect(Math.max(activeSlide - 1, 0));
     if (e.key === 'ArrowDown') onSelect(Math.min(activeSlide + 1, slideCount - 1));
   }, [activeSlide, slideCount, onSelect]);
+
+  // Ghost image: after reorder dragging points to insertAt, order[insertAt] is correct origIdx
+  const ghostOrigIdx = dragging !== null ? order[dragging] : 0;
 
   return (
     <div
@@ -287,6 +315,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
                   justLanded={justLanded === pos}
                   deltaY={deltaY}
                   noTransition={noTransition}
+                  // Tile fades in during crossfade phase
+                  fadingIn={ghostFade && dragging === pos}
                   onMouseDown={() => { if (pos !== activeSlide) onSelect(pos); }}
                   onPointerDown={(e) => handleTilePointerDown(pos, e)}
                 />
@@ -300,22 +330,22 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
       {dragging !== null && createPortal(
         <div style={{
           position:      'fixed',
-          left:          dragGhostX,
-          top:           dragXY.y - dragOffsetY,
+          left:          ghostTarget ? ghostTarget.left : dragGhostX,
+          top:           ghostTarget ? ghostTarget.top  : dragXY.y - dragOffsetY,
           width:         TILE_W,
           height:        TILE_H,
-          borderRadius:  8,
+          borderRadius:  ghostTarget ? 6 : 8,
           overflow:      'hidden',
           pointerEvents: 'none',
           zIndex:        9999,
-          opacity:       ghostFadeOut ? 0 : 1,
-          transform:     ghostFadeOut ? 'scale(0.88)' : 'scale(1)',
-          transition:    ghostFadeOut
-            ? 'opacity 240ms ease, transform 240ms cubic-bezier(0.32,0.72,0,1)'
+          opacity:       ghostFade ? 0 : 1,
+          // Box shadow / border only while actively dragging, not during fly-to
+          boxShadow:     ghostTarget ? 'none' : `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
+          border:        ghostTarget ? 'none' : `1px solid ${t.accent}`,
+          background:    `${t.surface2} url("/decks/thumbs/${slug}/${ghostOrigIdx + 1}.jpg?v=2") center/cover no-repeat`,
+          transition:    ghostTarget
+            ? `left ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), top ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), opacity ${FADE_MS}ms ease, border-radius 80ms ease, box-shadow 80ms ease`
             : 'none',
-          boxShadow:     `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
-          border:        `1px solid ${t.accent}`,
-          background:    `${t.surface2} url("/decks/thumbs/${slug}/${order[dragging] + 1}.jpg?v=2") center/cover no-repeat`,
         }} />,
         document.body
       )}
@@ -324,12 +354,15 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 }
 
 // ── Individual tile ───────────────────────────────────────────
-function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition,
+function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition, fadingIn,
                 onMouseDown, onPointerDown }) {
   const [hovered, setHovered] = useState(false);
 
   const boxShadow   = justLanded ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
   const borderColor = active ? 'transparent' : hovered ? t.borderHover : t.border;
+
+  // During crossfade: tile transitions from 0→1 opacity while ghost fades 1→0
+  const opacity = isSource && !fadingIn ? 0 : 1;
 
   return (
     <div
@@ -340,9 +373,11 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
       onMouseLeave={() => setHovered(false)}
       style={{
         marginBottom: 8,
-        opacity:      isSource ? 0 : 1,
+        opacity,
         transform:    `translateY(${deltaY}px)`,
-        transition:   noTransition ? 'opacity 220ms ease' : 'opacity 220ms ease, transform 150ms ease-out',
+        transition:   noTransition
+          ? `opacity ${FADE_MS}ms ease`
+          : `opacity ${FADE_MS}ms ease, transform 150ms ease-out`,
         userSelect:   'none',
         flexShrink:   0,
         willChange:   deltaY !== 0 ? 'transform' : 'auto',
