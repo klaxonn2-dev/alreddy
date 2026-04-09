@@ -21,17 +21,20 @@ export default function Viewer({ slug, user }) {
   const [loaderVisible, setLoaderVisible] = useState(true);
   const loaderStartRef = useRef(Date.now());
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [hasJoined,   setHasJoined]   = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const containerRef = useRef(null);
   const frameRef     = useRef(null);
 
   const currentSlide = useStorage((root) => root.currentSlide);
   const presenterId  = useStorage((root) => root.presenterId);
-  const self   = useSelf();
-  const others = useOthers();
+  const joined       = useStorage((root) => root.joined);
+  const self         = useSelf();
+  const others       = useOthers();
 
   const isPresenter   = !!presenterId && self?.id === presenterId;
+  const isJoined      = !!self?.id && (joined?.has(self.id) ?? false);
+  const isParticipant = isPresenter || isJoined;
+  const canJoin       = ['admin', 'copresenter'].includes(self?.info?.role ?? '');
   const sessionActive = !!presenterId;
 
   // Resolve presenter display name from Liveblocks presence (no stale storage needed)
@@ -47,13 +50,33 @@ export default function Viewer({ slug, user }) {
     storage.set('currentSlide', index);
   }, []);
 
-  const claimPresenter = useMutation(({ storage }, userId) => {
-    storage.set('presenterId', userId);
-  }, []);
+  // Start: claim presenter role and clear any previous co-presenters
+  const startPresentation = useMutation(({ storage }) => {
+    storage.set('presenterId', user.id);
+    storage.get('joined').clear();
+  }, [user.id]);
 
+  // Join: add self to joined map with current timestamp
+  const joinSession = useMutation(({ storage }) => {
+    storage.get('joined').set(user.id, Date.now());
+  }, [user.id]);
+
+  // Leave: remove self from joined map
+  const leaveSession = useMutation(({ storage }) => {
+    storage.get('joined').delete(user.id);
+  }, [user.id]);
+
+  // End: clear presenter and all co-presenters
   const endPresentation = useMutation(({ storage }) => {
     storage.set('presenterId', null);
+    storage.get('joined').clear();
   }, []);
+
+  // Promote: self becomes presenter (called only by the winning co-presenter)
+  const promote = useMutation(({ storage }) => {
+    storage.set('presenterId', user.id);
+    storage.get('joined').delete(user.id);
+  }, [user.id]);
 
   // Sync iframe when Liveblocks currentSlide changes
   useEffect(() => {
@@ -87,9 +110,28 @@ export default function Viewer({ slug, user }) {
     return () => { document.body.style.overflow = ''; };
   }, []);
 
+  // Auto-promote: if presenter goes offline, first co-presenter takes over
+  useEffect(() => {
+    if (!presenterId || !sessionActive) return;
+    const presenterOnline =
+      self?.id === presenterId ||
+      others.some(o => o.id === presenterId);
+    if (presenterOnline || !isJoined) return;
+
+    // Deterministic: sort joined entries by timestamp ascending, pick first
+    const entries = [...(joined?.entries() ?? [])]
+      .sort(([, a], [, b]) => a - b);
+    const nextPresenterId = entries[0]?.[0];
+
+    // Only the elected co-presenter writes to storage
+    if (nextPresenterId === self?.id) {
+      promote();
+    }
+  }, [presenterId, sessionActive, others, joined, self, isJoined, promote]);
+
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
-    if (!isPresenter) return;
+    if (!isParticipant) return;
     const handler = (e) => {
       if (document.activeElement?.tagName === 'IFRAME') return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
@@ -103,13 +145,13 @@ export default function Viewer({ slug, user }) {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isPresenter, localSlide, slideCount, goToSlide]);
+  }, [isParticipant, localSlide, slideCount, goToSlide]);
 
   // Always track slide from iframe — this is the source of truth for sidebar + nav
   const handleSlideChange = useCallback((idx) => {
     setLocalSlide(idx);
-    if (isPresenter) goToSlide(idx);
-  }, [isPresenter, goToSlide]);
+    if (isParticipant) goToSlide(idx);
+  }, [isParticipant, goToSlide]);
 
   const handleMouseMove = useCallback((e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -120,20 +162,20 @@ export default function Viewer({ slug, user }) {
     updateMyPresence({ cursor: null });
   }, [updateMyPresence]);
 
-  // Clicking a thumbnail navigates for everyone; only presenter syncs others
+  // Clicking a thumbnail navigates for everyone; only participant syncs others
   const handleSelect = useCallback((idx) => {
     setLocalSlide(idx);
     frameRef.current?.goTo(idx);
-    if (isPresenter) goToSlide(idx);
-  }, [isPresenter, goToSlide]);
+    if (isParticipant) goToSlide(idx);
+  }, [isParticipant, goToSlide]);
 
   const handleReorder = useCallback((newOrder, newActivePos) => {
     frameRef.current?.reorder(newOrder);
     setSlideOrder(newOrder);
     localStorage.setItem(`deck-order:${slug}`, JSON.stringify(newOrder));
     setLocalSlide(newActivePos);
-    if (isPresenter) goToSlide(newActivePos);
-  }, [isPresenter, goToSlide, slug]);
+    if (isParticipant) goToSlide(newActivePos);
+  }, [isParticipant, goToSlide, slug]);
 
   const myName = user.user_metadata?.full_name?.split(' ')[0]
     || user.email?.split('@')[0]
@@ -142,20 +184,22 @@ export default function Viewer({ slug, user }) {
   const handleStartPresentation = () => {
     // Call fullscreen FIRST — must stay within the user-gesture call stack
     containerRef.current?.requestFullscreen?.().catch(() => {});
-    claimPresenter(user.id);
-    setHasJoined(true);
+    startPresentation();
   };
 
-  const handleTakeControl = () => {
-    claimPresenter(user.id);
-    setHasJoined(true);
+  const handleJoin = () => {
+    joinSession();
+  };
+
+  const handleLeave = () => {
+    leaveSession();
   };
 
   const active = localSlide;
   const total  = slideCount;
 
-  const navPrev = () => { if (!isPresenter) return; const p = Math.max(active - 1, 0); if (p !== active) goToSlide(p); };
-  const navNext = () => { if (!isPresenter) return; const n = Math.min(active + 1, total - 1); if (n !== active) goToSlide(n); };
+  const navPrev = () => { if (!isParticipant) return; const p = Math.max(active - 1, 0); if (p !== active) goToSlide(p); };
+  const navNext = () => { if (!isParticipant) return; const n = Math.min(active + 1, total - 1); if (n !== active) goToSlide(n); };
 
   return (
     <div
@@ -180,7 +224,7 @@ export default function Viewer({ slug, user }) {
 
           {/* Center */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <NavButton onClick={navPrev} disabled={!isPresenter || active === 0} title="Previous (←)">
+            <NavButton onClick={navPrev} disabled={!isParticipant || active === 0} title="Previous (←)">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path d="M7.5 9.5L4 6L7.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -188,7 +232,7 @@ export default function Viewer({ slug, user }) {
             <span style={{ fontSize: 13, color: t.textMuted, fontVariantNumeric: 'tabular-nums', fontWeight: 500, minWidth: 44, textAlign: 'center' }}>
               {active + 1} / {total}
             </span>
-            <NavButton onClick={navNext} disabled={!isPresenter || active === total - 1} title="Next (→)">
+            <NavButton onClick={navNext} disabled={!isParticipant || active === total - 1} title="Next (→)">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -202,11 +246,12 @@ export default function Viewer({ slug, user }) {
             <SessionControl
               sessionActive={sessionActive}
               isPresenter={isPresenter}
-              hasJoined={hasJoined}
+              isJoined={isJoined}
+              canJoin={canJoin}
               presenterName={presenterName}
               onStart={handleStartPresentation}
-              onJoin={() => setHasJoined(true)}
-              onTakeControl={handleTakeControl}
+              onJoin={handleJoin}
+              onLeave={handleLeave}
               onEnd={endPresentation}
             />
           </div>
@@ -283,14 +328,14 @@ export default function Viewer({ slug, user }) {
               setTimeout(() => setDeckReady(true), delay);
             }} initialOrder={slideOrder} />
             <CursorOverlay />
-            <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
+            <DrawingCanvas activeSlide={active} isParticipant={isParticipant} />
           </div>
 
           {isFullscreen && (
             <FullscreenOverlay
               active={active}
               total={total}
-              isPresenter={isPresenter}
+              isParticipant={isParticipant}
               onPrev={navPrev}
               onNext={navNext}
               onExit={() => document.exitFullscreen()}
@@ -303,8 +348,10 @@ export default function Viewer({ slug, user }) {
 }
 
 /* ── Session widget ─────────────────────────────────────── */
-function SessionControl({ sessionActive, isPresenter, hasJoined, presenterName, onStart, onJoin, onTakeControl, onEnd }) {
+function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, presenterName, onStart, onJoin, onLeave, onEnd }) {
+  // No active session — only copresenter/admin can start
   if (!sessionActive) {
+    if (!canJoin) return null;
     return (
       <TopBarButton onClick={onStart} accent>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -314,6 +361,8 @@ function SessionControl({ sessionActive, isPresenter, hasJoined, presenterName, 
       </TopBarButton>
     );
   }
+
+  // I am the presenter
   if (isPresenter) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -325,7 +374,22 @@ function SessionControl({ sessionActive, isPresenter, hasJoined, presenterName, 
       </div>
     );
   }
-  if (!hasJoined) {
+
+  // I have joined as co-presenter
+  if (isJoined) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 10px', background: t.surface2, border: `1px solid ${t.border}`, borderRadius: t.r.md }}>
+          <div style={{ width: 5, height: 5, borderRadius: '50%', background: t.accent }} />
+          <span style={{ fontSize: 11, fontWeight: 600, color: t.textSub, letterSpacing: '0.04em' }}>Co-presenter</span>
+        </div>
+        <TopBarButton onClick={onLeave}>Leave</TopBarButton>
+      </div>
+    );
+  }
+
+  // Session active, I can join (copresenter/admin role)
+  if (canJoin) {
     return (
       <TopBarButton onClick={onJoin} accent>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -335,15 +399,9 @@ function SessionControl({ sessionActive, isPresenter, hasJoined, presenterName, 
       </TopBarButton>
     );
   }
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 10px', background: t.surface2, border: `1px solid ${t.border}`, borderRadius: t.r.md }}>
-        <div style={{ width: 5, height: 5, borderRadius: '50%', background: t.textMuted }} />
-        <span style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, letterSpacing: '0.04em' }}>Viewer</span>
-      </div>
-      <TopBarButton onClick={onTakeControl}>Take control</TopBarButton>
-    </div>
-  );
+
+  // Pure viewer — no controls
+  return null;
 }
 
 function LiveDot() {
@@ -492,7 +550,7 @@ function runConfetti() {
   requestAnimationFrame(frame);
 }
 
-function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit }) {
+function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExit }) {
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef(null);
   const pillRef = useRef(null);
@@ -549,7 +607,7 @@ function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit 
         userSelect: 'none',
       }}
     >
-      <FSButton onClick={onPrev} disabled={!isPresenter || active === 0} title="Previous (←)">
+      <FSButton onClick={onPrev} disabled={!isParticipant || active === 0} title="Previous (←)">
         <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
           <path d="M7 9L3.5 5.5L7 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
@@ -563,7 +621,7 @@ function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit 
         {active + 1} / {total}
       </span>
 
-      <FSButton onClick={onNext} disabled={!isPresenter || active === total - 1} title="Next (→)">
+      <FSButton onClick={onNext} disabled={!isParticipant || active === total - 1} title="Next (→)">
         <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
           <path d="M4 2L7.5 5.5L4 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
