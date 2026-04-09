@@ -340,14 +340,13 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           top:           ghostTarget ? ghostTarget.top  : dragXY.y - dragOffsetY,
           width:         TILE_W,
           height:        TILE_H,
-          borderRadius:  ghostTarget ? 6 : 8,
+          borderRadius:  6,
           overflow:      'hidden',
           pointerEvents: 'none',
           zIndex:        9999,
           opacity:       ghostFade ? 0 : 1,
-          // Box shadow / border only while actively dragging, not during fly-to
-          boxShadow:     ghostTarget ? 'none' : `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
-          border:        ghostTarget ? 'none' : `1px solid ${t.accent}`,
+          boxShadow:     ghostTarget ? 'none' : `0 12px 32px rgba(0,0,0,0.55)`,
+          border:        `1px solid ${t.border}`,
           background:    `${t.surface2} url("/decks/thumbs/${slug}/${ghostOrigIdx + 1}.jpg?v=2") center/cover no-repeat`,
           transition:    ghostTarget
             ? `left ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), top ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), opacity ${FADE_MS}ms ease, border-radius 80ms ease, box-shadow 80ms ease`
@@ -391,15 +390,47 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
       }}
     >
       <div style={{
+        position:     'relative',
         width:        TILE_W,
         height:       TILE_H,
         borderRadius: 6,
         border:       `1px solid ${borderColor}`,
-        background:   `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2") center/cover no-repeat`,
         overflow:     'hidden',
         transition:   'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        animation:    'none',
+        background:   t.surface2,
+      }}>
+        {/* Thumbnail image — pointerEvents:none so drag events reach the wrapper */}
+        <img
+          src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2`}
+          alt=""
+          draggable={false}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
+        />
+        {/* Skeleton shimmer shown until image loads */}
+        <SkeletonOverlay src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2`} />
+      </div>
+    </div>
+  );
+}
+
+// ── Skeleton overlay ──────────────────────────────────────────
+function SkeletonOverlay({ src }) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (loaded) return;
+    const img = new Image();
+    img.onload = img.onerror = () => setLoaded(true);
+    img.src = src;
+  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (loaded) return null;
+  return (
+    <div style={{ position: 'absolute', inset: 0, background: t.surface2, pointerEvents: 'none', overflow: 'hidden' }}>
+      <div style={{
+        position:   'absolute',
+        top: 0, bottom: 0, left: '-100%', width: '60%',
+        background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.055) 50%, transparent 100%)',
+        animation:  'shimmer 1.5s ease-in-out infinite',
       }} />
     </div>
   );
