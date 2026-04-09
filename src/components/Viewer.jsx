@@ -16,6 +16,7 @@ function loadSavedOrder(slug) {
 export default function Viewer({ slug, user }) {
   const [slideCount,  setSlideCount]  = useState(1);
   const [slideOrder,  setSlideOrder]  = useState(() => loadSavedOrder(slug));
+  const [deckReady,   setDeckReady]   = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasJoined,   setHasJoined]   = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
@@ -148,7 +149,7 @@ export default function Viewer({ slug, user }) {
   return (
     <div
       ref={containerRef}
-      style={{ display: 'flex', flexDirection: 'column', height: '100dvh', background: t.bg, fontFamily: t.font, overflow: 'hidden', overscrollBehavior: 'none' }}
+      style={{ display: 'flex', flexDirection: 'column', height: '100dvh', background: t.bg, fontFamily: t.font, overflow: 'hidden', overscrollBehavior: 'none', position: 'relative' }}
     >
       {/* Top bar */}
       {!isFullscreen && (
@@ -201,6 +202,23 @@ export default function Viewer({ slug, user }) {
         </div>
       )}
 
+      {/* Loader — shown until deck iframe responds with deckInfo */}
+      {!deckReady && (
+        <div style={{
+          position: 'absolute', inset: 0, zIndex: 9000,
+          background: '#000',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+          <div style={{
+            width: 28, height: 28, borderRadius: '50%',
+            border: `2px solid ${t.surface3}`,
+            borderTopColor: t.accent,
+            animation: 'spin 0.7s linear infinite',
+          }} />
+        </div>
+      )}
+
       {/* Main */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         {!isFullscreen && (
@@ -238,7 +256,7 @@ export default function Viewer({ slug, user }) {
               flexShrink: 0,
             }}
           >
-            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={setSlideCount} initialOrder={slideOrder} />
+            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={(count) => { setSlideCount(count); setDeckReady(true); }} initialOrder={slideOrder} />
             <CursorOverlay />
             <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
           </div>
