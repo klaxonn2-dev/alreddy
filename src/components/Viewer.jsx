@@ -495,14 +495,7 @@ function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit 
   const pillRef = useRef(null);
   const broadcast = useBroadcastEvent();
 
-  const show = useCallback(() => {
-    setVisible(true);
-    clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setVisible(false), 2500);
-  }, []);
-
   useEffect(() => {
-    // Use hardcoded CSS coordinates — getBoundingClientRect is unreliable in fullscreen mode
     const PILL_L = 28, PILL_B = 28, PILL_W = 252, PILL_H = 44;
     const onMove = (e) => {
       const rl = PILL_L, rr = PILL_L + PILL_W;
@@ -510,11 +503,18 @@ function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit 
       const rb = window.innerHeight - PILL_B;
       const dx = Math.max(rl - e.clientX, 0, e.clientX - rr);
       const dy = Math.max(rt - e.clientY, 0, e.clientY - rb);
-      if (Math.sqrt(dx * dx + dy * dy) < 400) show();
+      const near = Math.sqrt(dx * dx + dy * dy) < 400;
+      if (near) {
+        setVisible(true);
+        clearTimeout(hideTimer.current);
+        hideTimer.current = null;
+      } else if (!hideTimer.current) {
+        hideTimer.current = setTimeout(() => { setVisible(false); hideTimer.current = null; }, 1000);
+      }
     };
     window.addEventListener('mousemove', onMove);
     return () => { window.removeEventListener('mousemove', onMove); clearTimeout(hideTimer.current); };
-  }, [show]);
+  }, []);
 
   useEventListener(({ event }) => {
     if (event.type === 'CONFETTI') runConfetti();
@@ -528,7 +528,6 @@ function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit 
   return (
     <div
       ref={pillRef}
-      onMouseEnter={show}
       style={{
         position: 'fixed', bottom: 28, left: 28,
         transform: `translateY(${visible ? 0 : 14}px)`,
