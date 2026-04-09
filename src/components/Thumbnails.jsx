@@ -41,7 +41,9 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   const [noTransition, setNoTransition] = useState(false);
   // Ghost fly-to target — when set, ghost CSS-transitions to the tile's DOM position
   const [ghostTarget,  setGhostTarget]  = useState(null); // { left, top } | null
-  // True during the crossfade phase (ghost opacity → 0, tile opacity → 1)
+  // Step 1: tile fades in (ghost still visible)
+  const [tileReveal,   setTileReveal]   = useState(false);
+  // Step 2: ghost fades out (tile already visible)
   const [ghostFade,    setGhostFade]    = useState(false);
 
   const scrollRef      = useRef(null);
@@ -153,6 +155,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           setDragGhostX(p.tileLeft);
           setGhostTarget(null);
           setGhostFade(false);
+          setTileReveal(false);
           isFinishingRef.current = false;
           setJustLanded(null);
         }
@@ -217,14 +220,19 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           const rect = tileEl.getBoundingClientRect();
           setGhostTarget({ left: rect.left, top: rect.top });
 
-          // Phase 2: crossfade (ghost → 0, tile → 1)
+          // Phase 2a: tile fades in (ghost still visible)
           setTimeout(() => {
-            setGhostFade(true);
+            setTileReveal(true);
+            // Phase 2b: ghost fades out (tile already visible)
             setTimeout(() => {
-              isFinishingRef.current = false;
-              setGhostTarget(null);
-              setGhostFade(false);
-              setDragging(null);
+              setGhostFade(true);
+              setTimeout(() => {
+                isFinishingRef.current = false;
+                setTileReveal(false);
+                setGhostTarget(null);
+                setGhostFade(false);
+                setDragging(null);
+              }, FADE_MS);
             }, FADE_MS);
           }, FLY_MS);
         });
@@ -313,8 +321,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
                   justLanded={justLanded === pos}
                   deltaY={deltaY}
                   noTransition={noTransition}
-                  // Tile fades in during crossfade phase
-                  fadingIn={ghostFade && dragging === pos}
+                  // Tile fades in before ghost disappears
+                  fadingIn={tileReveal && dragging === pos}
                   onMouseDown={() => { if (pos !== activeSlide) onSelect(pos); }}
                   onPointerDown={(e) => handleTilePointerDown(pos, e)}
                 />
