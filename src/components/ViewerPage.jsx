@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { LiveList } from '@liveblocks/client';
+import { LiveList, LiveMap } from '@liveblocks/client';
 import { RoomProvider } from '../liveblocks.config';
 import Viewer from './Viewer';
 
@@ -17,6 +17,7 @@ export default function ViewerPage({ user }) {
       initialStorage={{
         currentSlide: 0,
         presenterId: null,
+        joined: new LiveMap([]),
         strokes: new LiveList([]),
       }}
     >

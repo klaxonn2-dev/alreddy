@@ -1,4 +1,4 @@
-import { createClient, LiveList } from '@liveblocks/client';
+import { createClient, LiveList, LiveMap } from '@liveblocks/client';
 import { createRoomContext } from '@liveblocks/react';
 import { supabase } from './lib/supabase';
 
@@ -19,12 +19,13 @@ type Presence = {
 type Storage = {
   currentSlide: number;
   presenterId: string | null;
+  joined: LiveMap<string, number>; // userId → joinTimestamp (ms)
   strokes: LiveList<Stroke>;
 };
 
 type UserMeta = {
   id: string;
-  info: { name: string; avatar: string };
+  info: { name: string; avatar: string; role: string };
 };
 
 type RoomEvent = { type: 'CONFETTI'; seed: number };
