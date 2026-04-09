@@ -112,22 +112,22 @@ export default function Viewer({ slug, user }) {
 
   // Auto-promote: if presenter goes offline, first co-presenter takes over
   useEffect(() => {
-    if (!presenterId || !sessionActive) return;
+    if (!presenterId) return;
     const presenterOnline =
       self?.id === presenterId ||
       others.some(o => o.id === presenterId);
     if (presenterOnline || !isJoined) return;
 
-    // Deterministic: sort joined entries by timestamp ascending, pick first
+    // Deterministic: sort by timestamp asc, userId as tiebreaker
     const entries = [...(joined?.entries() ?? [])]
-      .sort(([, a], [, b]) => a - b);
+      .sort(([idA, tsA], [idB, tsB]) => tsA !== tsB ? tsA - tsB : idA.localeCompare(idB));
     const nextPresenterId = entries[0]?.[0];
 
     // Only the elected co-presenter writes to storage
     if (nextPresenterId === self?.id) {
       promote();
     }
-  }, [presenterId, sessionActive, others, joined, self, isJoined, promote]);
+  }, [presenterId, others, joined, self, isJoined, promote]);
 
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
