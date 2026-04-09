@@ -80,7 +80,7 @@ export default function Viewer({ slug, user }) {
         display: 'flex',
         flexDirection: 'column',
         height: '100dvh',
-        background: '#0a0a0a',
+        background: t.bg,
         fontFamily: t.font,
         overflow: 'hidden',
       }}
@@ -89,9 +89,7 @@ export default function Viewer({ slug, user }) {
       {!isFullscreen && (
         <div style={{
           height: 52,
-          background: 'rgba(13,13,13,0.80)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
+          background: t.bg,
           borderBottom: `1px solid ${t.border}`,
           display: 'flex',
           alignItems: 'center',
@@ -184,10 +182,9 @@ export default function Viewer({ slug, user }) {
                 right: 16,
                 zIndex: 20,
                 padding: '6px 12px',
-                background: 'rgba(0,0,0,0.55)',
-                backdropFilter: 'blur(8px)',
-                color: 'rgba(255,255,255,0.7)',
-                border: '1px solid rgba(255,255,255,0.1)',
+                background: t.surface2,
+                color: t.textSub,
+                border: `1px solid ${t.border}`,
                 borderRadius: t.r.md,
                 cursor: 'pointer',
                 fontSize: 12,
