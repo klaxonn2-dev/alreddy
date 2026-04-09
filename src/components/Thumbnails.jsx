@@ -22,6 +22,7 @@ const KEYFRAMES = `
     70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}60; }
     100% { box-shadow: none; }
   }
+  body.thumbnails-dragging iframe { pointer-events: none !important; }
 `;
 
 export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder }) {
@@ -49,6 +50,11 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   useEffect(() => {
     setOrder(Array.from({ length: slideCount }, (_, i) => i));
   }, [slideCount]);
+
+  useEffect(() => {
+    document.body.classList.toggle('thumbnails-dragging', dragging !== null);
+    return () => document.body.classList.remove('thumbnails-dragging');
+  }, [dragging]);
 
   useEffect(() => {
     if (dragging !== null) return;
