@@ -4,6 +4,7 @@ import SlideFrame from './SlideFrame';
 import Thumbnails from './Thumbnails';
 import PresenceBar from './PresenceBar';
 import CursorOverlay from './CursorOverlay';
+import DrawingCanvas from './DrawingCanvas';
 
 export default function Viewer({ slug, user }) {
   const [slideCount, setSlideCount] = useState(1);
@@ -100,6 +101,7 @@ export default function Viewer({ slug, user }) {
             onDeckInfo={setSlideCount}
           />
           <CursorOverlay />
+          <DrawingCanvas activeSlide={currentSlide ?? 0} isPresenter={isPresenter} />
         </div>
       </div>
     </div>
