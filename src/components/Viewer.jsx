@@ -55,6 +55,11 @@ export default function Viewer({ slug, user }) {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
+  // Show deck toolbars only in fullscreen; hide in windowed mode
+  useEffect(() => {
+    frameRef.current?.setEmbedMode(!isFullscreen);
+  }, [isFullscreen]);
+
   // Keyboard navigation (when React container has focus, not iframe)
   useEffect(() => {
     if (!isPresenter) return;

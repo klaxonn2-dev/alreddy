@@ -10,6 +10,11 @@ const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckI
     reorder(order) {
       iframeRef.current?.contentWindow?.postMessage({ type: 'reorder', order }, '*');
     },
+    setEmbedMode(isEmbed) {
+      // Toggle the deck's own toolbars by flipping the body.embed class
+      const body = iframeRef.current?.contentDocument?.body;
+      if (body) body.classList.toggle('embed', isEmbed);
+    },
   }));
 
   useEffect(() => {
@@ -35,7 +40,7 @@ const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckI
   return (
     <iframe
       ref={iframeRef}
-      src={`/decks/${slug}.html`}
+      src={`/decks/${slug}.html?embed`}
       onLoad={handleLoad}
       style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
       title={`Deck: ${slug}`}
