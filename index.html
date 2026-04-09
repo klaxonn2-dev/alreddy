@@ -4,10 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hily Presentations</title>
+    <meta name="description" content="Internal presentation platform for Hily product team" />
     <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-      body { background: #111; font-family: system-ui, sans-serif; color: #fff; }
+      html { scroll-behavior: smooth; }
+      body {
+        background: #0d0d0d;
+        font-family: 'Outfit', system-ui, sans-serif;
+        color: #f0f0f0;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      /* Noise overlay */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        opacity: 0.025;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 128px;
+      }
+      :focus-visible {
+        outline: 2px solid rgba(155, 143, 255, 0.6);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      ::selection {
+        background: rgba(155, 143, 255, 0.25);
+        color: #f0f0f0;
+      }
     </style>
   </head>
   <body>
