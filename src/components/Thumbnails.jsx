@@ -29,7 +29,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   const [dragging,     setDragging]     = useState(null);
   const [dragOver,     setDragOver]     = useState(null);
   const [dragXY,       setDragXY]       = useState({ x: 0, y: 0 });
-  const [dragOffset,   setDragOffset]   = useState({ x: TILE_W / 2, y: TILE_H / 2 });
+  const [dragOffsetY,  setDragOffsetY]  = useState(TILE_H / 2);
+  const [dragGhostX,   setDragGhostX]   = useState(0);
   const [justLanded,   setJustLanded]   = useState(null);
   const [noTransition, setNoTransition] = useState(false);
 
@@ -112,8 +113,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
       pos,
       startX:  e.clientX,
       startY:  e.clientY,
-      offsetX: e.clientX - rect.left,
-      offsetY: e.clientY - rect.top,
+      tileLeft: rect.left,       // fixed X — no horizontal drift
+      offsetY:  e.clientY - rect.top,
     };
   }, []);
 
@@ -132,7 +133,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           setDragOver(p.pos);
           dragOverRef.current = p.pos;
           setDragXY({ x: e.clientX, y: e.clientY });
-          setDragOffset({ x: p.offsetX, y: p.offsetY });
+          setDragOffsetY(p.offsetY);
+          setDragGhostX(p.tileLeft);
           setJustLanded(null);
         }
       };
@@ -269,8 +271,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
       {dragging !== null && createPortal(
         <div style={{
           position:      'fixed',
-          left:          dragXY.x - dragOffset.x,
-          top:           dragXY.y - dragOffset.y,
+          left:          dragGhostX,
+          top:           dragXY.y - dragOffsetY,
           width:         TILE_W,
           height:        TILE_H,
           borderRadius:  8,
