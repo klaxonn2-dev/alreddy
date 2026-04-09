@@ -17,7 +17,8 @@ const THUMBS = join(ROOT, 'public', 'decks', 'thumbs');
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const W = 1440, H = 810;
-const THUMB_W = 720, THUMB_H = 405; // 2× retina thumbnails
+// 2× the sidebar tile (200×113) — small file, crisp on retina
+const SCALE = 400 / W; // ≈ 0.278  →  400×225 output
 
 async function generateDeck(browser, slug) {
   const htmlPath = join(DECKS, `${slug}.html`);
@@ -25,11 +26,14 @@ async function generateDeck(browser, slug) {
   await mkdir(outDir, { recursive: true });
 
   const page = await browser.newPage();
-  await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
   await page.goto(`file://${htmlPath}`, { waitUntil: 'networkidle0' });
 
   // Wait for deck to initialise
   await page.waitForSelector('.slide', { timeout: 5000 });
+
+  // Hide toolbar (same as embed mode in viewer)
+  await page.evaluate(() => document.body.classList.add('embed'));
 
   const count = await page.evaluate(() =>
     document.querySelectorAll('.slide').length
@@ -60,7 +64,7 @@ async function generateDeck(browser, slug) {
     await page.screenshot({
       path: outFile,
       type: 'jpeg',
-      quality: 88,
+      quality: 85,
       clip: { x: 0, y: 0, width: W, height: H },
     });
     process.stdout.write(`    saved ${i + 1}.jpg\n`);
