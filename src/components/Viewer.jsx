@@ -17,6 +17,7 @@ export default function Viewer({ slug, user }) {
   const [slideCount,  setSlideCount]  = useState(1);
   const [slideOrder,  setSlideOrder]  = useState(() => loadSavedOrder(slug));
   const [deckReady,    setDeckReady]    = useState(false);
+  const [loaderLeaving, setLoaderLeaving] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const loaderStartRef = useRef(Date.now());
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -72,9 +73,10 @@ export default function Viewer({ slug, user }) {
     frameRef.current?.setEmbedMode(true);
   }, [isFullscreen]);
 
-  // Remove loader from DOM after blur-out transition completes
+  // Blur-out transition: background goes transparent instantly, blur 24→0 over 600ms
   useEffect(() => {
     if (!deckReady) return;
+    setLoaderLeaving(true);
     const timer = setTimeout(() => setLoaderVisible(false), 700);
     return () => clearTimeout(timer);
   }, [deckReady]);
@@ -211,27 +213,29 @@ export default function Viewer({ slug, user }) {
         </div>
       )}
 
-      {/* Loader — fades + blurs out once deck iframe is ready */}
+      {/* Loader — solid black while loading; blur 24→0 on leave, no opacity */}
       {loaderVisible && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 9000,
-          background: 'rgba(0,0,0,0.92)',
-          backdropFilter:       `blur(${deckReady ? 0 : 20}px)`,
-          WebkitBackdropFilter: `blur(${deckReady ? 0 : 20}px)`,
-          opacity:    deckReady ? 0 : 1,
-          transition: 'opacity 600ms ease, backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease',
-          pointerEvents: deckReady ? 'none' : 'auto',
+          background:           loaderLeaving ? 'transparent' : '#000',
+          backdropFilter:       `blur(${loaderLeaving ? 0 : 24}px)`,
+          WebkitBackdropFilter: `blur(${loaderLeaving ? 0 : 24}px)`,
+          transition:    loaderLeaving ? 'backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease' : 'none',
+          pointerEvents: loaderLeaving ? 'none' : 'auto',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-          <div style={{
-            width: 28, height: 28, borderRadius: '50%',
-            border: `2px solid ${t.surface3}`,
-            borderTopColor: t.accent,
-            animation: 'spin 0.7s linear infinite',
-            opacity:    deckReady ? 0 : 1,
-            transition: 'opacity 200ms ease',
-          }} />
+          {!loaderLeaving && (
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: '50%',
+                border: `2px solid ${t.surface3}`,
+                borderTopColor: t.accent,
+                animation: 'spin 0.7s linear infinite',
+                willChange: 'transform',
+              }} />
+            </div>
+          )}
         </div>
       )}
 
