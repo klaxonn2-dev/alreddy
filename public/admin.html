@@ -7,29 +7,37 @@
   <link rel="icon" href="data:image/svg+xml,<svg viewBox='0 0 127 126' xmlns='http://www.w3.org/2000/svg'><path d='M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z' fill='%23f06840'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <style>
     :root {
       --bg:          #111111;
-      --bg-card:     #1a1a1a;
-      --bg-hover:    #1f1f1f;
+      --surface1:    #1a1a1a;
+      --surface2:    #1f1f1f;
+      --surface3:    #252525;
+      --border:      #252525;
+      --border-hover:#2e2e2e;
+      --accent:      #f06840;
       --text:        #f2f2f2;
       --text-sub:    #888888;
       --text-muted:  #555555;
-      --accent:      #f06840;
-      --border:      #252525;
-      --border-hover:#2e2e2e;
-      --radius:      10px;
+      --font:        'Outfit', system-ui, sans-serif;
     }
 
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
-      font-family: 'Outfit', system-ui, sans-serif;
+      font-family: var(--font);
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── ACCENT LINE ── */
+    .accent-line {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent); z-index: 500; pointer-events: none;
     }
 
     /* ── AUTH GATE ── */
@@ -38,114 +46,238 @@
       background: var(--bg);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 20px;
+      gap: 0;
       opacity: 1; filter: blur(0px);
-      transition: opacity 0.25s ease, filter 0.25s ease;
+      transition: opacity 0.3s ease, filter 0.3s ease;
     }
     #auth-gate.hidden { opacity: 0; filter: blur(20px); pointer-events: none; }
-    .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .auth-logo img { height: 36px; width: auto; filter: invert(1) brightness(1.4); mix-blend-mode: lighten; }
-    .auth-subtitle { font-size: 12px; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: -16px; }
-    .auth-btn { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 8px; background: var(--text); color: #111111; font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; font-weight: 500; border: none; cursor: pointer; transition: opacity 0.15s; }
-    .auth-btn:hover { opacity: 0.88; }
-    .auth-error { color: var(--accent); font-size: 13px; display: none; }
 
-    /* ── LAYOUT ── */
-    .page { max-width: 800px; margin: 0 auto; padding: 56px 48px 80px; }
+    .gate-logo-mark {
+      width: 40px; height: 40px; margin-bottom: 20px;
+    }
 
-    .page-header {
+    .auth-subtitle {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .auth-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 20px;
+      background: var(--surface1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font); font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .auth-btn:hover { background: var(--surface2); border-color: var(--border-hover); }
+
+    .auth-error {
+      color: var(--accent); font-size: 12px; margin-top: 16px;
+      display: none;
+      font-weight: 500; letter-spacing: 0.03em;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: sticky; top: 2px; z-index: 100;
+      height: 52px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 40px;
+      padding: 0 32px;
     }
-    .page-header h1 { font-size: 22px; font-weight: 600; color: var(--text); }
-    .page-header a {
-      font-size: 13px; color: var(--text-muted);
-      text-decoration: none; transition: color 0.15s;
+
+    .topbar-left {
+      display: flex; align-items: center; gap: 10px;
     }
-    .page-header a:hover { color: var(--text-sub); }
+
+    .topbar-mark {
+      width: 22px; height: 22px; flex-shrink: 0;
+    }
+
+    .topbar-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-muted);
+    }
+
+    .topbar-back {
+      font-size: 12px; color: var(--text-muted); text-decoration: none;
+      display: flex; align-items: center; gap: 6px;
+      transition: color 0.15s;
+    }
+    .topbar-back:hover { color: var(--text-sub); }
+    .topbar-back svg { opacity: 0.5; }
+
+    /* ── CONTENT ── */
+    .content {
+      max-width: 960px; margin: 0 auto;
+      padding: 48px 32px 80px;
+    }
 
     /* ── STATS ── */
-    .stats { display: flex; gap: 1px; margin-bottom: 32px; background: var(--border); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
-    .stat { flex: 1; padding: 18px 22px; background: var(--bg-card); }
-    .stat__value { font-size: 22px; font-weight: 600; color: var(--text); }
-    .stat__label { font-size: 11px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.07em; text-transform: uppercase; }
+    .stats {
+      display: flex; align-items: stretch;
+      gap: 0; margin-bottom: 48px;
+    }
 
-    /* ── FILTERS ── */
-    .search-wrap { position: relative; margin-bottom: 10px; width: 50%; }
-    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: 0.3; pointer-events: none; }
+    .stat {
+      flex: 1; padding: 0 32px;
+    }
+    .stat:first-child { padding-left: 0; }
+    .stat:last-child { padding-right: 0; }
+
+    .stat-sep {
+      width: 1px; background: var(--border);
+      flex-shrink: 0; align-self: stretch;
+    }
+
+    .stat__value {
+      font-size: 40px; font-weight: 300; color: var(--text);
+      line-height: 1; letter-spacing: -0.03em;
+    }
+
+    .stat__label {
+      font-size: 11px; font-weight: 500; color: var(--text-muted);
+      margin-top: 6px; text-transform: uppercase; letter-spacing: 0.09em;
+    }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      display: flex; align-items: center; gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    .search-wrap {
+      flex: 1; position: relative;
+      display: flex; align-items: center;
+      padding: 10px 0;
+    }
+    .search-wrap svg {
+      position: absolute; left: 0; color: var(--text-muted);
+      pointer-events: none; flex-shrink: 0;
+    }
     #search {
-      width: 100%; padding: 8px 12px 8px 34px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 8px; color: var(--text);
-      font-family: 'Outfit', system-ui, sans-serif; font-size: 13px;
-      outline: none; transition: border-color 0.15s;
+      width: 100%; padding: 0 12px 0 26px;
+      background: none; border: none; outline: none;
+      color: var(--text); font-family: var(--font); font-size: 13px;
     }
     #search::placeholder { color: var(--text-muted); }
-    #search:focus { border-color: var(--border-hover); }
-    .filters { display: flex; gap: 2px; margin-bottom: 8px; }
+
+    .toolbar-sep {
+      width: 1px; height: 20px; background: var(--border);
+      flex-shrink: 0; margin: 0 8px;
+    }
+
+    .filters {
+      display: flex; gap: 1px; flex-shrink: 0;
+      padding: 6px 0;
+    }
+
     .filter-btn {
-      font-family: 'Outfit', system-ui, sans-serif;
+      font-family: var(--font);
       font-size: 12px; font-weight: 500;
       padding: 5px 12px; border-radius: 6px;
       border: none; background: none; color: var(--text-muted);
-      cursor: pointer; transition: background 0.12s, color 0.12s;
+      cursor: pointer; transition: background 0.1s, color 0.1s;
     }
-    .filter-btn:hover { background: var(--bg-card); color: var(--text-sub); }
-    .filter-btn.active { background: var(--bg-card); color: var(--text); }
+    .filter-btn:hover { background: var(--surface1); color: var(--text-sub); }
+    .filter-btn.active { background: var(--surface1); color: var(--text); }
 
     /* ── USER LIST ── */
-    .user-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; padding: 4px; }
+    .user-list {
+      display: flex; flex-direction: column;
+    }
 
     .user-row {
-      display: flex; align-items: center; gap: 12px;
-      padding: 9px 10px; border-radius: 8px;
-      transition: background 0.12s;
+      position: relative;
+      display: flex; align-items: center; gap: 14px;
+      padding: 10px 12px 10px 16px;
+      border-radius: 8px;
+      transition: background 0.1s;
+      cursor: default;
     }
-    .user-row:hover { background: var(--bg-hover); }
+    .user-row::before {
+      content: '';
+      position: absolute; left: 4px; top: 25%; height: 50%; width: 2px;
+      background: var(--accent); border-radius: 2px;
+      opacity: 0; transition: opacity 0.12s;
+    }
+    .user-row:hover { background: var(--surface1); }
+    .user-row:hover::before { opacity: 1; }
 
     .user-avatar {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: var(--border);
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--surface3);
       flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 600; color: var(--text-sub);
-      overflow: hidden;
+      font-size: 12px; font-weight: 600; color: var(--text-sub);
+      overflow: hidden; letter-spacing: 0;
     }
     .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
     .user-info { flex: 1; min-width: 0; }
-    .user-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-email { font-size: 12px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-name {
+      font-size: 13px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .user-email {
+      font-size: 12px; color: var(--text-muted);
+      margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
-    .user-seen { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .user-seen {
+      font-size: 12px; color: var(--text-muted);
+      white-space: nowrap; flex-shrink: 0;
+      font-variant-numeric: tabular-nums; min-width: 56px; text-align: right;
+    }
 
     .role-select {
-      font-family: 'Outfit', system-ui, sans-serif;
-      font-size: 12px; font-weight: 500;
-      padding: 4px 8px; border-radius: 6px;
+      font-family: var(--font);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 8px; border-radius: 5px;
       border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-sub);
-      cursor: pointer; transition: border-color 0.12s, color 0.12s, opacity 0.15s;
-      outline: none;
+      background: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+      outline: none; appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='8' height='5' viewBox='0 0 8 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L4 4L7 1' stroke='%23555555' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      padding-right: 22px;
     }
-    .role-select:hover { border-color: var(--border-hover); color: var(--text); }
+    .role-select:hover { border-color: var(--border-hover); color: var(--text-sub); background-color: var(--surface1); }
     .role-select:focus { border-color: var(--border-hover); color: var(--text); }
+    .role-select option { background: var(--surface1); color: var(--text); }
 
-    .empty-list { text-align: center; padding: 80px 32px; color: var(--text-muted); font-size: 13px; }
+    .empty-list {
+      text-align: center; padding: 80px 32px;
+      color: var(--text-muted); font-size: 13px;
+    }
 
     /* ── TOAST ── */
     #toast {
-      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(8px);
-      background: var(--bg-card); border: 1px solid var(--border);
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: var(--surface1); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 16px;
-      font-size: 13px; color: var(--text-sub);
+      font-size: 12px; font-weight: 500; color: var(--text-sub);
       opacity: 0; transition: opacity 0.2s, transform 0.2s;
       pointer-events: none; white-space: nowrap;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+<div class="accent-line"></div>
+
 <script>
 if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
   document.documentElement.classList.add('has-session');
@@ -154,47 +286,73 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
 <style>.has-session #auth-gate { display: none; } .has-session #app { opacity: 1 !important; filter: none !important; }</style>
 
 <div id="auth-gate">
-  <div class="auth-logo">
-    <img src="/logo.png" alt="Hily">
-  </div>
-  <p class="auth-subtitle">Hily Deck Admin</p>
-  <button class="auth-btn" id="googleSignIn" style="min-width:220px;justify-content:center;">
+  <svg class="gate-logo-mark" viewBox="0 0 127 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z" fill="#f06840"/>
+  </svg>
+  <p class="auth-subtitle">Admin Access</p>
+  <button class="auth-btn" id="googleSignIn" style="min-width:210px;justify-content:center;">
     <span id="signin-icon" style="display:flex;align-items:center;flex-shrink:0">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/></svg>
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/></svg>
     </span>
-    <span id="signin-spinner" style="display:none;width:18px;height:18px;flex-shrink:0">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="animation:spin 0.7s linear infinite"><circle cx="9" cy="9" r="7" stroke="#111111" stroke-width="2" stroke-opacity="0.2"/><path d="M16 9a7 7 0 0 0-7-7" stroke="#111111" stroke-width="2" stroke-linecap="round"/></svg>
+    <span id="signin-spinner" style="display:none;width:16px;height:16px;flex-shrink:0">
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" style="animation:spin 0.7s linear infinite"><circle cx="9" cy="9" r="7" stroke="#111111" stroke-width="2" stroke-opacity="0.2"/><path d="M16 9a7 7 0 0 0-7-7" stroke="#111111" stroke-width="2" stroke-linecap="round"/></svg>
     </span>
     <span id="signin-label">Continue with Google</span>
   </button>
-  <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
   <p class="auth-error" id="gate-error">Admin access required</p>
 </div>
 
-<div class="page" id="app" style="opacity:0;filter:blur(20px);transition:opacity 0.25s ease,filter 0.25s ease;">
-  <div class="page-header">
-    <h1>Users</h1>
-    <a href="/">← Back to presentations</a>
+<div id="app" style="opacity:0;filter:blur(20px);transition:opacity 0.25s ease,filter 0.25s ease;">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <svg class="topbar-mark" viewBox="0 0 127 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z" fill="#f06840"/>
+      </svg>
+      <span class="topbar-label">Admin</span>
+    </div>
+    <a href="/" class="topbar-back">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 11L5 7L9 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Presentations
+    </a>
   </div>
 
-  <div class="stats" id="stats">
-    <div class="stat"><div class="stat__value" id="stat-total">—</div><div class="stat__label">Total users</div></div>
-    <div class="stat"><div class="stat__value" id="stat-copresenters">—</div><div class="stat__label">Copresenters</div></div>
-    <div class="stat"><div class="stat__value" id="stat-today">—</div><div class="stat__label">Seen today</div></div>
-  </div>
+  <div class="content">
 
-  <div class="search-wrap">
-    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-    <input id="search" type="text" placeholder="Search by name or email…" autocomplete="off">
-  </div>
-  <div class="filters">
-    <button class="filter-btn active" data-filter="all">All</button>
-    <button class="filter-btn" data-filter="admin">Admin</button>
-    <button class="filter-btn" data-filter="copresenter">Copresenter</button>
-    <button class="filter-btn" data-filter="viewer">Viewer</button>
-  </div>
+    <div class="stats" id="stats">
+      <div class="stat">
+        <div class="stat__value" id="stat-total">—</div>
+        <div class="stat__label">Total users</div>
+      </div>
+      <div class="stat-sep"></div>
+      <div class="stat">
+        <div class="stat__value" id="stat-copresenters">—</div>
+        <div class="stat__label">Copresenters</div>
+      </div>
+      <div class="stat-sep"></div>
+      <div class="stat">
+        <div class="stat__value" id="stat-today">—</div>
+        <div class="stat__label">Active today</div>
+      </div>
+    </div>
 
-  <div class="user-list" id="user-list"></div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <input id="search" type="text" placeholder="Search by name or email…" autocomplete="off">
+      </div>
+      <div class="toolbar-sep"></div>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="admin">Admin</button>
+        <button class="filter-btn" data-filter="copresenter">Copresenter</button>
+        <button class="filter-btn" data-filter="viewer">Viewer</button>
+      </div>
+    </div>
+
+    <div class="user-list" id="user-list"></div>
+
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -208,11 +366,11 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
 
   /* ── AUTO-SIZE SELECT ── */
   var _sizer = document.createElement('span');
-  _sizer.style.cssText = 'position:absolute;visibility:hidden;font-family:Outfit,system-ui,sans-serif;font-size:12px;font-weight:500;padding:4px 8px;white-space:nowrap;';
+  _sizer.style.cssText = 'position:absolute;visibility:hidden;font-family:Outfit,system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;padding:4px 8px;padding-right:22px;white-space:nowrap;';
   document.body.appendChild(_sizer);
   function autoSizeSelect(sel) {
     _sizer.textContent = sel.options[sel.selectedIndex]?.text || '';
-    sel.style.width = (_sizer.offsetWidth + 24) + 'px'; // +24 for arrow
+    sel.style.width = (_sizer.offsetWidth + 16) + 'px';
   }
   let allUsers = [];
   let currentFilter = 'all';
