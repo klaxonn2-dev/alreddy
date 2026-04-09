@@ -2,11 +2,8 @@ import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../tokens';
 
-const iframeLoadedCache = new Set();
-
 const TILE_W    = 200;
 const TILE_H    = Math.round(TILE_W * 810 / 1440); // 113
-const SCALE     = TILE_W / 1440;
 const NUM_W     = 22;
 const TILE_GAP  = 8;
 const TILE_STEP = TILE_H + 10; // 123
@@ -273,18 +270,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           zIndex:        9999,
           boxShadow:     `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
           border:        `1px solid ${t.accent}`,
-        }}>
-          <iframe
-            src={`/decks/${slug}.html?embed#${order[dragging] + 1}`}
-            style={{
-              width: 1440, height: 810,
-              transform: `scale(${SCALE})`,
-              transformOrigin: 'top left',
-              border: 'none', pointerEvents: 'none', display: 'block',
-            }}
-            tabIndex={-1}
-          />
-        </div>,
+          background:    `${t.surface2} url("/decks/thumbs/${slug}/${order[dragging] + 1}.jpg") center/cover no-repeat`,
+        }} />,
         document.body
       )}
     </div>
@@ -294,21 +281,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 // ── Individual tile ───────────────────────────────────────────
 function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition,
                 onMouseDown, onPointerDown }) {
-  const cacheKey = `${slug}-${origIdx}`;
-  const [shouldLoad, setShouldLoad] = useState(() => iframeLoadedCache.has(cacheKey));
-  const [loaded,     setLoaded]     = useState(() => iframeLoadedCache.has(cacheKey));
-  const [hovered,    setHovered]    = useState(false);
-  const rootRef  = useRef(null);
-
-  useEffect(() => {
-    if (shouldLoad) return;
-    const io = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setShouldLoad(true); io.disconnect(); } },
-      { rootMargin: '400px' }
-    );
-    if (rootRef.current) io.observe(rootRef.current);
-    return () => io.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [hovered, setHovered] = useState(false);
 
   const showLandAnim = justLanded && !active;
   const boxShadow    = showLandAnim ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
@@ -316,7 +289,6 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
 
   return (
     <div
-      ref={rootRef}
       data-drag-pos={pos}
       onMouseDown={onMouseDown}
       onPointerDown={onPointerDown}
@@ -333,46 +305,17 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
         cursor:       'default',
       }}
     >
-      {/* Outer: border + shadow, no overflow:hidden */}
       <div style={{
-        width:        TILE_W,
-        height:       TILE_H,
-        borderRadius: 6,
-        border:       `1px solid ${borderColor}`,
-        background:   t.surface3,
-        position:     'relative',
-        transition:   'border-color 140ms ease, box-shadow 180ms ease',
+        width:               TILE_W,
+        height:              TILE_H,
+        borderRadius:        6,
+        border:              `1px solid ${borderColor}`,
+        background:          `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg") center/cover no-repeat`,
+        overflow:            'hidden',
+        transition:          'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        animation:    showLandAnim ? 'tile-land 500ms ease forwards' : 'none',
-      }}>
-        {/* Inner: clips iframe */}
-        <div style={{ position: 'absolute', inset: 0, borderRadius: 5, overflow: 'hidden' }}>
-          {shouldLoad && (
-            <iframe
-              src={`/decks/${slug}.html?embed#${origIdx + 1}`}
-              onLoad={() => { iframeLoadedCache.add(cacheKey); setLoaded(true); }}
-              style={{
-                width: 1440, height: 810,
-                transform: `scale(${SCALE})`,
-                transformOrigin: 'top left',
-                border: 'none', pointerEvents: 'none', display: 'block',
-                opacity: loaded ? 1 : 0, transition: 'opacity 300ms',
-              }}
-              tabIndex={-1}
-              title={`Slide ${origIdx + 1}`}
-            />
-          )}
-          {(!shouldLoad || !loaded) && (
-            <div style={{ position: 'absolute', inset: 0, background: t.surface2, overflow: 'hidden' }}>
-              <div style={{
-                position: 'absolute', inset: 0,
-                background: 'linear-gradient(90deg,transparent,rgba(255,255,255,0.04),transparent)',
-                animation: `shimmer 1.6s ${pos * 0.05}s ease-in-out infinite`,
-              }} />
-            </div>
-          )}
-        </div>
-      </div>
+        animation:           showLandAnim ? 'tile-land 500ms ease forwards' : 'none',
+      }} />
     </div>
   );
 }

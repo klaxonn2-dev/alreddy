@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { useStorage, useMutation, useSelf, useOthers, useUpdateMyPresence } from '../liveblocks.config';
+import { supabase } from '../lib/supabase';
+import { useStorage, useMutation, useSelf, useOthers, useUpdateMyPresence, useBroadcastEvent, useEventListener } from '../liveblocks.config';
 import { t } from '../tokens';
 import SlideFrame from './SlideFrame';
 import Thumbnails from './Thumbnails';
@@ -59,7 +60,7 @@ export default function Viewer({ slug, user }) {
   }, []);
 
   useEffect(() => {
-    frameRef.current?.setEmbedMode(!isFullscreen);
+    frameRef.current?.setEmbedMode(true);
   }, [isFullscreen]);
 
   // Prevent page scroll while viewer is mounted
@@ -108,9 +109,11 @@ export default function Viewer({ slug, user }) {
     if (isPresenter) goToSlide(idx);
   }, [isPresenter, goToSlide]);
 
-  const handleReorder = useCallback((newOrder) => {
+  const handleReorder = useCallback((newOrder, newActivePos) => {
     frameRef.current?.reorder(newOrder);
-  }, []);
+    setLocalSlide(newActivePos);
+    if (isPresenter) goToSlide(newActivePos);
+  }, [isPresenter, goToSlide]);
 
   const myName = user.user_metadata?.full_name?.split(' ')[0]
     || user.email?.split('@')[0]
@@ -142,15 +145,15 @@ export default function Viewer({ slug, user }) {
       {/* Top bar */}
       {!isFullscreen && (
         <div style={{
-          height: 52, background: t.bg, borderBottom: `1px solid ${t.border}`,
+          height: 60, background: t.bg, borderBottom: `1px solid ${t.border}`,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 16px', flexShrink: 0, gap: 12, zIndex: 10,
+          padding: '0 20px', flexShrink: 0, gap: 12, zIndex: 10,
         }}>
           {/* Left */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-            <BackButton />
+            <MenuButton />
             <div style={{ width: 1, height: 16, background: t.border, flexShrink: 0 }} />
-            <span style={{ fontSize: 12, color: t.textMuted, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 13, color: t.textMuted, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {slug}
             </span>
           </div>
@@ -162,7 +165,7 @@ export default function Viewer({ slug, user }) {
                 <path d="M7.5 9.5L4 6L7.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </NavButton>
-            <span style={{ fontSize: 12, color: t.textMuted, fontVariantNumeric: 'tabular-nums', fontWeight: 500, minWidth: 40, textAlign: 'center' }}>
+            <span style={{ fontSize: 13, color: t.textMuted, fontVariantNumeric: 'tabular-nums', fontWeight: 500, minWidth: 44, textAlign: 'center' }}>
               {active + 1} / {total}
             </span>
             <NavButton onClick={navNext} disabled={!isPresenter || active === total - 1} title="Next (→)">
@@ -197,19 +200,49 @@ export default function Viewer({ slug, user }) {
             slug={slug}
             slideCount={slideCount}
             activeSlide={active}
-            isPresenter={isPresenter}
             onSelect={handleSelect}
             onReorder={handleReorder}
           />
         )}
-        <div
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          style={{ flex: 1, position: 'relative', overflow: 'hidden' }}
-        >
-          <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={setSlideCount} />
-          <CursorOverlay />
-          <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
+        {/* Centering wrapper — fills remaining space */}
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          padding: isFullscreen ? 0 : '16px 24px 24px 24px',
+          minWidth: 0,
+        }}>
+          {/* Slide block — 16:9, shrinks to fit both axes */}
+          <div
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxHeight: '100%',
+              aspectRatio: '16 / 9',
+              borderRadius: isFullscreen ? 0 : 24,
+              overflow: 'hidden',
+              flexShrink: 0,
+            }}
+          >
+            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={setSlideCount} />
+            <CursorOverlay />
+            <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
+          </div>
+
+          {isFullscreen && (
+            <FullscreenOverlay
+              active={active}
+              total={total}
+              isPresenter={isPresenter}
+              onPrev={navPrev}
+              onNext={navNext}
+              onExit={() => document.exitFullscreen()}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -271,13 +304,69 @@ function LiveDot() {
 }
 
 /* ── Shared buttons ─────────────────────────────────────── */
-function BackButton() {
+function MenuButton() {
+  const [open, setOpen] = useState(false);
+  const [hov,  setHov]  = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const items = [
+    { label: 'Home',       icon: 'M3 9l4-4 4 4',  action: () => { window.location.href = '/'; } },
+    { label: 'Admin',      icon: 'M2 4h10M2 8h7M2 12h10', action: () => { window.location.href = '/admin.html'; } },
+    { label: 'Log out',    icon: 'M9 3H3v10h6M7 7h7m0 0l-2-2m2 2l-2 2', action: async () => { await supabase.auth.signOut(); window.location.href = '/'; } },
+  ];
+
+  return (
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        style={{ display:'flex', alignItems:'center', justifyContent:'center', width:32, height:32, borderRadius:t.r.md, background: open || hov ? t.surface2 : 'transparent', border:`1px solid ${open || hov ? t.border : 'transparent'}`, cursor:'pointer', color: open ? t.text : hov ? t.textSub : t.textMuted, transition:t.trans, flexShrink:0 }}
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <circle cx="7" cy="2.5" r="1" fill="currentColor"/>
+          <circle cx="7" cy="7"   r="1" fill="currentColor"/>
+          <circle cx="7" cy="11.5" r="1" fill="currentColor"/>
+        </svg>
+      </button>
+
+      {open && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, marginTop: 6,
+          background: t.surface1, border: `1px solid ${t.border}`,
+          borderRadius: t.r.lg, padding: '4px', minWidth: 148,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 100,
+        }}>
+          {items.map(({ label, action }, i) => (
+            <MenuItem key={i} label={label} isLast={label === 'Log out'} onClick={() => { setOpen(false); action(); }} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({ label, isLast, onClick }) {
   const [hov, setHov] = useState(false);
   return (
-    <button onClick={() => window.history.back()} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)} title="Back"
-      style={{ display:'flex', alignItems:'center', justifyContent:'center', width:28, height:28, borderRadius:t.r.md, background:hov?t.surface2:'transparent', border:`1px solid ${hov?t.border:'transparent'}`, cursor:'pointer', color:hov?t.textSub:t.textMuted, transition:t.trans, flexShrink:0 }}>
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 11L5 7L9 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    </button>
+    <>
+      {isLast && <div style={{ height: 1, background: t.border, margin: '4px 0' }} />}
+      <button
+        onClick={onClick}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        style={{ display:'flex', alignItems:'center', width:'100%', padding:'7px 10px', borderRadius: t.r.md, background: hov ? t.surface3 : 'transparent', border:'none', cursor:'pointer', color: isLast && hov ? '#ff6b6b' : hov ? t.text : t.textSub, fontSize:13, fontFamily:t.font, fontWeight:500, textAlign:'left', transition:t.trans, whiteSpace:'nowrap' }}
+      >
+        {label}
+      </button>
+    </>
   );
 }
 
@@ -285,7 +374,7 @@ function NavButton({ children, onClick, disabled, title }) {
   const [hov, setHov] = useState(false);
   return (
     <button onClick={onClick} disabled={disabled} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{ display:'flex', alignItems:'center', justifyContent:'center', width:26, height:26, borderRadius:t.r.md, background:hov&&!disabled?t.surface2:'transparent', border:`1px solid ${hov&&!disabled?t.border:'transparent'}`, cursor:disabled?'default':'pointer', color:disabled?t.textMuted:hov?t.text:t.textSub, opacity:disabled?0.3:1, transition:t.trans, flexShrink:0 }}>
+      style={{ display:'flex', alignItems:'center', justifyContent:'center', width:30, height:30, borderRadius:t.r.md, background:hov&&!disabled?t.surface2:'transparent', border:`1px solid ${hov&&!disabled?t.border:'transparent'}`, cursor:disabled?'default':'pointer', color:disabled?t.textMuted:hov?t.text:t.textSub, opacity:disabled?0.3:1, transition:t.trans, flexShrink:0 }}>
       {children}
     </button>
   );
@@ -296,7 +385,182 @@ function TopBarButton({ children, onClick, accent = false, title }) {
   const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => { setHov(false); setPressed(false); }} onMouseDown={() => setPressed(true)} onMouseUp={() => setPressed(false)}
-      style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 12px', background:accent?(hov?t.accent:`${t.accent}18`):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.textSub, border:`1px solid ${accent?(hov?t.accent:`${t.accent}30`):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:12, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
+      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', background:accent?(hov?t.accent:`${t.accent}18`):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.textSub, border:`1px solid ${accent?(hov?t.accent:`${t.accent}30`):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:13, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
+      {children}
+    </button>
+  );
+}
+
+/* ── Fullscreen toolbar ─────────────────────────────────── */
+function runConfetti() {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const COLORS = ['#f06840', '#f2f2f2', '#aaa', '#f0c040', '#60c0f0', '#c06af0'];
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const DURATION = 2800;
+  const particles = Array.from({ length: 130 }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 9;
+    const sz = 4 + Math.random() * 6;
+    return {
+      x: cx, y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 5,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      w: sz, h: sz * (0.35 + Math.random() * 0.65),
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 9,
+    };
+  });
+  const start = performance.now();
+  function frame(ts) {
+    const elapsed = ts - start;
+    if (elapsed >= DURATION) { canvas.remove(); return; }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const progress = elapsed / DURATION;
+    particles.forEach(p => {
+      p.vy += 0.18;
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= 0.99; p.rot += p.rotV;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - progress * 1.2);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function FullscreenOverlay({ active, total, isPresenter, onPrev, onNext, onExit }) {
+  const [visible, setVisible] = useState(false);
+  const hideTimer = useRef(null);
+  const pillRef = useRef(null);
+  const broadcast = useBroadcastEvent();
+
+  const show = useCallback(() => {
+    setVisible(true);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setVisible(false), 2500);
+  }, []);
+
+  useEffect(() => {
+    // Use hardcoded CSS coordinates — getBoundingClientRect is unreliable in fullscreen mode
+    const PILL_L = 28, PILL_B = 28, PILL_W = 252, PILL_H = 44;
+    const onMove = (e) => {
+      const rl = PILL_L, rr = PILL_L + PILL_W;
+      const rt = window.innerHeight - PILL_B - PILL_H;
+      const rb = window.innerHeight - PILL_B;
+      const dx = Math.max(rl - e.clientX, 0, e.clientX - rr);
+      const dy = Math.max(rt - e.clientY, 0, e.clientY - rb);
+      if (Math.sqrt(dx * dx + dy * dy) < 400) show();
+    };
+    window.addEventListener('mousemove', onMove);
+    return () => { window.removeEventListener('mousemove', onMove); clearTimeout(hideTimer.current); };
+  }, [show]);
+
+  useEventListener(({ event }) => {
+    if (event.type === 'CONFETTI') runConfetti();
+  });
+
+  const fireConfetti = () => {
+    runConfetti();
+    broadcast({ type: 'CONFETTI' });
+  };
+
+  return (
+    <div
+      ref={pillRef}
+      onMouseEnter={show}
+      style={{
+        position: 'fixed', bottom: 28, left: 28,
+        transform: `translateY(${visible ? 0 : 14}px)`,
+        opacity: visible ? 1 : 0,
+        pointerEvents: visible ? 'auto' : 'none',
+        transition: 'opacity 280ms cubic-bezier(0.32,0.72,0,1), transform 280ms cubic-bezier(0.32,0.72,0,1)',
+        display: 'flex', alignItems: 'center', gap: 2,
+        padding: '5px 6px',
+        borderRadius: 14,
+        background: 'rgba(17,17,17,0.88)',
+        backdropFilter: 'blur(28px)',
+        WebkitBackdropFilter: 'blur(28px)',
+        border: '1px solid rgba(255,255,255,0.09)',
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.07), 0 12px 48px rgba(0,0,0,0.8)',
+        zIndex: 9998,
+        userSelect: 'none',
+      }}
+    >
+      <FSButton onClick={onPrev} disabled={!isPresenter || active === 0} title="Previous (←)">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <path d="M7 9L3.5 5.5L7 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </FSButton>
+
+      <span style={{
+        fontSize: 12, color: 'rgba(255,255,255,0.4)', fontVariantNumeric: 'tabular-nums',
+        fontWeight: 600, letterSpacing: '0.02em', minWidth: 50, textAlign: 'center',
+        fontFamily: t.font,
+      }}>
+        {active + 1} / {total}
+      </span>
+
+      <FSButton onClick={onNext} disabled={!isPresenter || active === total - 1} title="Next (→)">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <path d="M4 2L7.5 5.5L4 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </FSButton>
+
+      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.07)', margin: '0 3px' }} />
+
+      <FSButton onClick={fireConfetti} title="Confetti 🎉">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <path d="M6.5 1.5v1.5M6.5 10v1.5M1.5 6.5H3M10 6.5h1.5M3.2 3.2l1.06 1.06M8.74 8.74l1.06 1.06M3.2 9.8l1.06-1.06M8.74 4.26l1.06-1.06" stroke={t.accent} strokeWidth="1.35" strokeLinecap="round"/>
+          <circle cx="6.5" cy="6.5" r="2" stroke={t.accent} strokeWidth="1.35"/>
+        </svg>
+      </FSButton>
+
+      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.07)', margin: '0 3px' }} />
+
+      <FSButton onClick={onExit} title="Exit fullscreen (Esc)">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M1.5 4.5V1.5h3M7.5 1.5h3v3M10.5 7.5v3h-3M4.5 10.5h-3v-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </FSButton>
+    </div>
+  );
+}
+
+function FSButton({ children, onClick, disabled, title }) {
+  const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 32, borderRadius: 9,
+        background: hov && !disabled ? 'rgba(255,255,255,0.07)' : 'transparent',
+        border: `1px solid ${hov && !disabled ? 'rgba(255,255,255,0.1)' : 'transparent'}`,
+        color: disabled ? 'rgba(255,255,255,0.13)' : hov ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
+        cursor: disabled ? 'default' : 'pointer',
+        transform: pressed && !disabled ? 'scale(0.91)' : 'scale(1)',
+        transition: 'background 150ms cubic-bezier(0.32,0.72,0,1), border-color 150ms cubic-bezier(0.32,0.72,0,1), color 150ms cubic-bezier(0.32,0.72,0,1), transform 120ms cubic-bezier(0.32,0.72,0,1)',
+        flexShrink: 0,
+      }}
+    >
       {children}
     </button>
   );

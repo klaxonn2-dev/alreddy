@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teams</title>
+  <style>
+    @font-face { font-family: 'Bagoss Standard'; src: url('/fonts/BagossStandard-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'Bagoss Standard'; src: url('/fonts/BagossStandard-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; }
+    @font-face { font-family: 'Bagoss Standard'; src: url('/fonts/BagossStandard-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 1440px; height: 810px;
+      overflow: hidden;
+      font-family: 'Bagoss Standard', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #1C1823;
+    }
+
+    .slide {
+      width: 1440px; height: 810px;
+      display: flex;
+      padding: 28px;
+      gap: 14px;
+      background: #1C1823;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+    .col-left  { flex: 0 0 526px; }
+    .col-right { flex: 1; }
+
+    /* ── Cards ── */
+    .card {
+      border-radius: 22px;
+      padding: 20px 22px;
+      overflow: hidden;
+    }
+    .card-grow { flex: 1; min-height: 0; }
+    .card-fit  { flex: 0 0 auto; }
+
+    .card-lime   { background: #DFF074; }
+    .card-blue   { background: #C9F4FF; }
+    .card-violet { background: #AB8CFF; }
+    .card-pink   { background: #FF7AD9; }
+
+    /* ── Card title ── */
+    .card-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1C1823;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    /* ── Team section ── */
+    .team-section { margin-bottom: 10px; }
+    .team-section:last-of-type { margin-bottom: 0; }
+
+    .team-label {
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: rgba(28,24,35,0.5);
+      margin-bottom: 7px;
+    }
+
+    /* ── People grid ── */
+    .people-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px 10px;
+    }
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+    }
+
+    /* ── Avatar ── */
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: rgba(28,24,35,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(28,24,35,0.45);
+      position: relative;
+    }
+    .avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    /* ── Person info ── */
+    .person-info { min-width: 0; }
+    .person-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1C1823;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .person-role {
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(28,24,35,0.58);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+<div class="slide">
+
+  <!-- ══ LEFT COLUMN ══ -->
+  <div class="col col-left">
+
+    <!-- Revenue Stream -->
+    <div class="card card-lime card-grow">
+      <h2 class="card-title">Revenue Stream</h2>
+
+      <div class="team-section">
+        <p class="team-label">Value Team</p>
+        <div class="people-grid">
+          <div class="person"><div class="avatar"><img src="/avatars/buchynska-olha.jpg" alt=""><span>BO</span></div><div class="person-info"><div class="person-name">Buchynska Olha</div><div class="person-role">Stream &amp; Value Owner</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/morozov-maksym.jpg" alt=""><span>MM</span></div><div class="person-info"><div class="person-name">Morozov Maksym</div><div class="person-role">Backend</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/vatel-denys.jpg" alt=""><span>VD</span></div><div class="person-info"><div class="person-name">Vatel Denys</div><div class="person-role">Analyst</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/kitsak-demian.jpg" alt=""><span>KD</span></div><div class="person-info"><div class="person-name">Kitsak Demian</div><div class="person-role">iOS</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/mishchenko-mariia.jpg" alt=""><span>MM</span></div><div class="person-info"><div class="person-name">Mishchenko Mariia</div><div class="person-role">User Research Team Lead</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/stoianov-kyrylo.jpg" alt=""><span>SK</span></div><div class="person-info"><div class="person-name">Stoianov Kyrylo</div><div class="person-role">Android</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/pavlova-mariia.jpg" alt=""><span>PM</span></div><div class="person-info"><div class="person-name">Pavlova Mariia</div><div class="person-role">Designer</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/hlukhov-vitalii.jpg" alt=""><span>HV</span></div><div class="person-info"><div class="person-name">Hlukhov Vitalii</div><div class="person-role">QA</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/ishchenko-vladyslav.jpg" alt=""><span>IV</span></div><div class="person-info"><div class="person-name">Ishchenko Vladyslav</div><div class="person-role">Backend Tech Lead</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-section">
+        <p class="team-label">Monetization Team</p>
+        <div class="people-grid">
+          <div class="person"><div class="avatar"><img src="/avatars/nikolaienko-bohdan.jpg" alt=""><span>NB</span></div><div class="person-info"><div class="person-name">Nikolaienko Bohdan</div><div class="person-role">Monetization Owner</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/chuhaievskyi-viacheslav.jpg" alt=""><span>CV</span></div><div class="person-info"><div class="person-name">Chuhaievskyi Viacheslav</div><div class="person-role">QA</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/shpak-dmytro.jpg" alt=""><span>SD</span></div><div class="person-info"><div class="person-name">Shpak Dmytro</div><div class="person-role">Backend</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/pavlova-mariia-2.jpg" alt=""><span>PM</span></div><div class="person-info"><div class="person-name">Pavlova Mariia</div><div class="person-role">Designer</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Algorithms -->
+    <div class="card card-blue card-fit">
+      <h2 class="card-title">Algorithms</h2>
+      <div class="people-grid">
+        <div class="person"><div class="avatar"><img src="/avatars/hrezin-serhii.jpg" alt=""><span>HS</span></div><div class="person-info"><div class="person-name">Hrezin Serhii</div><div class="person-role">Team Owner</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/romaniuk-anton.jpg" alt=""><span>RA</span></div><div class="person-info"><div class="person-name">Romaniuk Anton</div><div class="person-role">Backend</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/shuliak-anton.jpg" alt=""><span>SA</span></div><div class="person-info"><div class="person-name">Shuliak Anton</div><div class="person-role">Analyst</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/vybornyi-vitalii.jpg" alt=""><span>VV</span></div><div class="person-info"><div class="person-name">Vybornyi Vitalii</div><div class="person-role">QA</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/zakharova-yelyzaveta.jpg" alt=""><span>ZY</span></div><div class="person-info"><div class="person-name">Zakharova Yelyzaveta</div><div class="person-role">Analyst</div></div></div>
+      </div>
+    </div>
+
+  </div><!-- /col-left -->
+
+  <!-- ══ RIGHT COLUMN ══ -->
+  <div class="col col-right">
+
+    <!-- Other -->
+    <div class="card card-violet card-fit">
+      <h2 class="card-title">Other</h2>
+      <div class="people-grid">
+        <div class="person"><div class="avatar"><img src="/avatars/pivtorak-liubomyr.jpg" alt=""><span>PL</span></div><div class="person-info"><div class="person-name">Pivtorak Liubomyr</div><div class="person-role">CPO</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/mysiuk-anastasiia.jpg" alt=""><span>MA</span></div><div class="person-info"><div class="person-name">Mysiuk Anastasiia</div><div class="person-role">Head of Product Analytics</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/korneichuk-kateryna.jpg" alt=""><span>KK</span></div><div class="person-info"><div class="person-name">Korneichuk Kateryna</div><div class="person-role">Product Management Team Lead</div></div></div>
+        <div class="person"><div class="avatar"><img src="/avatars/lozianko-maksym.jpg" alt=""><span>LM</span></div><div class="person-info"><div class="person-name">Lozianko Maksym</div><div class="person-role">Product Design Team Lead</div></div></div>
+      </div>
+    </div>
+
+    <!-- Engagement Stream -->
+    <div class="card card-pink card-grow">
+      <h2 class="card-title">Engagement Stream</h2>
+
+      <div class="team-section">
+        <p class="team-label">Core Experience</p>
+        <div class="people-grid">
+          <div class="person"><div class="avatar"><img src="/avatars/semenyshyna-maryna.jpg" alt=""><span>SM</span></div><div class="person-info"><div class="person-name">Semenyshyna Maryna</div><div class="person-role">Stream &amp; Core Eng Owner</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/melnyk-oleksandr.jpg" alt=""><span>MO</span></div><div class="person-info"><div class="person-name">Melnyk Oleksandr</div><div class="person-role">QA</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/seliverstov-ihor.jpg" alt=""><span>SI</span></div><div class="person-info"><div class="person-name">Seliverstov Ihor</div><div class="person-role">Analyst</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/liubyma-alina.jpg" alt=""><span>LA</span></div><div class="person-info"><div class="person-name">Liubyma Alina</div><div class="person-role">QA</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/nezhura-ivan.jpg" alt=""><span>NI</span></div><div class="person-info"><div class="person-name">Nezhura Ivan</div><div class="person-role">Backend</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/molchanova-alina.jpg" alt=""><span>MA</span></div><div class="person-info"><div class="person-name">Molchanova Alina</div><div class="person-role">Designer</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/bakuta-oleksandr.jpg" alt=""><span>BO</span></div><div class="person-info"><div class="person-name">Bakuta Oleksandr</div><div class="person-role">iOS</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/pineyro-federico.jpg" alt=""><span>PF</span></div><div class="person-info"><div class="person-name">Pineyro Federico Franco</div><div class="person-role">User Researcher</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/korniienko-yehor.jpg" alt=""><span>KY</span></div><div class="person-info"><div class="person-name">Korniienko Yehor</div><div class="person-role">Android</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-section">
+        <p class="team-label">Discovery Team</p>
+        <div class="people-grid">
+          <div class="person"><div class="avatar"><img src="/avatars/shoyan-levon.jpg" alt=""><span>SL</span></div><div class="person-info"><div class="person-name">Shoyan Levon</div><div class="person-role">Product Manager</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/herych-mariia.jpg" alt=""><span>HM</span></div><div class="person-info"><div class="person-name">Mariia Herych</div><div class="person-role">QA</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/yakovlev-vladyslav.jpg" alt=""><span>YV</span></div><div class="person-info"><div class="person-name">Vladyslav Yakovlev</div><div class="person-role">iOS</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/molchanova-alina-2.jpg" alt=""><span>MA</span></div><div class="person-info"><div class="person-name">Molchanova Alina</div><div class="person-role">Designer</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/cherevatenko-dmytro.jpg" alt=""><span>CD</span></div><div class="person-info"><div class="person-name">Dmytro Cherevatenko</div><div class="person-role">Android</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/pineyro-federico-2.jpg" alt=""><span>PF</span></div><div class="person-info"><div class="person-name">Pineyro Federico Franco</div><div class="person-role">User Researcher</div></div></div>
+          <div class="person"><div class="avatar"><img src="/avatars/kupchenko-ihor.jpg" alt=""><span>KI</span></div><div class="person-info"><div class="person-name">Kupchenko Ihor</div><div class="person-role">Backend</div></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /col-right -->
+
+</div>
+<script>
+  // Hide broken img tags cleanly — show initials fallback
+  document.querySelectorAll('.avatar img').forEach(function(img) {
+    img.addEventListener('error', function() { this.style.display = 'none'; });
+    img.addEventListener('load', function() {
+      var span = this.parentNode.querySelector('span');
+      if (span) span.style.display = 'none';
+    });
+  });
+</script>
+</body>
+</html>

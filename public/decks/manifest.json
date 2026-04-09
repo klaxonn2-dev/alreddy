@@ -1,0 +1,144 @@
+{
+  "decks": [
+    {
+      "slug": "product-demo-q2-2026",
+      "title": "Product Demo Q2 2026",
+      "tagline": "Revenue wins, engagement experiments, ML OKRs, and Trust & Safety improvements",
+      "date": "2026-04-06",
+      "accent": "violet"
+    },
+    {
+      "slug": "growth-review-q1-2026",
+      "title": "Growth Review Q1 2026",
+      "tagline": "Subscription funnel optimization, paywall experiments, and LTV deep-dive",
+      "date": "2026-01-20",
+      "accent": "lime"
+    },
+    {
+      "slug": "ml-roadmap-2026",
+      "title": "ML Roadmap 2026",
+      "tagline": "Matching algorithm v3, feed ranking overhaul, and profile quality scoring",
+      "date": "2026-03-10",
+      "accent": "blue"
+    },
+    {
+      "slug": "trust-safety-q1-2026",
+      "title": "Trust & Safety Q1",
+      "tagline": "Moderation pipeline improvements, fake profile detection, and policy updates",
+      "date": "2026-02-14",
+      "accent": "coral"
+    },
+    {
+      "slug": "engagement-experiments-jan",
+      "title": "Engagement Experiments",
+      "tagline": "Stories A/B results, notification cadence tests, and re-engagement flows",
+      "date": "2026-01-08",
+      "accent": "pink"
+    },
+    {
+      "slug": "design-system-update-2025",
+      "title": "Design System 2025",
+      "tagline": "Token migration, new component library, and dark mode rollout plan",
+      "date": "2025-11-18",
+      "accent": "violet"
+    },
+    {
+      "slug": "monetization-strategy-q4",
+      "title": "Monetization Strategy Q4",
+      "tagline": "Premium tier restructure, boost mechanics, and gifting feature launch",
+      "date": "2025-10-05",
+      "accent": "lime"
+    },
+    {
+      "slug": "onboarding-overhaul-2025",
+      "title": "Onboarding Overhaul",
+      "tagline": "Profile completion flow redesign, photo tips, and first-match experience",
+      "date": "2025-09-22",
+      "accent": "pink"
+    },
+    {
+      "slug": "discovery-feed-q3-2025",
+      "title": "Discovery Feed Q3",
+      "tagline": "Card stack vs. scroll feed test results, filter UX, and location radius experiments",
+      "date": "2025-08-30",
+      "accent": "blue"
+    },
+    {
+      "slug": "slide-types-showcase",
+      "title": "Slide Types Showcase",
+      "tagline": "All 15 slide types: title, section dividers, what/why, results, metric grid, feature intro, flow, limits, before/after, OKR, chart, plans, team grid, closing",
+      "date": "2026-04-06",
+      "accent": "lime"
+    },
+    {
+      "slug": "product-demo-q2-2026",
+      "title": "Product Demo Q2 2026",
+      "tagline": "Revenue wins, engagement experiments, ML OKRs, and Trust & Safety improvements",
+      "date": "2026-04-06",
+      "accent": "violet"
+    },
+    {
+      "slug": "growth-review-q1-2026",
+      "title": "Growth Review Q1 2026",
+      "tagline": "Subscription funnel optimization, paywall experiments, and LTV deep-dive",
+      "date": "2026-01-20",
+      "accent": "lime"
+    },
+    {
+      "slug": "ml-roadmap-2026",
+      "title": "ML Roadmap 2026",
+      "tagline": "Matching algorithm v3, feed ranking overhaul, and profile quality scoring",
+      "date": "2026-03-10",
+      "accent": "blue"
+    },
+    {
+      "slug": "trust-safety-q1-2026",
+      "title": "Trust & Safety Q1",
+      "tagline": "Moderation pipeline improvements, fake profile detection, and policy updates",
+      "date": "2026-02-14",
+      "accent": "coral"
+    },
+    {
+      "slug": "engagement-experiments-jan",
+      "title": "Engagement Experiments",
+      "tagline": "Stories A/B results, notification cadence tests, and re-engagement flows",
+      "date": "2026-01-08",
+      "accent": "pink"
+    },
+    {
+      "slug": "design-system-update-2025",
+      "title": "Design System 2025",
+      "tagline": "Token migration, new component library, and dark mode rollout plan",
+      "date": "2025-11-18",
+      "accent": "violet"
+    },
+    {
+      "slug": "monetization-strategy-q4",
+      "title": "Monetization Strategy Q4",
+      "tagline": "Premium tier restructure, boost mechanics, and gifting feature launch",
+      "date": "2025-10-05",
+      "accent": "lime"
+    },
+    {
+      "slug": "onboarding-overhaul-2025",
+      "title": "Onboarding Overhaul",
+      "tagline": "Profile completion flow redesign, photo tips, and first-match experience",
+      "date": "2025-09-22",
+      "accent": "pink"
+    },
+    {
+      "slug": "discovery-feed-q3-2025",
+      "title": "Discovery Feed Q3",
+      "tagline": "Card stack vs. scroll feed test results, filter UX, and location radius experiments",
+      "date": "2025-08-30",
+      "accent": "blue"
+    },
+    {
+      "slug": "slide-types-showcase",
+      "title": "Slide Types Showcase",
+      "tagline": "All 15 slide types: title, section dividers, what/why, results, metric grid, feature intro, flow, limits, before/after, OKR, chart, plans, team grid, closing",
+      "date": "2026-04-06",
+      "accent": "coral"
+    }
+  ]
+}

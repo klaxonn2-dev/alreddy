@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hily Deck</title>
+  <link rel="stylesheet" href="/slide-styles.css">
+  <link rel="stylesheet" href="/fonts/bagoss.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="/slide-templates.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.3/lib/p5.min.js"></script>
+  <style>
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+    body { font-family: 'Bagoss Standard', 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    body.embed .toolbars-group, body.embed .fs-toolbar, body.embed #custom-cursor, body.embed #drawCanvas { display: none !important; }
+    body.embed * { cursor: default !important; }
+
+    :root {
+      --hily-bg-dark: #1C1823;
+      --hily-bg-darker: #14111B;
+      --hily-surface: #262232;
+      --hily-surface-light: #312C40;
+      --hily-text-primary: #F9F8F5;
+      --hily-text-secondary: rgba(249,248,245,0.6);
+      --hily-text-muted: rgba(249,248,245,0.35);
+      --hily-violet: #AB8CFF;
+      --hily-lime: #DFF074;
+      --hily-lime-dark: #C4D45A;
+      --hily-pink: #FF7AD9;
+      --hily-pink-dark: #E060BD;
+      --hily-blue: #C9F4FF;
+      --hily-blue-dark: #8DD8EC;
+      --hily-lavender: #AB8CFF;
+      --hily-lavender-light: #C4B0FF;
+      --hily-orange: #F26845;
+      --hily-coral: #F26845;
+      --hily-card-control: #F9F8F5;
+      --hily-card-control-text: #1C1823;
+      --hily-card-win-bg: #e8f8ef;
+      --hily-card-win-text: #1a7a42;
+      --hily-card-fail-bg: #fde8e6;
+      --hily-card-fail-text: #a93226;
+      --radius-card: 20px;
+      --radius-lg: 16px;
+      --radius-pill: 100px;
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.15);
+    }
+
+    * { cursor: none !important; }
+    .deck { --slide-w: 1440; --slide-h: 810; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .deck.overview { overflow-y: auto; overflow-x: hidden; align-items: flex-start; display: block; }
+    .deck.overview .slide-viewport { position: relative; transform: none !important; width: 100% !important; height: auto !important; display: flex !important; flex-direction: column; gap: 16px; padding: 80px 10vw 80px; min-width: 0; }
+    .deck.overview .slide { position: relative !important; opacity: 1 !important; pointer-events: auto !important; width: 100%; aspect-ratio: 16 / 9; height: auto !important; flex-shrink: 0; border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .deck.overview .slide:hover { transform: scale(1.01); box-shadow: 0 12px 48px rgba(0,0,0,0.4); }
+    #custom-cursor { position: fixed; top: 0; left: 0; width: 32px; height: 32px; border-radius: 50%; background: white; mix-blend-mode: difference; pointer-events: none; z-index: 99999; transform: translate(-50%, -50%); transition: width 0.2s ease, height 0.2s ease; will-change: transform; }
+    #custom-cursor.pressed { width: 24px; height: 24px; }
+    #custom-cursor.small { width: 8px; height: 8px; }
+    #fs-toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 99998; background: rgba(28,24,35,0.85); backdrop-filter: blur(16px); color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 100px; pointer-events: none; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; white-space: nowrap; }
+    #fs-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .slide-viewport { width: 1440px; height: 810px; min-width: 1440px; min-height: 810px; flex-shrink: 0; transform-origin: center center; position: relative; overflow: hidden; }
+    .slide { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+    .slide img, .slide svg { pointer-events: none; -webkit-user-drag: none; user-drag: none; draggable: false; }
+    .slide.active { opacity: 1; pointer-events: auto; }
+
+    .slide-content { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 80px 96px 64px; }
+
+    /* Slide counter */
+    .slide-counter { font-size: 14px; font-weight: 500; color: white; padding: 0 8px; opacity: 0.5; transition: opacity 0.2s ease, color 1.2s ease; }
+
+    /* Toolbar base */
+    .toolbar { background: none; border-radius: 100px; padding: 6px; transition: background 1.2s ease; display: flex; align-items: center; gap: 4px; }
+    .toolbar.on-light { background: none; }
+
+    /* Toolbar button base */
+    .tb-btn { background: none; border: none; cursor: none; color: white; width: 40px; height: 40px; border-radius: 100px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 20px; transition: color 1.2s ease; outline: none; position: relative; }
+    .tb-btn::before { content: ''; position: absolute; inset: 0; border-radius: 100px; background: transparent; transform: scale(0.85); transition: transform 0.2s ease-in-out, background 0.15s; }
+    .tb-btn:hover::before { background: rgba(255,255,255,0.15); transform: scale(1); }
+    .tb-btn:active::before { transform: scale(0.92); }
+    .nav-toolbar .tb-btn svg, .fs-toolbar .tb-btn svg { opacity: 0.5; transition: opacity 0.2s ease; }
+    .nav-toolbar .tb-btn:hover svg, .fs-toolbar .tb-btn:hover svg { opacity: 1; }
+    .on-light .tb-btn { color: #1C1823; }
+    .on-light .tb-btn:hover::before { background: rgba(0,0,0,0.1); }
+
+    /* Positioned toolbars */
+    .fs-toolbar { position: fixed; bottom: 12px; right: 12px; z-index: 100; }
+    .toolbars-group { position: fixed; bottom: 12px; left: 12px; z-index: 100; display: flex; align-items: center; gap: 8px; }
+    .effects-toolbar { transition: background 0.2s ease; }
+    .effects-toolbar.open { background: rgba(255,255,255,0.12); }
+    .effects-toolbar.open.on-light { background: rgba(0,0,0,0.1); }
+    .on-light .slide-counter { color: #1C1823; }
+
+    /* Effects expand */
+    .effect-btns { display: flex; align-items: center; gap: 4px; width: 0; overflow: hidden; opacity: 0; transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease; padding: 4px; margin: -4px 0 -4px -4px; }
+    .effect-btns .tb-btn { width: 34px; height: 34px; font-size: 16px; transform: scale(0.6); filter: grayscale(1); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease; }
+    .effect-btns.expanded .tb-btn { transform: scale(1); }
+    .effect-btns.expanded .tb-btn:hover { filter: grayscale(0); }
+    .effect-btns.expanded .tb-btn:hover::before { background: rgba(255,255,255,0.15); transform: scale(1); }
+    .effect-btns.expanded .tb-btn:active::before { transform: scale(0.88); }
+
+    /* Loading state */
+    .loading-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1C1823; z-index: 10000; transition: opacity 0.4s ease; }
+    .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+    .loading-spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--hily-lime); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div id="custom-cursor"></div>
+  <div id="fs-toast">Press Esc to exit fullscreen</div>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- Boiling SVG filter -->
+  <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <defs>
+      <filter id="boil" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="linearRGB">
+        <feTurbulence type="turbulence" baseFrequency="0.012" numOctaves="2" seed="0" result="noise">
+          <animate attributeName="seed" values="0;1;2;3;4;5;6;7;8;9;10;11" dur="0.9s" calcMode="discrete" repeatCount="indefinite"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="deck" id="deck">
+    <div class="slide-viewport" id="viewport">
+      <!-- slides rendered dynamically -->
+    </div>
+  </div>
+
+  <div class="fs-toolbar toolbar">
+    <button class="tb-btn" id="fs-btn" onclick="toggleFullscreen()" tabindex="-1" title="Fullscreen">
+      <svg id="fs-icon-enter" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg id="fs-icon-exit" width="20" height="20" viewBox="0 0 20 20" fill="none" style="display:none"><path d="M7 3v4H3M17 7h-4V3M3 13h4v4M13 17v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div class="toolbars-group">
+    <div class="nav-toolbar toolbar">
+      <button class="tb-btn" onclick="slidePrev()" tabindex="-1" title="Previous">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 5L7 10L12 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tb-btn" onclick="slideNext()" tabindex="-1" title="Next">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5L13 10L8 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="effects-toolbar toolbar">
+      <div class="effect-btns">
+        <button class="tb-btn effect-btn" data-action="confetti" tabindex="-1">&#x1F525;</button>
+        <button class="tb-btn effect-btn" data-action="confetti" tabindex="-1">&#x26A1;&#xFE0F;</button>
+        <button class="tb-btn effect-btn" data-action="confetti" tabindex="-1">&#x1F308;</button>
+      </div>
+      <button class="tb-btn effect-pin" data-action="confetti" tabindex="-1">&#x1F389;</button>
+      <div class="slide-counter"><span id="current">1</span> / <span id="total">-</span></div>
+    </div>
+  </div>
+
+  <script>
+    /* ================================================================
+       Deck Renderer — dynamic Supabase-driven deck player
+       ================================================================ */
+
+    // Embed mode detection
+    if (new URLSearchParams(window.location.search).has('embed')) {
+      document.body.classList.add('embed');
+    }
+
+    /* ── SUPABASE ─────────────────────────────────── */
+    const SUPABASE_URL = 'https://pppfjhtsbhzdarcrlymt.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_zrAjj6hJqV2taurE3FSK-w_Zj57i2wk';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* ── DOM refs ─────────────────────────────────── */
+    const deck = document.getElementById('deck');
+    const viewport = document.getElementById('viewport');
+    const currentEl = document.getElementById('current');
+    const totalEl = document.getElementById('total');
+    const loadingOverlay = document.getElementById('loading');
+
+    let slides = [];
+    let currentSlide = 0;
+    let isOverview = false;
+    let deckAccent = '#DFF074';
+    let deckId = null;
+    let slideDataMap = {}; // id -> {position, slide_type, data}
+
+    /* ── URL params ───────────────────────────────── */
+    const params = new URLSearchParams(window.location.search);
+    deckId = params.get('deck_id');
+
+    /* ── Init ─────────────────────────────────────── */
+    (async function init() {
+      if (!deckId) {
+        viewport.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:white;font-size:24px;">Missing deck_id parameter</div>';
+        loadingOverlay.classList.add('hidden');
+        return;
+      }
+
+      try {
+        // Fetch deck metadata
+        const { data: deckData, error: deckError } = await db
+          .from('decks')
+          .select('*')
+          .eq('id', deckId)
+          .single();
+
+        if (deckError) throw deckError;
+        if (deckData.accent) deckAccent = deckData.accent;
+        if (deckData.title) document.title = deckData.title + ' — Hily';
+
+        // Fetch slides
+        const { data: slideRows, error: slidesError } = await db
+          .from('slides')
+          .select('*')
+          .eq('deck_id', deckId)
+          .order('position', { ascending: true });
+
+        if (slidesError) throw slidesError;
+
+        // Render slides
+        renderAllSlides(slideRows);
+
+        // Notify parent viewer that deck is ready
+        if (window.parent !== window) {
+          parent.postMessage({ type: 'deckInfo', count: slides.length, current: currentSlide }, '*');
+        }
+
+        // Hide loading
+        loadingOverlay.classList.add('hidden');
+        setTimeout(function() { loadingOverlay.remove(); }, 500);
+
+        // Setup realtime subscription
+        setupRealtime();
+
+      } catch (err) {
+        console.error('Failed to load deck:', err);
+        viewport.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:white;font-size:20px;text-align:center;padding:40px;">Error loading deck<br><span style="font-size:14px;opacity:0.5;margin-top:8px;display:block;">' + (err.message || err) + '</span></div>';
+        loadingOverlay.classList.add('hidden');
+      }
+    })();
+
+    /* ── Render all slides ────────────────────────── */
+    function renderAllSlides(slideRows) {
+      viewport.innerHTML = '';
+      slideDataMap = {};
+
+      slideRows.forEach(function(row, i) {
+        slideDataMap[row.id] = row;
+        var el = createSlideElement(row, i);
+        viewport.appendChild(el);
+      });
+
+      // Refresh slides NodeList
+      slides = document.querySelectorAll('.slide');
+      slides.forEach(function(s, i) { s.dataset.origIndex = String(i); });
+      totalEl.textContent = slides.length;
+
+      if (slides.length === 0) return;
+
+      // Store animation targets
+      storeAnimationTargets();
+
+      // Activate first slide (or hash)
+      var hash = parseInt(window.location.hash.replace('#', ''), 10);
+      var startIdx = 0;
+      if (hash >= 1 && hash <= slides.length) {
+        startIdx = hash - 1;
+      }
+      currentSlide = startIdx;
+      slides[currentSlide].classList.add('active');
+      currentEl.textContent = currentSlide + 1;
+      animateSlide(slides[currentSlide]);
+
+      // Bind interactive behaviors
+      bindKRFocus();
+      bindTeamFocus();
+
+      resize();
+    }
+
+    /* ── Create single slide DOM element ──────────── */
+    function createSlideElement(row, index) {
+      // Templates return full <section class="slide">...</section> HTML
+      // Parse it and use the section directly
+      if (typeof SlideTemplates !== 'undefined' && SlideTemplates[row.slide_type]) {
+        var html = SlideTemplates[row.slide_type](row.data, deckAccent);
+        var temp = document.createElement('div');
+        temp.innerHTML = html.trim();
+        var section = temp.querySelector('section.slide') || temp.firstElementChild;
+        if (!section || section.tagName !== 'SECTION') {
+          // Fallback: wrap in section
+          section = document.createElement('section');
+          section.className = 'slide';
+          section.innerHTML = html;
+        }
+        section.dataset.slide = String(index + 1);
+        section.dataset.slideId = row.id;
+        // Execute any inline scripts (e.g. pill randomization)
+        temp.querySelectorAll('script').forEach(function(oldScript) {
+          var newScript = document.createElement('script');
+          newScript.textContent = oldScript.textContent;
+          document.body.appendChild(newScript);
+          document.body.removeChild(newScript);
+        });
+        return section;
+      }
+
+      var section = document.createElement('section');
+      section.className = 'slide';
+      section.dataset.slide = String(index + 1);
+      section.dataset.slideId = row.id;
+      section.innerHTML = '<div class="slide-content" style="background:var(--hily-bg-dark);align-items:center;justify-content:center;"><div style="color:white;font-size:24px;opacity:0.5;">Unknown template: ' + row.slide_type + '</div></div>';
+      return section;
+    }
+
+    /* ── Store animation targets ──────────────────── */
+    function storeAnimationTargets() {
+      slides.forEach(function(slide) {
+        slide.querySelectorAll('.metric-value, .metric-delta, .okr-value').forEach(function(el) {
+          if (!el.dataset.target) el.dataset.target = el.textContent;
+        });
+        slide.querySelectorAll('.progress-fill').forEach(function(el) {
+          if (!el.dataset.targetWidth) el.dataset.targetWidth = el.style.width;
+        });
+        slide.querySelectorAll('.bar').forEach(function(el) {
+          if (!el.dataset.targetHeight) el.dataset.targetHeight = el.style.getPropertyValue('--height');
+        });
+      });
+    }
+
+    /* ── Animation System ─────────────────────────── */
+
+    function countUp(el, target, duration) {
+      var text = target.trim();
+      var match = text.match(/^([+\-$]*)(\d+(?:\.\d+)?)(.*)$/);
+      if (!match) return;
+      var prefix = match[1], end = parseFloat(match[2]), suffix = match[3];
+      var decimals = match[2].indexOf('.') >= 0 ? match[2].split('.')[1].length : 0;
+      var start = 0;
+      var startTime = null;
+      function step(ts) {
+        if (!startTime) startTime = ts;
+        var progress = Math.min((ts - startTime) / duration, 1);
+        // ease out cubic
+        var eased = 1 - Math.pow(1 - progress, 3);
+        var current = start + (end - start) * eased;
+        el.textContent = prefix + current.toFixed(decimals) + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      el.textContent = prefix + '0' + (decimals > 0 ? '.' + '0'.repeat(decimals) : '') + suffix;
+      requestAnimationFrame(step);
+    }
+
+    function updatePctPosition(fill, pctEl) {
+      var fits = pctEl.offsetWidth < fill.offsetWidth - 40;
+      if (fits) {
+        pctEl.style.right = '28px';
+        pctEl.style.left = 'auto';
+        pctEl.style.marginLeft = '';
+        pctEl.style.color = 'var(--hily-bg-dark)';
+      } else {
+        pctEl.style.left = '100%';
+        pctEl.style.right = 'auto';
+        pctEl.style.marginLeft = '16px';
+        pctEl.style.color = getComputedStyle(fill).backgroundColor;
+      }
+    }
+
+    function setPctHtml(el, str) {
+      var prefix = el.dataset.prefix ? '<span class="pct-prefix">' + el.dataset.prefix + '</span>' : '';
+      el.innerHTML = prefix + str.split('').map(function(c) {
+        if (c === '%') return '<span class="pct-sign">' + c + '</span>';
+        if (c === '.') return '<span class="pct-dot">' + c + '</span>';
+        return '<span>' + c + '</span>';
+      }).join('');
+    }
+
+    function animateSlide(slide) {
+      // Count up metric values
+      slide.querySelectorAll('.metric-value').forEach(function(el, i) {
+        if (el.dataset.target) {
+          setTimeout(function() { countUp(el, el.dataset.target, 800); }, i * 150);
+        }
+      });
+      // Count up deltas
+      slide.querySelectorAll('.metric-delta').forEach(function(el) {
+        if (el.dataset.target) {
+          setTimeout(function() { countUp(el, el.dataset.target, 600); }, 400);
+        }
+      });
+      // Count up OKR values
+      slide.querySelectorAll('.okr-value').forEach(function(el, i) {
+        if (el.dataset.target) {
+          setTimeout(function() { countUp(el, el.dataset.target, 700); }, i * 120);
+        }
+      });
+      // Animate progress bars from 0
+      var nonOverflowCount = 0;
+      slide.querySelectorAll('.progress-fill').forEach(function(el) {
+        if (el.dataset.targetWidth) {
+          var targetPct = parseFloat(el.dataset.targetWidth);
+          var pctEl = el.querySelector('.okr2-bar-pct');
+          var isOverflow = el.classList.contains('okr2-overflow-segment');
+          var scale = isOverflow ? 0.75 : 1.0;
+          var visualTarget = isOverflow ? targetPct * scale : Math.min(targetPct, 100);
+          el.style.width = '0%';
+          el.style.transition = 'none';
+          if (pctEl) { setPctHtml(pctEl, '0%'); pctEl.classList.remove('visible'); updatePctPosition(el, pctEl); }
+          var rowIndex = isOverflow ? nonOverflowCount - 1 : nonOverflowCount;
+          var mainBarDelay = 80 + rowIndex * 120;
+          var hasOverflow = !isOverflow && !!el.closest('.okr2-bar-row') && !!el.closest('.okr2-bar-row').querySelector('.okr2-overflow-segment');
+          var isDouble = isOverflow || hasOverflow;
+          var mainDur = isDouble ? 600 : 900;
+          var dur = isOverflow ? 300 : mainDur;
+          var delay = isOverflow ? mainBarDelay + 600 : mainBarDelay;
+          var easing = isDouble
+            ? (isOverflow ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'cubic-bezier(0.4, 0, 1, 1)')
+            : 'cubic-bezier(0.16, 1, 0.3, 1)';
+          if (!isOverflow) nonOverflowCount++;
+          (function(el, pctEl, targetPct, visualTarget, delay, dur, easing, isOverflow, isDouble) {
+            setTimeout(function() {
+              el.style.transition = 'width ' + (dur / 1000) + 's ' + easing;
+              el.style.width = visualTarget + '%';
+              if (pctEl) {
+                setTimeout(function() { pctEl.classList.add('visible'); }, 100);
+                var startTime = null;
+                (function step(ts) {
+                  if (!startTime) startTime = ts;
+                  var progress = Math.min((ts - startTime) / dur, 1);
+                  var eased = (isDouble && !isOverflow) ? Math.pow(progress, 3) : 1 - Math.pow(1 - progress, 3);
+                  var decimals = targetPct % 1 !== 0 ? 1 : 0;
+                  setPctHtml(pctEl, (targetPct * eased).toFixed(decimals) + '%');
+                  updatePctPosition(el, pctEl);
+                  if (progress < 1) requestAnimationFrame(step);
+                })(performance.now());
+              }
+            }, delay);
+          }(el, pctEl, targetPct, visualTarget, delay, dur, easing, isOverflow, isDouble));
+        }
+      });
+      // Animate chart bars from 0 height
+      slide.querySelectorAll('.bar').forEach(function(el, i) {
+        if (el.dataset.targetHeight) {
+          el.style.height = '0%';
+          el.style.transition = 'none';
+          setTimeout(function() {
+            el.style.transition = 'height 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+            el.style.height = el.dataset.targetHeight;
+          }, 80 + i * 100);
+        }
+      });
+    }
+
+    /* ── KR Click-to-Focus ────────────────────────── */
+    function bindKRFocus() {
+      document.querySelectorAll('.okr2-krs').forEach(function(krs) {
+        krs.querySelectorAll('.okr2-kr').forEach(function(kr) {
+          kr.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (window.wasDragging) return;
+            var isAlreadyFocused = kr.classList.contains('focused');
+            krs.querySelectorAll('.okr2-kr').forEach(function(k) { k.classList.remove('focused'); });
+            if (isAlreadyFocused) {
+              krs.classList.remove('has-focus');
+            } else {
+              kr.classList.add('focused');
+              krs.classList.add('has-focus');
+            }
+          });
+        });
+      });
+      document.addEventListener('click', function() {
+        if (window.wasDragging) return;
+        document.querySelectorAll('.okr2-krs').forEach(function(krs) {
+          krs.classList.remove('has-focus');
+          krs.querySelectorAll('.okr2-kr').forEach(function(k) { k.classList.remove('focused'); });
+        });
+      });
+    }
+
+    /* ── Team Card Click-to-Focus ─────────────────── */
+    function bindTeamFocus() {
+      document.querySelectorAll('.team-card').forEach(function(card) {
+        card.addEventListener('click', function(e) {
+          e.stopPropagation();
+          if (window.wasDragging) return;
+          var slide = card.closest('.slide-teams');
+          if (!slide) return;
+          var isAlreadyFocused = card.classList.contains('focused');
+          slide.querySelectorAll('.team-card').forEach(function(c) { c.classList.remove('focused'); });
+          if (isAlreadyFocused) {
+            slide.classList.remove('has-focus');
+          } else {
+            card.classList.add('focused');
+            slide.classList.add('has-focus');
+          }
+        });
+      });
+      document.addEventListener('click', function() {
+        if (window.wasDragging) return;
+        document.querySelectorAll('.slide-teams').forEach(function(slide) {
+          slide.classList.remove('has-focus');
+          slide.querySelectorAll('.team-card').forEach(function(c) { c.classList.remove('focused'); });
+        });
+      });
+    }
+
+    /* ── Viewport scaling ─────────────────────────── */
+    function resize() {
+      var sw = 1440, sh = 810;
+      var scale = Math.min(window.innerWidth / sw, window.innerHeight / sh);
+      viewport.style.transform = 'scale(' + scale + ')';
+    }
+
+    /* ── Theme detection ──────────────────────────── */
+    function parseLum(bg) {
+      var m = bg.match(/[\d.]+/g);
+      if (!m) return null;
+      var a = m[3] !== undefined ? +m[3] : 1;
+      if (+m[0] === 0 && +m[1] === 0 && +m[2] === 0 && a === 0) return null;
+      return (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255;
+    }
+
+    function getSlideLuminance() {
+      var activeSlide = slides[currentSlide];
+      if (!activeSlide) return 0;
+      var all = [activeSlide].concat(Array.prototype.slice.call(activeSlide.querySelectorAll('*')));
+      for (var i = 0; i < all.length; i++) {
+        var lum = parseLum(getComputedStyle(all[i]).backgroundColor);
+        if (lum !== null) return lum;
+      }
+      return 0;
+    }
+
+    function updateToolbarTheme() {
+      var lum = getSlideLuminance();
+      document.querySelectorAll('.toolbar').forEach(function(t) {
+        t.classList.toggle('on-light', lum > 0.5);
+      });
+    }
+
+    /* ── Navigation ───────────────────────────────── */
+    function goTo(n) {
+      if (n < 0 || n >= slides.length) return;
+      if (window.clearDrawing) window.clearDrawing();
+      slides[currentSlide].classList.remove('active');
+      currentSlide = n;
+      slides[currentSlide].classList.add('active');
+      currentEl.textContent = currentSlide + 1;
+      animateSlide(slides[currentSlide]);
+      history.replaceState(null, '', '#' + (currentSlide + 1));
+      setTimeout(updateToolbarTheme, 50);
+      window.drawColor = deckAccent;
+      // Notify parent viewer of slide change
+      if (window.parent !== window) {
+        parent.postMessage({ type: 'slideChanged', current: currentSlide }, '*');
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(currentSlide + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(currentSlide - 1); }
+      if (e.key === 'Escape' && document.fullscreenElement) { document.exitFullscreen(); }
+    });
+
+    // Swipe navigation
+    var swipeTouchX = 0, swipeTouchY = 0;
+    document.addEventListener('touchstart', function(e) {
+      swipeTouchX = e.touches[0].clientX;
+      swipeTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', function(e) {
+      var dx = e.changedTouches[0].clientX - swipeTouchX;
+      var dy = e.changedTouches[0].clientY - swipeTouchY;
+      var THRESHOLD = 50;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx < -THRESHOLD) goTo(currentSlide + 1);
+        else if (dx > THRESHOLD) goTo(currentSlide - 1);
+      } else {
+        if (dy < -THRESHOLD) goTo(currentSlide + 1);
+        else if (dy > THRESHOLD) goTo(currentSlide - 1);
+      }
+    }, { passive: true });
+
+    /* ── Overview mode ────────────────────────────── */
+    function toggleOverview() {
+      isOverview = !isOverview;
+      deck.classList.toggle('overview', isOverview);
+      if (isOverview) {
+        deck.classList.add('overview');
+        slides.forEach(function(s, i) {
+          s.onclick = function() { toggleOverview(); goTo(i); };
+        });
+        setTimeout(function() {
+          var el = slides[currentSlide];
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
+      } else {
+        deck.classList.remove('overview');
+        slides.forEach(function(s) {
+          s.onclick = null;
+          s.style.transform = '';
+          s.style.boxShadow = '';
+        });
+        resize();
+      }
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    /* ── Toolbar expand/collapse ──────────────────── */
+    (function() {
+      var toolbar = document.querySelector('.effects-toolbar');
+      var btns = document.querySelector('.effect-btns');
+      if (toolbar && btns) {
+        btns.style.transition = 'none';
+        btns.style.width = 'auto';
+        btns.style.overflow = 'visible';
+        btns.style.opacity = '1';
+        var naturalWidth = btns.scrollWidth;
+        btns.style.width = '0';
+        btns.style.overflow = 'hidden';
+        btns.style.opacity = '0';
+        requestAnimationFrame(function() { btns.style.transition = ''; });
+
+        var closeTimer = null;
+        var btnEls = btns.querySelectorAll('.tb-btn');
+        var pinBtn = toolbar.querySelector('.effect-pin');
+
+        btns.querySelectorAll('.effect-btn').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            if (!pinBtn) return;
+            var tmpText = pinBtn.textContent;
+            pinBtn.textContent = btn.textContent;
+            btn.textContent = tmpText;
+          });
+        });
+        if (pinBtn) {
+          pinBtn.addEventListener('click', function() {
+            if (window.parent !== window) parent.postMessage({ type: 'effect-request' }, '*');
+          });
+        }
+        toolbar.addEventListener('mouseenter', function() {
+          clearTimeout(closeTimer);
+          toolbar.classList.add('open');
+          btns.style.width = naturalWidth + 'px';
+          btns.style.opacity = '1';
+          btns.classList.add('expanded');
+          btnEls.forEach(function(btn, i) { btn.style.transitionDelay = (i * 40) + 'ms'; });
+          setTimeout(function() {
+            btnEls.forEach(function(btn) { btn.style.transitionDelay = '0ms'; });
+          }, 120 + 350);
+        });
+        toolbar.addEventListener('mouseleave', function() {
+          closeTimer = setTimeout(function() {
+            toolbar.classList.remove('open');
+            btns.style.width = '0';
+            btns.style.opacity = '0';
+            btns.classList.remove('expanded');
+          }, 600);
+        });
+      }
+    })();
+
+    /* ── Global exports ───────────────────────────── */
+    window.slidePrev = function() { goTo(currentSlide - 1); };
+    window.slideNext = function() { goTo(currentSlide + 1); };
+    window.goTo = function(n) { goTo(n); };
+    window.getSlideCount = function() { return slides.length; };
+    window.getCurrentSlide = function() { return currentSlide; };
+    window.drawColor = deckAccent;
+
+    /* ── postMessage protocol ─────────────────────── */
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'goTo') goTo(e.data.index);
+      if (e.data && e.data.type === 'getInfo') {
+        parent.postMessage({ type: 'deckInfo', count: slides.length, current: currentSlide }, '*');
+      }
+      if (e.data && e.data.type === 'reorder' && Array.isArray(e.data.order)) {
+        var order = e.data.order;
+        var slideMap = {};
+        Array.prototype.forEach.call(slides, function(s) { slideMap[s.dataset.origIndex] = s; });
+        order.forEach(function(origIdx) {
+          if (slideMap[origIdx]) viewport.appendChild(slideMap[origIdx]);
+        });
+        slides = document.querySelectorAll('.slide');
+        var activeEl = document.querySelector('.slide.active');
+        for (var i = 0; i < slides.length; i++) {
+          if (slides[i] === activeEl) { currentSlide = i; break; }
+        }
+        currentEl.textContent = currentSlide + 1;
+        totalEl.textContent = slides.length;
+      }
+    });
+
+    /* ── Realtime subscription ────────────────────── */
+    function setupRealtime() {
+      if (!deckId) return;
+
+      db.channel('slides-realtime-' + deckId)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'slides',
+          filter: 'deck_id=eq.' + deckId
+        }, function(payload) {
+          var row = payload.new;
+          slideDataMap[row.id] = row;
+          var el = createSlideElement(row, row.position);
+          // Insert at correct position
+          var allSlides = Array.prototype.slice.call(viewport.querySelectorAll('.slide'));
+          var insertBefore = null;
+          for (var i = 0; i < allSlides.length; i++) {
+            var sid = allSlides[i].dataset.slideId;
+            if (slideDataMap[sid] && slideDataMap[sid].position > row.position) {
+              insertBefore = allSlides[i];
+              break;
+            }
+          }
+          if (insertBefore) {
+            viewport.insertBefore(el, insertBefore);
+          } else {
+            viewport.appendChild(el);
+          }
+          slides = document.querySelectorAll('.slide');
+          // Re-index data-slide attributes
+          slides.forEach(function(s, i) { s.dataset.slide = String(i + 1); });
+          totalEl.textContent = slides.length;
+          storeAnimationTargets();
+          bindKRFocus();
+          bindTeamFocus();
+        })
+        .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'slides',
+          filter: 'deck_id=eq.' + deckId
+        }, function(payload) {
+          var row = payload.new;
+          slideDataMap[row.id] = row;
+          // Find existing slide element
+          var existing = viewport.querySelector('[data-slide-id="' + row.id + '"]');
+          if (!existing) return;
+          var wasActive = existing.classList.contains('active');
+          var idx = Array.prototype.indexOf.call(slides, existing);
+          // Re-render
+          var newEl = createSlideElement(row, idx);
+          if (wasActive) newEl.classList.add('active');
+          existing.replaceWith(newEl);
+          slides = document.querySelectorAll('.slide');
+          storeAnimationTargets();
+          if (wasActive) animateSlide(newEl);
+          bindKRFocus();
+          bindTeamFocus();
+        })
+        .on('postgres_changes', {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'slides',
+          filter: 'deck_id=eq.' + deckId
+        }, function(payload) {
+          var oldId = payload.old.id;
+          delete slideDataMap[oldId];
+          var existing = viewport.querySelector('[data-slide-id="' + oldId + '"]');
+          if (!existing) return;
+          var wasActive = existing.classList.contains('active');
+          existing.remove();
+          slides = document.querySelectorAll('.slide');
+          slides.forEach(function(s, i) { s.dataset.slide = String(i + 1); });
+          totalEl.textContent = slides.length;
+          if (wasActive && slides.length > 0) {
+            currentSlide = Math.min(currentSlide, slides.length - 1);
+            slides[currentSlide].classList.add('active');
+            currentEl.textContent = currentSlide + 1;
+            animateSlide(slides[currentSlide]);
+          }
+        })
+        .subscribe();
+    }
+  </script>
+
+  <!-- Custom cursor -->
+  <script>
+    (function() {
+      var cursor = document.getElementById('custom-cursor');
+      var mx = -100, my = -100, cx = -100, cy = -100;
+      document.addEventListener('mousemove', function(e) {
+        mx = e.clientX; my = e.clientY;
+        if (window.parent !== window) {
+          var sw = 1440, sh = 810;
+          var scale = Math.min(window.innerWidth / sw, window.innerHeight / sh);
+          var slideW = sw * scale, slideH = sh * scale;
+          var slideX = (window.innerWidth - slideW) / 2;
+          var slideY = (window.innerHeight - slideH) / 2;
+          var nx = (e.clientX - slideX) / slideW;
+          var ny = (e.clientY - slideY) / slideH;
+          if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1) {
+            parent.postMessage({ type: 'mousemove', x: nx, y: ny }, '*');
+          }
+        }
+      });
+      document.addEventListener('mousedown', function() { cursor.classList.add('pressed'); });
+      document.addEventListener('mouseup', function() { cursor.classList.remove('pressed'); });
+      document.querySelectorAll('.toolbar, .toolbars-group').forEach(function(el) {
+        el.addEventListener('mouseenter', function() { cursor.classList.add('small'); });
+        el.addEventListener('mouseleave', function() { cursor.classList.remove('small'); });
+      });
+      document.addEventListener('mouseleave', function() { mx = -200; my = -200; });
+      (function loop() {
+        cx += (mx - cx) * 0.85;
+        cy += (my - cy) * 0.85;
+        cursor.style.left = cx + 'px';
+        cursor.style.top = cy + 'px';
+        requestAnimationFrame(loop);
+      })();
+    })();
+  </script>
+
+  <!-- Drawing overlay -->
+  <script>
+    (function() {
+      var canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:fixed;inset:0;z-index:9997;pointer-events:none;mix-blend-mode:difference;';
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      document.body.appendChild(canvas);
+      var ctx = canvas.getContext('2d');
+
+      var strokes = [];
+      var currentStroke = null;
+      var isDrawing = false;
+      var hasMoved = false;
+      var FADE = 3000;
+      var TOOLBAR_PAD = 24;
+      var DRAW_THRESHOLD = 12;
+      var startX = 0, startY = 0;
+      var drawingStarted = false;
+
+      function isOverToolbar(x, y) {
+        var toolbarEls = document.querySelectorAll('.toolbars-group, .nav-toolbar, .effects-toolbar');
+        for (var i = 0; i < toolbarEls.length; i++) {
+          var r = toolbarEls[i].getBoundingClientRect();
+          if (x >= r.left - TOOLBAR_PAD && x <= r.right + TOOLBAR_PAD &&
+              y >= r.top - TOOLBAR_PAD && y <= r.bottom + TOOLBAR_PAD) return true;
+        }
+        return false;
+      }
+
+      document.addEventListener('mousedown', function(e) {
+        if (isOverToolbar(e.clientX, e.clientY)) return;
+        isDrawing = true;
+        drawingStarted = false;
+        hasMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        currentStroke = { points: [], fadeStart: null, color: window.drawColor || '#DFF074' };
+      });
+
+      document.addEventListener('mousemove', function(e) {
+        if (!isDrawing || !currentStroke) return;
+        if (isOverToolbar(e.clientX, e.clientY)) return;
+        if (!drawingStarted) {
+          var dx = e.clientX - startX, dy = e.clientY - startY;
+          if (Math.sqrt(dx*dx + dy*dy) < DRAW_THRESHOLD) return;
+          drawingStarted = true;
+          currentStroke.points.push({x: startX, y: startY});
+        }
+        hasMoved = true;
+        currentStroke.points.push({x: e.clientX, y: e.clientY});
+      });
+
+      var fadeTimer = null;
+
+      function scheduleFade() {
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(function() {
+          var now = Date.now();
+          strokes.forEach(function(s) { if (!s.fadeStart) s.fadeStart = now; });
+        }, 1000);
+      }
+
+      document.addEventListener('mousedown', function(e) {
+        if (isOverToolbar(e.clientX, e.clientY)) return;
+        clearTimeout(fadeTimer);
+        strokes.forEach(function(s) { s.fadeStart = null; });
+      });
+
+      document.addEventListener('mouseup', function() {
+        if (currentStroke && hasMoved) {
+          strokes.push(currentStroke);
+        }
+        window.wasDragging = drawingStarted;
+        currentStroke = null;
+        isDrawing = false;
+        drawingStarted = false;
+        setTimeout(function() { window.wasDragging = false; }, 0);
+        if (hasMoved) scheduleFade();
+      });
+
+      function hexToRgb(hex) {
+        var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+        return r + ',' + g + ',' + b;
+      }
+
+      function drawStroke(stroke, alpha) {
+        var pts = stroke.points;
+        if (pts.length < 2) return;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(' + hexToRgb(stroke.color || '#ffffff') + ',' + alpha + ')';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (var i = 1; i < pts.length - 1; i++) {
+          var mx = (pts[i].x + pts[i+1].x) / 2;
+          var my = (pts[i].y + pts[i+1].y) / 2;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        ctx.lineTo(pts[pts.length-1].x, pts[pts.length-1].y);
+        ctx.stroke();
+      }
+
+      (function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        var now = Date.now();
+        if (currentStroke && hasMoved) drawStroke(currentStroke, 1);
+        strokes = strokes.filter(function(s) {
+          if (!s.fadeStart) { drawStroke(s, 1); return true; }
+          var age = now - s.fadeStart;
+          if (age >= FADE) return false;
+          drawStroke(s, 1 - age / FADE);
+          return true;
+        });
+        requestAnimationFrame(loop);
+      })();
+
+      window.addEventListener('resize', function() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+
+      window.clearDrawing = function() {
+        strokes = [];
+        currentStroke = null;
+      };
+    })();
+  </script>
+
+  <!-- Fullscreen toggle -->
+  <script>
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+    var fsToast = document.getElementById('fs-toast');
+    var fsToastTimer = null;
+    document.addEventListener('fullscreenchange', function() {
+      var isFs = !!document.fullscreenElement;
+      document.getElementById('fs-icon-enter').style.display = isFs ? 'none' : '';
+      document.getElementById('fs-icon-exit').style.display = isFs ? '' : 'none';
+      if (isFs) {
+        fsToast.classList.add('show');
+        fsToastTimer = setTimeout(function() { fsToast.classList.remove('show'); }, 2000);
+      } else {
+        clearTimeout(fsToastTimer);
+        fsToast.classList.remove('show');
+      }
+    });
+  </script>
+
+  <!-- Confetti -->
+  <script>
+    function launchConfetti(seed) {
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none;';
+      document.body.appendChild(overlay);
+
+      var sketch = function(p) {
+        var themeCouleur = ['#DFF074','#FF6B9D','#7FD8E8','#ffffff','#FFD166','#C77DFF','#f44336','#e91e63','#2196f3','#4CAF50','#FF9800','#9c27b0'];
+        var particules = [];
+        var gravX = 0, gravY = 0.1;
+        var dying = false;
+
+        function Particule() {
+          this.forme = p.round(p.random(0, 1));
+          this.priseFacteur = p.random(-0.02, 0.02);
+          this.multFacteur = p.random(0.01, 0.08);
+          this.priseAngle = 0;
+          this.priseVitesse = 0.05;
+          this.prise = 0;
+          this.etape = 1;
+          this.reinit();
+        }
+        Particule.prototype.reinit = function() {
+          this.x = p.random(0, p.width);
+          this.y = p.random(-20, -200);
+          this.vx = p.random(-6, 6);
+          this.vy = p.random(-10, 2);
+          this.friction = p.random(0.995, 0.98);
+          this.taille = p.round(p.random(5, 15));
+          this.moitie = this.taille / 2;
+          this.couleur = p.color(p.random(themeCouleur));
+          this.alpha = 255;
+        };
+        Particule.prototype.update = function() {
+          this.etape = 0.5 + Math.sin(this.vy * 20) * 0.5;
+          this.prise = this.priseFacteur + Math.cos(this.priseAngle) * this.multFacteur;
+          this.priseAngle += this.priseVitesse;
+          this.vy += gravY;
+          this.vx += gravX + this.prise;
+          this.vx *= this.friction;
+          this.vy *= this.friction;
+          this.x += this.vx;
+          this.y += this.vy;
+          if (dying) this.alpha -= 4;
+          if (this.y > p.height || this.x < -20 || this.x > p.width + 20) {
+            if (dying) return false;
+            this.reinit();
+          }
+          return this.alpha > 0;
+        };
+        Particule.prototype.draw = function() {
+          p.push();
+          p.translate(this.x, this.y);
+          p.rotate(this.vx * 2);
+          p.scale(1, this.etape);
+          p.noStroke();
+          var c = p.color(p.red(this.couleur), p.green(this.couleur), p.blue(this.couleur), this.alpha);
+          p.fill(c);
+          if (this.forme === 0) {
+            p.rect(-this.moitie, -this.moitie, this.taille, this.taille);
+          } else {
+            p.ellipse(0, 0, this.taille, this.taille);
+          }
+          p.pop();
+        };
+
+        p.setup = function() {
+          p.createCanvas(p.windowWidth, p.windowHeight);
+          p.frameRate(60);
+          if (seed) p.randomSeed(seed);
+          for (var i = 0; i < 300; i++) particules.push(new Particule());
+        };
+        p.draw = function() {
+          p.clear();
+          particules = particules.filter(function(pt) {
+            var alive = pt.update();
+            if (alive !== false) pt.draw();
+            return alive !== false;
+          });
+          if (dying && particules.length === 0) p.remove();
+        };
+        p.windowResized = function() {
+          p.resizeCanvas(p.windowWidth, p.windowHeight);
+        };
+
+        // start fade-out after 4s
+        setTimeout(function() { dying = true; }, 4000);
+      };
+
+      var myp5 = new p5(sketch, overlay);
+      // safety cleanup
+      setTimeout(function() { try { myp5.remove(); } catch(e){} overlay.remove(); }, 6000);
+    }
+  </script>
+</body>
+</html>
