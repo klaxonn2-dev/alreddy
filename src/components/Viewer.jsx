@@ -75,14 +75,6 @@ export default function Viewer({ slug, user }) {
     return () => window.removeEventListener('keydown', handler);
   }, [isPresenter, currentSlide, slideCount, goToSlide]);
 
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen();
-    } else {
-      document.exitFullscreen();
-    }
-  }, []);
-
   const handleSlideChange = useCallback((idx) => {
     if (isPresenter) goToSlide(idx);
   }, [isPresenter, goToSlide]);
@@ -117,6 +109,7 @@ export default function Viewer({ slug, user }) {
   const handleStartPresentation = () => {
     startPresentation({ userId: user.id, userName: myName });
     setHasJoined(true);
+    containerRef.current?.requestFullscreen?.();
   };
 
   const handleTakeControl = () => {
@@ -215,12 +208,6 @@ export default function Viewer({ slug, user }) {
               onTakeControl={handleTakeControl}
               onEnd={endPresentation}
             />
-
-            <TopBarButton onClick={toggleFullscreen} icon title="Present fullscreen">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M1 5V1.5A.5.5 0 0 1 1.5 1H5M9 1h3.5a.5.5 0 0 1 .5.5V5M13 9v3.5a.5.5 0 0 1-.5.5H9M5 13H1.5a.5.5 0 0 1-.5-.5V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            </TopBarButton>
           </div>
         </div>
       )}
@@ -251,22 +238,6 @@ export default function Viewer({ slug, user }) {
           <CursorOverlay />
           <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
 
-          {isFullscreen && (
-            <button
-              onClick={toggleFullscreen}
-              style={{
-                position: 'absolute', top: 16, right: 16, zIndex: 20,
-                padding: '6px 12px',
-                background: t.surface2, color: t.textSub,
-                border: `1px solid ${t.border}`,
-                borderRadius: t.r.md, cursor: 'pointer',
-                fontSize: 12, fontFamily: t.font, fontWeight: 500,
-                transition: t.trans,
-              }}
-            >
-              Exit
-            </button>
-          )}
         </div>
       </div>
     </div>
