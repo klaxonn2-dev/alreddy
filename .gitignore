@@ -1,4 +1,8 @@
+.env
+.env.local
 .DS_Store
 .vercel
-node_modules
+node_modules/
+dist/
 .claude
+sections/**/.preview-*.html
