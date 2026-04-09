@@ -8,7 +8,7 @@ export default function ViewerPage({ user }) {
 
   return (
     <RoomProvider
-      id={`deck-${slug}`}
+      id={`deck-${slug}-v2`}
       initialPresence={{
         cursor: null,
         name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Anonymous',
@@ -17,7 +17,6 @@ export default function ViewerPage({ user }) {
       initialStorage={{
         currentSlide: 0,
         presenterId: null,
-        presenterName: '',
         strokes: new LiveList([]),
       }}
     >
