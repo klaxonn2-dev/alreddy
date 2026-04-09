@@ -8,8 +8,14 @@ import PresenceBar from './PresenceBar';
 import CursorOverlay from './CursorOverlay';
 import DrawingCanvas from './DrawingCanvas';
 
+function loadSavedOrder(slug) {
+  try { return JSON.parse(localStorage.getItem(`deck-order:${slug}`)) || null; }
+  catch { return null; }
+}
+
 export default function Viewer({ slug, user }) {
   const [slideCount,  setSlideCount]  = useState(1);
+  const [slideOrder,  setSlideOrder]  = useState(() => loadSavedOrder(slug));
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasJoined,   setHasJoined]   = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
@@ -111,9 +117,11 @@ export default function Viewer({ slug, user }) {
 
   const handleReorder = useCallback((newOrder, newActivePos) => {
     frameRef.current?.reorder(newOrder);
+    setSlideOrder(newOrder);
+    localStorage.setItem(`deck-order:${slug}`, JSON.stringify(newOrder));
     setLocalSlide(newActivePos);
     if (isPresenter) goToSlide(newActivePos);
-  }, [isPresenter, goToSlide]);
+  }, [isPresenter, goToSlide, slug]);
 
   const myName = user.user_metadata?.full_name?.split(' ')[0]
     || user.email?.split('@')[0]
@@ -202,6 +210,7 @@ export default function Viewer({ slug, user }) {
             activeSlide={active}
             onSelect={handleSelect}
             onReorder={handleReorder}
+            initialOrder={slideOrder}
           />
         )}
         {/* Centering wrapper — fills remaining space */}
@@ -228,7 +237,7 @@ export default function Viewer({ slug, user }) {
               flexShrink: 0,
             }}
           >
-            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={setSlideCount} />
+            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={setSlideCount} initialOrder={slideOrder} />
             <CursorOverlay />
             <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
           </div>

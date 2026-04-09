@@ -1,6 +1,6 @@
 import { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 
-const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckInfo }, ref) {
+const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckInfo, initialOrder }, ref) {
   const iframeRef = useRef(null);
 
   useImperativeHandle(ref, () => ({
@@ -25,7 +25,12 @@ const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckI
       }
       if (e.data?.type === 'deckInfo') {
         const count = e.data.count || e.data.total || e.data.slideCount || 0;
-        if (count > 0) onDeckInfo?.(count);
+        if (count > 0) {
+          onDeckInfo?.(count);
+          if (initialOrder) {
+            iframeRef.current?.contentWindow?.postMessage({ type: 'reorder', order: initialOrder }, '*');
+          }
+        }
       }
     };
     window.addEventListener('message', handler);

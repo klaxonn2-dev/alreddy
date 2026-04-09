@@ -30,8 +30,8 @@ const FLY_MS   = 200;
 // Crossfade duration (ms)
 const FADE_MS  = 140;
 
-export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder }) {
-  const [order,        setOrder]        = useState(() => Array.from({ length: slideCount }, (_, i) => i));
+export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder, initialOrder }) {
+  const [order,        setOrder]        = useState(() => initialOrder || Array.from({ length: slideCount }, (_, i) => i));
   const [dragging,     setDragging]     = useState(null);
   const [dragOver,     setDragOver]     = useState(null);
   const [dragXY,       setDragXY]       = useState({ x: 0, y: 0 });
@@ -61,8 +61,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   useEffect(() => { onReorderRef.current = onReorder; });
 
   useEffect(() => {
-    setOrder(Array.from({ length: slideCount }, (_, i) => i));
-  }, [slideCount]);
+    setOrder(initialOrder || Array.from({ length: slideCount }, (_, i) => i));
+  }, [slideCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     document.body.classList.toggle('thumbnails-dragging', dragging !== null);
