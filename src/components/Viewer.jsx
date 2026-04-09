@@ -16,8 +16,9 @@ function loadSavedOrder(slug) {
 export default function Viewer({ slug, user }) {
   const [slideCount,  setSlideCount]  = useState(1);
   const [slideOrder,  setSlideOrder]  = useState(() => loadSavedOrder(slug));
-  const [deckReady,    setDeckReady]   = useState(false);
+  const [deckReady,    setDeckReady]    = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
+  const loaderStartRef = useRef(Date.now());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasJoined,   setHasJoined]   = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
@@ -74,8 +75,8 @@ export default function Viewer({ slug, user }) {
   // Remove loader from DOM after blur-out transition completes
   useEffect(() => {
     if (!deckReady) return;
-    const t = setTimeout(() => setLoaderVisible(false), 700);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setLoaderVisible(false), 700);
+    return () => clearTimeout(timer);
   }, [deckReady]);
 
   // Prevent page scroll while viewer is mounted
@@ -271,7 +272,13 @@ export default function Viewer({ slug, user }) {
               flexShrink: 0,
             }}
           >
-            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={(count) => { setSlideCount(count); setDeckReady(true); }} initialOrder={slideOrder} />
+            <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={(count) => {
+              setSlideCount(count);
+              const MIN_MS = 800;
+              const elapsed = Date.now() - loaderStartRef.current;
+              const delay = Math.max(0, MIN_MS - elapsed);
+              setTimeout(() => setDeckReady(true), delay);
+            }} initialOrder={slideOrder} />
             <CursorOverlay />
             <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
           </div>
