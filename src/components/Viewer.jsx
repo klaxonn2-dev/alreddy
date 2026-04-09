@@ -220,7 +220,7 @@ export default function Viewer({ slug, user }) {
           background:           loaderLeaving ? 'transparent' : '#000',
           backdropFilter:       `blur(${loaderLeaving ? 0 : 6}px)`,
           WebkitBackdropFilter: `blur(${loaderLeaving ? 0 : 6}px)`,
-          transition:    loaderLeaving ? 'backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease' : 'none',
+          transition:    loaderLeaving ? 'background 600ms ease, backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease' : 'none',
           pointerEvents: loaderLeaving ? 'none' : 'auto',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
