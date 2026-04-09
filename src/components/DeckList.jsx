@@ -1,124 +1,121 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
 
 function formatDate(iso) {
   if (!iso) return '';
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function DeckCard({ deck, featured = false, onClick }) {
-  const [hovered, setHovered] = useState(false);
+function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
+  const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const cardRef = useRef(null);
   const color = accentColors[deck.accent] || t.accent;
   const bg = accentBg[deck.accent] || t.accentDim;
 
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setRevealed(true); io.disconnect(); } },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div
+    <button
+      ref={cardRef}
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
       onMouseDown={() => setPressed(true)}
       onMouseUp={() => setPressed(false)}
       style={{
-        background: hovered ? t.surface2 : t.surface1,
-        border: `1px solid ${hovered ? t.borderHover : t.border}`,
-        borderRadius: t.r.xl,
-        padding: featured ? '28px 32px' : '22px 26px',
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.992)' : 'scale(1)',
-        transition: t.trans,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        gap: 20,
-        minHeight: featured ? 200 : 160,
-        position: 'relative',
-        overflow: 'hidden',
+        width: '100%',
+        textAlign: 'left',
+        padding: featured ? '24px' : '20px',
+        minHeight: featured ? 188 : 156,
+        background: hov ? t.surface2 : t.surface1,
+        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        borderRadius: t.r['2xl'],
+        cursor: 'pointer',
+        fontFamily: t.font,
+        transform: `translateY(${revealed ? 0 : 16}px) scale(${pressed ? 0.995 : 1})`,
+        opacity: revealed ? 1 : 0,
+        filter: revealed ? 'blur(0px)' : 'blur(3px)',
+        transition: [
+          `opacity 700ms ${t.ease}`,
+          `transform 700ms ${t.ease}`,
+          `filter 600ms ${t.ease}`,
+          `background 200ms ${t.ease}`,
+          `border-color 200ms ${t.ease}`,
+        ].join(', '),
+        transitionDelay: revealed ? `${delay}ms` : '0ms',
+        gap: 16,
       }}
     >
-      {/* Accent glow top-right */}
-      <div style={{
-        position: 'absolute',
-        top: -40,
-        right: -40,
-        width: 120,
-        height: 120,
-        borderRadius: '50%',
-        background: `radial-gradient(circle, ${bg.replace('0.08', '0.18')} 0%, transparent 70%)`,
-        pointerEvents: 'none',
-        transition: t.trans,
-        opacity: hovered ? 1 : 0.5,
-      }} />
-
       {/* Top row */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Accent tag */}
         <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '4px 10px',
-          background: bg,
+          display: 'inline-flex', alignItems: 'center', gap: 5,
+          padding: '3px 8px',
+          background: hov ? bg.replace('0.1)', '0.15)') : bg,
           borderRadius: t.r.sm,
-          border: `1px solid ${color}22`,
+          border: `1px solid ${color}1a`,
         }}>
-          <div style={{
-            width: 5,
-            height: 5,
-            borderRadius: '50%',
-            background: color,
-            flexShrink: 0,
-          }} />
+          <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
           <span style={{
-            fontSize: 10,
-            fontWeight: 600,
-            color,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
+            fontSize: 10, fontWeight: 600, color,
+            textTransform: 'uppercase', letterSpacing: '0.07em',
           }}>
             {deck.accent}
           </span>
         </div>
 
-        {/* Arrow */}
+        {/* Arrow — appears on hover */}
         <div style={{
-          width: 28,
-          height: 28,
-          borderRadius: '50%',
-          background: t.surface3,
-          border: `1px solid ${t.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          opacity: hovered ? 1 : 0,
-          transform: hovered ? 'translate(0, 0)' : 'translate(-4px, 4px)',
+          width: 22, height: 22,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          borderRadius: t.r.sm,
+          background: hov ? t.surface3 : 'transparent',
+          opacity: hov ? 1 : 0,
+          transform: hov ? 'translate(0,0)' : 'translate(-3px, 3px)',
           transition: t.trans,
         }}>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M2.5 9.5L9.5 2.5M9.5 2.5H4.5M9.5 2.5V7.5" stroke={t.textSub} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M2 8L8 2M8 2H3.5M8 2V6.5" stroke={t.textSub} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
       </div>
 
       {/* Content */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
         <h2 style={{
-          fontSize: featured ? 19 : 15,
+          fontSize: featured ? 17 : 14,
           fontWeight: 600,
           color: t.text,
-          lineHeight: 1.25,
+          lineHeight: 1.3,
           letterSpacing: '-0.02em',
+          margin: 0,
         }}>
           {deck.title}
         </h2>
+
         {deck.tagline && (
           <p style={{
             fontSize: 12,
             color: t.textSub,
             lineHeight: 1.5,
+            margin: 0,
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
@@ -127,16 +124,12 @@ function DeckCard({ deck, featured = false, onClick }) {
             {deck.tagline}
           </p>
         )}
-        <p style={{
-          fontSize: 11,
-          color: t.textMuted,
-          fontWeight: 500,
-          marginTop: 2,
-        }}>
+
+        <p style={{ fontSize: 11, color: t.textMuted, margin: 0, marginTop: 2 }}>
           {formatDate(deck.date)}
         </p>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -148,11 +141,10 @@ export default function DeckList({ user }) {
 
   useEffect(() => {
     fetch('/decks/manifest.json')
-      .then((r) => r.json())
-      .then((data) => {
-        // Deduplicate by slug
+      .then(r => r.json())
+      .then(data => {
         const seen = new Set();
-        const unique = (data.decks || []).filter((d) => {
+        const unique = (data.decks || []).filter(d => {
           if (seen.has(d.slug)) return false;
           seen.add(d.slug);
           return true;
@@ -168,75 +160,49 @@ export default function DeckList({ user }) {
     await supabase.auth.signOut();
   };
 
-  const firstName = user.user_metadata?.full_name?.split(' ')[0]
-    || user.email?.split('@')[0]
-    || 'you';
+  const firstName = user.user_metadata?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'there';
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      background: t.bg,
-      fontFamily: t.font,
-      color: t.text,
-    }}>
-      {/* Header */}
+    <div style={{ minHeight: '100dvh', background: t.bg, fontFamily: t.font, color: t.text }}>
+      {/* Header — solid, no blur */}
       <header style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 40px',
-        height: 60,
-        background: 'rgba(13,13,13,0.85)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
+        position: 'sticky', top: 0, zIndex: 50,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 32px',
+        height: 52,
+        background: t.bg,
         borderBottom: `1px solid ${t.border}`,
       }}>
-        <img src="/logo.png" alt="Hily" style={{ height: 24, width: 'auto' }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontSize: 13, color: t.textMuted, fontWeight: 400 }}>
-            {user.email}
-          </span>
-          <SignOutButton loading={signingOut} onClick={handleSignOut} />
+        <img src="/logo.png" alt="Hily" style={{ height: 22 }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 12, color: t.textMuted }}>{user.email}</span>
+          <GhostButton onClick={handleSignOut} disabled={signingOut}>
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </GhostButton>
         </div>
       </header>
 
-      {/* Content */}
-      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 40px 80px' }}>
-
-        {/* Page title */}
-        <div style={{ marginBottom: 48 }}>
+      {/* Main */}
+      <main style={{ maxWidth: 1160, margin: '0 auto', padding: '48px 32px 80px' }}>
+        {/* Page header */}
+        <div style={{ marginBottom: 40 }}>
           <p style={{
-            fontSize: 11,
-            fontWeight: 600,
-            color: t.textMuted,
-            textTransform: 'uppercase',
-            letterSpacing: '0.1em',
-            marginBottom: 10,
+            fontSize: 11, fontWeight: 600, color: t.textMuted,
+            textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8,
           }}>
             Presentation library
           </p>
           <h1 style={{
-            fontSize: 32,
-            fontWeight: 700,
-            letterSpacing: '-0.03em',
-            lineHeight: 1.1,
-            color: t.text,
+            fontSize: 28, fontWeight: 700,
+            letterSpacing: '-0.03em', lineHeight: 1.15,
+            color: t.text, margin: 0,
           }}>
-            Good to see you, {firstName}.
+            Hi, {firstName}.
           </h1>
         </div>
 
-        {/* Deck grid */}
-        {loading ? (
-          <SkeletonGrid />
-        ) : decks.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <BentoGrid decks={decks} navigate={navigate} />
-        )}
+        {/* Grid */}
+        {loading ? <SkeletonGrid /> : decks.length === 0 ? <EmptyState /> : <BentoGrid decks={decks} navigate={navigate} />}
       </main>
     </div>
   );
@@ -244,41 +210,18 @@ export default function DeckList({ user }) {
 
 function BentoGrid({ decks, navigate }) {
   const [featured, ...rest] = decks;
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Row 1: Featured + second */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: rest[0] ? '2fr 1fr' : '1fr',
-        gap: 12,
-      }}>
-        <DeckCard
-          deck={featured}
-          featured
-          onClick={() => navigate(`/viewer/${featured.slug}`)}
-        />
-        {rest[0] && (
-          <DeckCard
-            deck={rest[0]}
-            onClick={() => navigate(`/viewer/${rest[0].slug}`)}
-          />
-        )}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Row 1 */}
+      <div style={{ display: 'grid', gridTemplateColumns: rest[0] ? '2fr 1fr' : '1fr', gap: 10 }}>
+        <DeckCard deck={featured} featured delay={0} onClick={() => navigate(`/viewer/${featured.slug}`)} />
+        {rest[0] && <DeckCard deck={rest[0]} delay={80} onClick={() => navigate(`/viewer/${rest[0].slug}`)} />}
       </div>
-
-      {/* Remaining: 3-col grid */}
+      {/* Remaining */}
       {rest.length > 1 && (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 12,
-        }}>
-          {rest.slice(1).map((deck) => (
-            <DeckCard
-              key={deck.slug}
-              deck={deck}
-              onClick={() => navigate(`/viewer/${deck.slug}`)}
-            />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+          {rest.slice(1).map((deck, i) => (
+            <DeckCard key={deck.slug} deck={deck} delay={(i + 2) * 70} onClick={() => navigate(`/viewer/${deck.slug}`)} />
           ))}
         </div>
       )}
@@ -288,13 +231,13 @@ function BentoGrid({ decks, navigate }) {
 
 function SkeletonGrid() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
-        <SkeletonCard tall />
-        <SkeletonCard />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <style>{`@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(200%)} }`}</style>
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+        <SkeletonCard tall /><SkeletonCard />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-        {[0,1,2].map((i) => <SkeletonCard key={i} />)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+        {[0,1,2].map(i => <SkeletonCard key={i} />)}
       </div>
     </div>
   );
@@ -303,103 +246,72 @@ function SkeletonGrid() {
 function SkeletonCard({ tall = false }) {
   return (
     <div style={{
-      background: t.surface1,
-      border: `1px solid ${t.border}`,
-      borderRadius: t.r.xl,
-      padding: '24px',
-      minHeight: tall ? 200 : 160,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 16,
+      background: t.surface1, border: `1px solid ${t.border}`,
+      borderRadius: t.r['2xl'], padding: 20,
+      minHeight: tall ? 188 : 156, display: 'flex', flexDirection: 'column', gap: 12,
       overflow: 'hidden',
-      position: 'relative',
     }}>
-      <div style={{ width: 60, height: 18, borderRadius: t.r.sm, background: t.surface3, position: 'relative', overflow: 'hidden' }}>
-        <Shimmer />
-      </div>
-      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ width: '70%', height: 16, borderRadius: t.r.sm, background: t.surface3, position: 'relative', overflow: 'hidden' }}>
-          <Shimmer />
+      {[60, '70%', '90%', '40%'].map((w, i) => (
+        <div key={i} style={{
+          width: w, height: i === 0 ? 16 : i === 1 ? 14 : i === 2 ? 12 : 10,
+          borderRadius: t.r.sm, background: t.surface3,
+          position: 'relative', overflow: 'hidden',
+          marginTop: i === 1 ? 'auto' : 0,
+        }}>
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent)',
+            animation: `shimmer 1.8s ${i * 0.12}s ease-in-out infinite`,
+          }} />
         </div>
-        <div style={{ width: '90%', height: 12, borderRadius: t.r.sm, background: t.surface3, position: 'relative', overflow: 'hidden' }}>
-          <Shimmer delay="0.15s" />
-        </div>
-        <div style={{ width: '40%', height: 10, borderRadius: t.r.sm, background: t.surface3, position: 'relative', overflow: 'hidden' }}>
-          <Shimmer delay="0.3s" />
-        </div>
-      </div>
-      <style>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-      `}</style>
+      ))}
     </div>
-  );
-}
-
-function Shimmer({ delay = '0s' }) {
-  return (
-    <div style={{
-      position: 'absolute',
-      inset: 0,
-      background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent)',
-      animation: `shimmer 1.6s ${delay} ease-in-out infinite`,
-    }} />
   );
 }
 
 function EmptyState() {
   return (
     <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '80px 40px',
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      justifyContent: 'center', gap: 10,
+      padding: '72px 40px',
       border: `1px dashed ${t.border}`,
-      borderRadius: t.r.xl,
-      gap: 12,
+      borderRadius: t.r['2xl'],
     }}>
       <div style={{
-        width: 40, height: 40,
-        background: t.surface2,
-        borderRadius: t.r.md,
+        width: 36, height: 36, background: t.surface1,
+        border: `1px solid ${t.border}`, borderRadius: t.r.lg,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-          <rect x="1" y="3" width="16" height="12" rx="2" stroke={t.textMuted} strokeWidth="1.5"/>
-          <path d="M5 7h8M5 10h5" stroke={t.textMuted} strokeWidth="1.5" strokeLinecap="round"/>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="3" width="14" height="10" rx="1.5" stroke={t.textMuted} strokeWidth="1.3"/>
+          <path d="M4 7h8M4 10h5" stroke={t.textMuted} strokeWidth="1.3" strokeLinecap="round"/>
         </svg>
       </div>
-      <p style={{ fontSize: 14, color: t.textMuted }}>No decks in manifest.json</p>
+      <p style={{ fontSize: 13, color: t.textMuted, margin: 0 }}>No decks in manifest.json</p>
     </div>
   );
 }
 
-function SignOutButton({ loading, onClick }) {
-  const [hovered, setHovered] = useState(false);
+function GhostButton({ children, onClick, disabled }) {
+  const [hov, setHov] = useState(false);
   return (
     <button
       onClick={onClick}
-      disabled={loading}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      disabled={disabled}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
       style={{
-        padding: '5px 14px',
-        background: 'transparent',
-        color: hovered ? t.textSub : t.textMuted,
-        border: `1px solid ${hovered ? t.borderHover : t.border}`,
+        padding: '4px 12px',
+        background: hov ? t.surface2 : 'transparent',
+        color: hov ? t.textSub : t.textMuted,
+        border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r.md,
-        cursor: 'pointer',
-        fontSize: 13,
-        fontFamily: t.font,
-        fontWeight: 400,
-        transition: t.trans,
-        opacity: loading ? 0.5 : 1,
+        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
+        transition: t.trans, opacity: disabled ? 0.4 : 1,
       }}
     >
-      {loading ? 'Signing out…' : 'Sign out'}
+      {children}
     </button>
   );
 }
