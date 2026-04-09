@@ -274,7 +274,7 @@ export default function Viewer({ slug, user }) {
           >
             <SlideFrame ref={frameRef} slug={slug} onSlideChange={handleSlideChange} onDeckInfo={(count) => {
               setSlideCount(count);
-              const MIN_MS = 800;
+              const MIN_MS = 500;
               const elapsed = Date.now() - loaderStartRef.current;
               const delay = Math.max(0, MIN_MS - elapsed);
               setTimeout(() => setDeckReady(true), delay);
