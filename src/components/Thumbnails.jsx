@@ -264,7 +264,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
   return (
     <div
-      style={{ width: 252, background: t.surface1, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column' }}
+      style={{ width: 252, background: t.bg, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column' }}
     >
       <style>{KEYFRAMES}</style>
 
