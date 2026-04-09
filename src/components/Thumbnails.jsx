@@ -1,14 +1,16 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../tokens';
 
-// Layout: sidebar 200px, padding 8px each side → 184px usable
-// NUM_W (18) + TILE_GAP (6) + TILE_W (160) = 184 ✓
-const TILE_W    = 160;
-const TILE_H    = Math.round(TILE_W * 810 / 1440); // 90
+const iframeLoadedCache = new Set();
+
+const TILE_W    = 200;
+const TILE_H    = Math.round(TILE_W * 810 / 1440); // 113
 const SCALE     = TILE_W / 1440;
-const NUM_W     = 18;
-const TILE_GAP  = 6;
-const TILE_STEP = TILE_H + 8; // 98 — vertical distance between tile top edges
+const NUM_W     = 22;
+const TILE_GAP  = 8;
+const TILE_STEP = TILE_H + 10; // 123
+const PAD_TOP   = 12;
 
 const SCROLL_ZONE  = 64;
 const SCROLL_SPEED = 10;
@@ -25,43 +27,55 @@ const KEYFRAMES = `
   }
 `;
 
-export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter, onSelect, onReorder }) {
-  const [order,      setOrder]      = useState(() => Array.from({ length: slideCount }, (_, i) => i));
-  const [dragging,   setDragging]   = useState(null);
-  const [dragOver,   setDragOver]   = useState(null);
-  const [justLanded, setJustLanded] = useState(null);
+export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder }) {
+  const [order,        setOrder]        = useState(() => Array.from({ length: slideCount }, (_, i) => i));
+  const [dragging,     setDragging]     = useState(null);
+  const [dragOver,     setDragOver]     = useState(null);
+  const [dragXY,       setDragXY]       = useState({ x: 0, y: 0 });
+  const [justLanded,   setJustLanded]   = useState(null);
+  const [noTransition, setNoTransition] = useState(false);
 
-  const scrollRef     = useRef(null);
-  const rafRef        = useRef(null);
-  const scrollDirRef  = useRef(0);
-  const lastCursorRef = useRef({ x: 0, y: 0 });
+  const scrollRef       = useRef(null);
+  const rafRef          = useRef(null);
+  const scrollDirRef    = useRef(0);
+  // Always-fresh refs so event handlers see current values without stale closures
+  const dragOverRef     = useRef(null);
+  const orderRef        = useRef(order);
+  const activeSlideRef  = useRef(activeSlide);
+  const onReorderRef    = useRef(onReorder);
+  useEffect(() => { orderRef.current = order; });
+  useEffect(() => { activeSlideRef.current = activeSlide; });
+  useEffect(() => { onReorderRef.current = onReorder; });
 
   useEffect(() => {
     setOrder(Array.from({ length: slideCount }, (_, i) => i));
   }, [slideCount]);
 
-  // Auto-scroll to keep active tile visible (skip during drag)
   useEffect(() => {
     if (dragging !== null) return;
     const el = scrollRef.current;
     if (!el) return;
-    // Active tile is found by its current position (data-drag-pos), not origIdx
     const tile = el.querySelector(`[data-drag-pos="${activeSlide}"]`);
     if (tile) tile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeSlide, dragging]);
 
-  // Virtual order: what the list would look like if dropped right now.
-  // Used to compute translateY offsets for animated tile shifting.
   const virtualOrder = useMemo(() => {
     if (dragging === null || dragOver === null || dragging === dragOver) return null;
     const next = [...order];
     const [moved] = next.splice(dragging, 1);
-    const insertAt = dragging < dragOver ? dragOver - 1 : dragOver;
-    next.splice(insertAt, 0, moved);
+    next.splice(dragging < dragOver ? dragOver - 1 : dragOver, 0, moved);
     return next;
   }, [dragging, dragOver, order]);
 
-  // ── Auto-scroll loop ──────────────────────────────────────────
+  const posFromCursorY = useCallback((clientY) => {
+    const el = scrollRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const relY = clientY - rect.top + el.scrollTop - PAD_TOP;
+    return Math.max(0, Math.min(order.length, Math.round(relY / TILE_STEP)));
+  }, [order.length]);
+
+  // ── Auto-scroll ───────────────────────────────────────────────
   const stopAutoScroll = useCallback(() => {
     scrollDirRef.current = 0;
     cancelAnimationFrame(rafRef.current);
@@ -71,13 +85,6 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     const el = scrollRef.current;
     if (!el || scrollDirRef.current === 0) return;
     el.scrollTop += scrollDirRef.current * SCROLL_SPEED;
-    // Re-detect target by visual position after scroll
-    const under = document.elementFromPoint(lastCursorRef.current.x, lastCursorRef.current.y);
-    const tile  = under?.closest('[data-drag-pos]');
-    if (tile) {
-      const pos = parseInt(tile.dataset.dragPos, 10);
-      if (!isNaN(pos)) setDragOver(pos);
-    }
     rafRef.current = requestAnimationFrame(doAutoScroll);
   }, []);
 
@@ -95,264 +102,266 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     }
   }, [doAutoScroll]);
 
-  const handleSidebarDragLeave = useCallback((e) => {
-    if (!e.currentTarget.contains(e.relatedTarget)) stopAutoScroll();
-  }, [stopAutoScroll]);
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
-  // ── Drag handlers ─────────────────────────────────────────────
-  const handleDragStart = useCallback((pos) => {
-    setDragging(pos);
-    setDragOver(pos);
-    setJustLanded(null);
+  // ── Pointer drag (replaces HTML5 drag API) ────────────────────
+  const pendingDrag = useRef(null); // { pos, startX, startY } before threshold
+
+  const handleTilePointerDown = useCallback((pos, e) => {
+    if (e.button !== 0) return;
+    pendingDrag.current = { pos, startX: e.clientX, startY: e.clientY };
   }, []);
 
-  // ALL dragover detection goes through the container using elementFromPoint.
-  // This correctly handles CSS-transformed tiles (visual ≠ layout position).
-  const handleContainerDragOver = useCallback((e) => {
-    if (dragging === null) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    lastCursorRef.current = { x: e.clientX, y: e.clientY };
-    updateAutoScroll(e.clientY);
-    const under = document.elementFromPoint(e.clientX, e.clientY);
-    const tile  = under?.closest('[data-drag-pos]');
-    if (tile) {
-      const pos = parseInt(tile.dataset.dragPos, 10);
-      if (!isNaN(pos)) setDragOver(pos);
+  const DRAG_THRESHOLD = 6; // px before drag activates
+
+  useEffect(() => {
+    if (dragging === null) {
+      // Handle pre-drag threshold tracking
+      const onPreMove = (e) => {
+        const p = pendingDrag.current;
+        if (!p) return;
+        const dist = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
+        if (dist >= DRAG_THRESHOLD) {
+          pendingDrag.current = null;
+          setDragging(p.pos);
+          setDragOver(p.pos);
+          dragOverRef.current = p.pos;
+          setDragXY({ x: e.clientX, y: e.clientY });
+          setJustLanded(null);
+        }
+      };
+      const onPreUp = () => { pendingDrag.current = null; };
+      window.addEventListener('pointermove', onPreMove);
+      window.addEventListener('pointerup',   onPreUp);
+      return () => {
+        window.removeEventListener('pointermove', onPreMove);
+        window.removeEventListener('pointerup',   onPreUp);
+      };
     }
-  }, [dragging, updateAutoScroll]);
 
-  const handleDragEnd = useCallback(() => {
-    stopAutoScroll();
-    setDragging(null);
-    setDragOver(null);
-  }, [stopAutoScroll]);
+    const onMove = (e) => {
+      setDragXY({ x: e.clientX, y: e.clientY });
+      const pos = posFromCursorY(e.clientY);
+      if (pos !== null) {
+        dragOverRef.current = pos;
+        setDragOver(pos);
+      }
+      updateAutoScroll(e.clientY);
+    };
 
-  // Drop is handled by the container using the current dragOver state
-  const handleContainerDrop = useCallback((e) => {
-    e.preventDefault();
-    stopAutoScroll();
-    if (dragging === null) return;
-    const dropPos = dragOver;
-    if (dropPos === null || dropPos === dragging) {
+    const onUp = () => {
+      stopAutoScroll();
+      const dropPos  = dragOverRef.current;
+      const srcPos   = dragging; // captured at effect registration, correct
+      if (dropPos !== null && dropPos !== srcPos) {
+        const currentOrder  = orderRef.current;
+        const next          = [...currentOrder];
+        const [moved]       = next.splice(srcPos, 1);
+        next.splice(srcPos < dropPos ? dropPos - 1 : dropPos, 0, moved);
+
+        setNoTransition(true);
+        requestAnimationFrame(() => requestAnimationFrame(() => setNoTransition(false)));
+        setOrder(next);
+
+        const newActivePos = next.indexOf(currentOrder[activeSlideRef.current]);
+        onReorderRef.current?.(next, newActivePos >= 0 ? newActivePos : activeSlideRef.current);
+
+        const insertAt = srcPos < dropPos ? dropPos - 1 : dropPos;
+        setJustLanded(insertAt);
+        setTimeout(() => setJustLanded(null), 500);
+      }
       setDragging(null);
       setDragOver(null);
-      return;
-    }
-    const next = [...order];
-    const [moved] = next.splice(dragging, 1);
-    const insertAt = dragging < dropPos ? dropPos - 1 : dropPos;
-    next.splice(insertAt, 0, moved);
-    setOrder(next);
-    setDragging(null);
-    setDragOver(null);
-    onReorder?.(next);
-    setJustLanded(insertAt);
-    setTimeout(() => setJustLanded(null), 500);
-  }, [dragging, dragOver, order, onReorder, stopAutoScroll]);
+      dragOverRef.current = null;
+    };
 
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup',   onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup',   onUp);
+    };
+  }, [dragging, posFromCursorY, updateAutoScroll, stopAutoScroll]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Keyboard ──────────────────────────────────────────────────
+  const handleKeyDown = useCallback((e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp')   onSelect(Math.max(activeSlide - 1, 0));
+    if (e.key === 'ArrowDown') onSelect(Math.min(activeSlide + 1, slideCount - 1));
+  }, [activeSlide, slideCount, onSelect]);
 
   return (
     <div
-      onDragLeave={handleSidebarDragLeave}
-      style={{
-        width: 200,
-        background: t.surface1,
-        borderRight: `1px solid ${t.border}`,
-        flexShrink: 0,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      style={{ width: 252, background: t.surface1, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column' }}
     >
       <style>{KEYFRAMES}</style>
 
       {/* Header */}
       <div style={{
-        padding: '12px 12px 10px',
-        borderBottom: `1px solid ${t.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        flexShrink: 0,
+        padding: '14px 14px 12px', borderBottom: `1px solid ${t.border}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0,
       }}>
-        <span style={{ fontSize: 10, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: t.font }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: t.font }}>
           Slides
         </span>
-        <span style={{ fontSize: 11, color: t.textMuted, fontFamily: t.font, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: 12, color: t.textMuted, fontFamily: t.font, fontVariantNumeric: 'tabular-nums' }}>
           {slideCount}
         </span>
       </div>
 
-      {/* Scrollable tile list — all drag events handled here */}
+      {/* Scroll container */}
       <div
         ref={scrollRef}
-        onDragOver={handleContainerDragOver}
-        onDrop={handleContainerDrop}
-        style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '10px 8px', display: 'flex', flexDirection: 'column' }}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '12px 10px', outline: 'none' }}
       >
-        {order.map((origIdx, pos) => {
-          const deltaY = (dragging === pos || !virtualOrder)
-            ? 0
-            : (virtualOrder.indexOf(origIdx) - pos) * TILE_STEP;
+        <div style={{ display: 'flex', gap: TILE_GAP }}>
 
-          return (
-            <Tile
-              key={origIdx}
-              slug={slug}
-              origIdx={origIdx}
-              pos={pos}
-              active={pos === activeSlide}
-              isSource={dragging === pos}
-              justLanded={justLanded === pos}
-              deltaY={deltaY}
-              onClick={() => onSelect(pos)}
-              onDragStart={() => handleDragStart(pos)}
-              onDragEnd={handleDragEnd}
-            />
-          );
-        })}
+          {/* Static numbers column */}
+          <div style={{ width: NUM_W, flexShrink: 0 }}>
+            {order.map((_, i) => (
+              <div key={i} style={{
+                height: TILE_H, marginBottom: 8, paddingTop: 6,
+                textAlign: 'right', fontSize: 12, fontWeight: 400,
+                color: t.textMuted, fontVariantNumeric: 'tabular-nums',
+                fontFamily: t.font, userSelect: 'none', pointerEvents: 'none',
+              }}>
+                {String(i + 1).padStart(2, '0')}
+              </div>
+            ))}
+          </div>
+
+          {/* Tiles column */}
+          <div style={{ flex: 1 }}>
+            {order.map((origIdx, pos) => {
+              const deltaY = (dragging === pos || !virtualOrder)
+                ? 0
+                : (virtualOrder.indexOf(origIdx) - pos) * TILE_STEP;
+              return (
+                <Tile
+                  key={origIdx}
+                  slug={slug}
+                  origIdx={origIdx}
+                  pos={pos}
+                  active={pos === activeSlide}
+                  isSource={dragging === pos}
+                  justLanded={justLanded === pos}
+                  deltaY={deltaY}
+                  noTransition={noTransition}
+                  onMouseDown={() => { if (pos !== activeSlide) onSelect(pos); }}
+                  onPointerDown={(e) => handleTilePointerDown(pos, e)}
+                />
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      {/* Floating drag preview */}
+      {dragging !== null && createPortal(
+        <div style={{
+          position:      'fixed',
+          left:          dragXY.x - TILE_W / 2,
+          top:           dragXY.y - TILE_H / 2,
+          width:         TILE_W,
+          height:        TILE_H,
+          borderRadius:  8,
+          overflow:      'hidden',
+          pointerEvents: 'none',
+          zIndex:        9999,
+          boxShadow:     `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
+          border:        `1px solid ${t.accent}`,
+        }}>
+          <iframe
+            src={`/decks/${slug}.html?embed#${order[dragging] + 1}`}
+            style={{
+              width: 1440, height: 810,
+              transform: `scale(${SCALE})`,
+              transformOrigin: 'top left',
+              border: 'none', pointerEvents: 'none', display: 'block',
+            }}
+            tabIndex={-1}
+          />
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
 
 // ── Individual tile ───────────────────────────────────────────
-function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY,
-                onClick, onDragStart, onDragEnd }) {
-  const [shouldLoad, setShouldLoad] = useState(false);
-  const [loaded,     setLoaded]     = useState(false);
+function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition,
+                onMouseDown, onPointerDown }) {
+  const cacheKey = `${slug}-${origIdx}`;
+  const [shouldLoad, setShouldLoad] = useState(() => iframeLoadedCache.has(cacheKey));
+  const [loaded,     setLoaded]     = useState(() => iframeLoadedCache.has(cacheKey));
   const [hovered,    setHovered]    = useState(false);
   const rootRef  = useRef(null);
-  const thumbRef = useRef(null);
 
-  // Lazy-load via IntersectionObserver
   useEffect(() => {
+    if (shouldLoad) return;
     const io = new IntersectionObserver(
       ([e]) => { if (e.isIntersecting) { setShouldLoad(true); io.disconnect(); } },
       { rootMargin: '400px' }
     );
     if (rootRef.current) io.observe(rootRef.current);
     return () => io.disconnect();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Custom drag ghost: elevated, slightly rotated thumbnail card
-  const handleDragStartInternal = useCallback((e) => {
-    e.dataTransfer.effectAllowed = 'move';
-    if (thumbRef.current) {
-      const ghost = thumbRef.current.cloneNode(true);
-      ghost.querySelectorAll('iframe').forEach(iframe => {
-        const ph = document.createElement('div');
-        ph.style.cssText = `width:100%;height:100%;background:${t.surface3};border-radius:5px;`;
-        iframe.parentNode.replaceChild(ph, iframe);
-      });
-      Object.assign(ghost.style, {
-        position:     'fixed',
-        top:          '-9999px',
-        left:         '-9999px',
-        width:        `${TILE_W}px`,
-        margin:       '0',
-        borderRadius: '8px',
-        transform:    'rotate(2.5deg) scale(1.06)',
-        boxShadow:    `0 24px 48px rgba(0,0,0,0.85), 0 0 0 1.5px ${t.accent}`,
-        opacity:      '0.95',
-        pointerEvents: 'none',
-      });
-      document.body.appendChild(ghost);
-      e.dataTransfer.setDragImage(ghost, TILE_W / 2, TILE_H / 2);
-      setTimeout(() => { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); }, 0);
-    }
-    onDragStart();
-  }, [onDragStart]);
-
-  // Active: thin border + outer ring separated by a gap (surface1 color matches bg)
-  // gap shadow uses t.surface1, outer ring uses t.accent
-  const boxShadow = justLanded
-    ? undefined // handled by animation
-    : active
-      ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}`
-      : 'none';
-
-  const border = `1px solid ${active ? t.accent : hovered ? t.borderHover : t.border}`;
+  const showLandAnim = justLanded && !active;
+  const boxShadow    = showLandAnim ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
+  const borderColor  = active ? 'transparent' : hovered ? t.borderHover : t.border;
 
   return (
     <div
       ref={rootRef}
       data-drag-pos={pos}
-      onClick={onClick}
+      onMouseDown={onMouseDown}
+      onPointerDown={onPointerDown}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        display:      'flex',
-        alignItems:   'center',
-        gap:          TILE_GAP,
         marginBottom: 8,
         opacity:      isSource ? 0 : 1,
         transform:    `translateY(${deltaY}px)`,
-        transition:   'opacity 160ms ease, transform 220ms cubic-bezier(0.32,0.72,0,1)',
+        transition:   noTransition ? 'opacity 100ms ease' : 'opacity 100ms ease, transform 150ms ease-out',
         userSelect:   'none',
         flexShrink:   0,
-        willChange:   'transform',
+        willChange:   deltaY !== 0 ? 'transform' : 'auto',
         cursor:       'default',
       }}
     >
-      {/* Slide number — position-based, not tied to original index */}
+      {/* Outer: border + shadow, no overflow:hidden */}
       <div style={{
-        width:              NUM_W,
-        flexShrink:         0,
-        textAlign:          'right',
-        fontSize:           10,
-        fontWeight:         active ? 600 : 400,
-        color:              active ? t.accent : t.textMuted,
-        fontVariantNumeric: 'tabular-nums',
-        fontFamily:         t.font,
-        lineHeight:         1,
-        transition:         'color 140ms ease',
-        pointerEvents:      'none',
+        width:        TILE_W,
+        height:       TILE_H,
+        borderRadius: 6,
+        border:       `1px solid ${borderColor}`,
+        background:   t.surface3,
+        position:     'relative',
+        transition:   'border-color 140ms ease, box-shadow 180ms ease',
+        boxShadow,
+        animation:    showLandAnim ? 'tile-land 500ms ease forwards' : 'none',
       }}>
-        {String(pos + 1).padStart(2, '0')}
-      </div>
-
-      {/* Thumbnail — only this div is draggable */}
-      <div
-        draggable
-        onDragStart={handleDragStartInternal}
-        onDragEnd={onDragEnd}
-        style={{ flexShrink: 0, cursor: isSource ? 'grabbing' : 'default' }}
-      >
-        <div
-          ref={thumbRef}
-          style={{
-            width:        TILE_W,
-            height:       TILE_H,
-            borderRadius: 6,
-            overflow:     'hidden',
-            border,
-            background:   t.surface3,
-            position:     'relative',
-            transition:   'border-color 140ms ease, box-shadow 180ms ease',
-            boxShadow,
-            animation:    justLanded ? 'tile-land 500ms ease forwards' : 'none',
-          }}
-        >
+        {/* Inner: clips iframe */}
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 5, overflow: 'hidden' }}>
           {shouldLoad && (
             <iframe
               src={`/decks/${slug}.html?embed#${origIdx + 1}`}
-              onLoad={() => setLoaded(true)}
+              onLoad={() => { iframeLoadedCache.add(cacheKey); setLoaded(true); }}
               style={{
                 width: 1440, height: 810,
                 transform: `scale(${SCALE})`,
                 transformOrigin: 'top left',
-                border: 'none',
-                pointerEvents: 'none',
-                display: 'block',
-                opacity: loaded ? 1 : 0,
-                transition: 'opacity 300ms',
+                border: 'none', pointerEvents: 'none', display: 'block',
+                opacity: loaded ? 1 : 0, transition: 'opacity 300ms',
               }}
               tabIndex={-1}
               title={`Slide ${origIdx + 1}`}
             />
           )}
-
-          {/* Shimmer skeleton */}
           {(!shouldLoad || !loaded) && (
             <div style={{ position: 'absolute', inset: 0, background: t.surface2, overflow: 'hidden' }}>
               <div style={{

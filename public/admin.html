@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hily Deck — Admin</title>
+  <link rel="icon" href="data:image/svg+xml,<svg viewBox='0 0 127 126' xmlns='http://www.w3.org/2000/svg'><path d='M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z' fill='%23f06840'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <style>
+    :root {
+      --bg:          #111111;
+      --bg-card:     #1a1a1a;
+      --bg-hover:    #1f1f1f;
+      --text:        #f2f2f2;
+      --text-sub:    #888888;
+      --text-muted:  #555555;
+      --accent:      #f06840;
+      --border:      #252525;
+      --border-hover:#2e2e2e;
+      --radius:      10px;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── AUTH GATE ── */
+    #auth-gate {
+      position: fixed; inset: 0; z-index: 300;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px;
+      opacity: 1; filter: blur(0px);
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    #auth-gate.hidden { opacity: 0; filter: blur(20px); pointer-events: none; }
+    .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .auth-logo img { height: 36px; width: auto; filter: invert(1) brightness(1.4); mix-blend-mode: lighten; }
+    .auth-subtitle { font-size: 12px; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: -16px; }
+    .auth-btn { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 8px; background: var(--text); color: #111111; font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; font-weight: 500; border: none; cursor: pointer; transition: opacity 0.15s; }
+    .auth-btn:hover { opacity: 0.88; }
+    .auth-error { color: var(--accent); font-size: 13px; display: none; }
+
+    /* ── LAYOUT ── */
+    .page { max-width: 800px; margin: 0 auto; padding: 56px 48px 80px; }
+
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 40px;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+    .page-header a {
+      font-size: 13px; color: var(--text-muted);
+      text-decoration: none; transition: color 0.15s;
+    }
+    .page-header a:hover { color: var(--text-sub); }
+
+    /* ── STATS ── */
+    .stats { display: flex; gap: 1px; margin-bottom: 32px; background: var(--border); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+    .stat { flex: 1; padding: 18px 22px; background: var(--bg-card); }
+    .stat__value { font-size: 22px; font-weight: 600; color: var(--text); }
+    .stat__label { font-size: 11px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.07em; text-transform: uppercase; }
+
+    /* ── FILTERS ── */
+    .search-wrap { position: relative; margin-bottom: 10px; width: 50%; }
+    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: 0.3; pointer-events: none; }
+    #search {
+      width: 100%; padding: 8px 12px 8px 34px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 13px;
+      outline: none; transition: border-color 0.15s;
+    }
+    #search::placeholder { color: var(--text-muted); }
+    #search:focus { border-color: var(--border-hover); }
+    .filters { display: flex; gap: 2px; margin-bottom: 8px; }
+    .filter-btn {
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-size: 12px; font-weight: 500;
+      padding: 5px 12px; border-radius: 6px;
+      border: none; background: none; color: var(--text-muted);
+      cursor: pointer; transition: background 0.12s, color 0.12s;
+    }
+    .filter-btn:hover { background: var(--bg-card); color: var(--text-sub); }
+    .filter-btn.active { background: var(--bg-card); color: var(--text); }
+
+    /* ── USER LIST ── */
+    .user-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; padding: 4px; }
+
+    .user-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 10px; border-radius: 8px;
+      transition: background 0.12s;
+    }
+    .user-row:hover { background: var(--bg-hover); }
+
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: var(--text-sub);
+      overflow: hidden;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-email { font-size: 12px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .user-seen { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+
+    .role-select {
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-size: 12px; font-weight: 500;
+      padding: 4px 8px; border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-sub);
+      cursor: pointer; transition: border-color 0.12s, color 0.12s, opacity 0.15s;
+      outline: none;
+    }
+    .role-select:hover { border-color: var(--border-hover); color: var(--text); }
+    .role-select:focus { border-color: var(--border-hover); color: var(--text); }
+
+    .empty-list { text-align: center; padding: 80px 32px; color: var(--text-muted); font-size: 13px; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(8px);
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 16px;
+      font-size: 13px; color: var(--text-sub);
+      opacity: 0; transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<script>
+if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
+  document.documentElement.classList.add('has-session');
+}
+</script>
+<style>.has-session #auth-gate { display: none; } .has-session #app { opacity: 1 !important; filter: none !important; }</style>
+
+<div id="auth-gate">
+  <div class="auth-logo">
+    <img src="/logo.png" alt="Hily">
+  </div>
+  <p class="auth-subtitle">Hily Deck Admin</p>
+  <button class="auth-btn" id="googleSignIn" style="min-width:220px;justify-content:center;">
+    <span id="signin-icon" style="display:flex;align-items:center;flex-shrink:0">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/></svg>
+    </span>
+    <span id="signin-spinner" style="display:none;width:18px;height:18px;flex-shrink:0">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="animation:spin 0.7s linear infinite"><circle cx="9" cy="9" r="7" stroke="#111111" stroke-width="2" stroke-opacity="0.2"/><path d="M16 9a7 7 0 0 0-7-7" stroke="#111111" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+    <span id="signin-label">Continue with Google</span>
+  </button>
+  <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+  <p class="auth-error" id="gate-error">Admin access required</p>
+</div>
+
+<div class="page" id="app" style="opacity:0;filter:blur(20px);transition:opacity 0.25s ease,filter 0.25s ease;">
+  <div class="page-header">
+    <h1>Users</h1>
+    <a href="/">← Back to presentations</a>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="stat__value" id="stat-total">—</div><div class="stat__label">Total users</div></div>
+    <div class="stat"><div class="stat__value" id="stat-copresenters">—</div><div class="stat__label">Copresenters</div></div>
+    <div class="stat"><div class="stat__value" id="stat-today">—</div><div class="stat__label">Seen today</div></div>
+  </div>
+
+  <div class="search-wrap">
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <input id="search" type="text" placeholder="Search by name or email…" autocomplete="off">
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="admin">Admin</button>
+    <button class="filter-btn" data-filter="copresenter">Copresenter</button>
+    <button class="filter-btn" data-filter="viewer">Viewer</button>
+  </div>
+
+  <div class="user-list" id="user-list"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const SUPABASE_URL = 'https://pppfjhtsbhzdarcrlymt.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_zrAjj6hJqV2taurE3FSK-w_Zj57i2wk';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const ROLES = ['viewer', 'copresenter', 'admin'];
+
+  /* ── AUTO-SIZE SELECT ── */
+  var _sizer = document.createElement('span');
+  _sizer.style.cssText = 'position:absolute;visibility:hidden;font-family:Outfit,system-ui,sans-serif;font-size:12px;font-weight:500;padding:4px 8px;white-space:nowrap;';
+  document.body.appendChild(_sizer);
+  function autoSizeSelect(sel) {
+    _sizer.textContent = sel.options[sel.selectedIndex]?.text || '';
+    sel.style.width = (_sizer.offsetWidth + 24) + 'px'; // +24 for arrow
+  }
+  let allUsers = [];
+  let currentFilter = 'all';
+  let searchQuery = '';
+
+  /* ── TOAST ── */
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* ── RELATIVE TIME ── */
+  function relativeTime(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  }
+
+  /* ── AVATAR ── */
+  function avatar(user) {
+    if (user.avatar_url) {
+      return `<div class="user-avatar"><img src="${user.avatar_url}" alt="${user.name}"></div>`;
+    }
+    const initials = (user.name || user.email).slice(0, 1).toUpperCase();
+    return `<div class="user-avatar">${initials}</div>`;
+  }
+
+  /* ── RENDER ── */
+  function renderList() {
+    const q = searchQuery.toLowerCase();
+    const filtered = allUsers.filter(u => {
+      const matchRole = currentFilter === 'all' || u.role === currentFilter;
+      const matchSearch = !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+      return matchRole && matchSearch;
+    });
+
+    const list = document.getElementById('user-list');
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty-list">No users found</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(u => `
+      <div class="user-row">
+        ${avatar(u)}
+        <div class="user-info">
+          <div class="user-name">${u.name || '—'}</div>
+          <div class="user-email">${u.email}</div>
+        </div>
+        <div class="user-seen">${relativeTime(u.last_seen)}</div>
+        <select class="role-select" data-id="${u.id}" data-role="${u.role}">
+          ${ROLES.map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}
+        </select>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.role-select').forEach(sel => {
+      autoSizeSelect(sel);
+      sel.addEventListener('change', async function() {
+        const id = this.dataset.id;
+        const role = this.value;
+        const { error } = await db.from('presentation_users')
+          .update({ role })
+          .eq('id', id);
+        if (error) {
+          showToast('Failed to update role');
+          return;
+        }
+        this.dataset.role = role;
+        autoSizeSelect(this);
+        const user = allUsers.find(u => u.id === id);
+        if (user) user.role = role;
+        updateStats();
+        showToast('Role updated');
+      });
+    });
+  }
+
+  /* ── STATS ── */
+  function updateStats() {
+    const today = new Date().toDateString();
+    document.getElementById('stat-total').textContent = allUsers.length;
+    document.getElementById('stat-copresenters').textContent =
+      allUsers.filter(u => u.role === 'copresenter' || u.role === 'admin').length;
+    document.getElementById('stat-today').textContent =
+      allUsers.filter(u => new Date(u.last_seen).toDateString() === today).length;
+  }
+
+  /* ── FILTERS ── */
+  document.getElementById('search').addEventListener('keyup', function() {
+    searchQuery = this.value.trim();
+    renderList();
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      renderList();
+    });
+  });
+
+  /* ── LOAD USERS ── */
+  async function loadUsers() {
+    const { data, error } = await db.from('presentation_users')
+      .select('*')
+      .order('last_seen', { ascending: false });
+    if (error) { showToast('Failed to load users'); return; }
+    allUsers = data || [];
+    updateStats();
+    renderList();
+  }
+
+  /* ── AUTH CHECK ── */
+  var entered = false;
+
+  async function tryEnter(session) {
+    if (entered) return;
+    if (!session) return;
+    entered = true;
+
+    const { data: me } = await db.from('presentation_users')
+      .select('role').eq('id', session.user.id).single();
+
+    if (!me || me.role !== 'admin') {
+      entered = false;
+      document.getElementById('gate-error').style.display = '';
+      document.getElementById('googleSignIn').style.display = 'none';
+      return;
+    }
+
+    const gate = document.getElementById('auth-gate');
+    gate.style.transition = 'none';
+    gate.classList.add('hidden');
+    requestAnimationFrame(function() {
+      gate.style.transition = '';
+      document.getElementById('app').style.opacity = '1';
+      document.getElementById('app').style.filter = 'blur(0px)';
+    });
+    loadUsers();
+  }
+
+  document.getElementById('googleSignIn').addEventListener('click', async () => {
+    document.getElementById('signin-icon').style.display = 'none';
+    document.getElementById('signin-spinner').style.display = 'flex';
+    document.getElementById('signin-label').textContent = 'Signing in…';
+    document.getElementById('googleSignIn').style.opacity = '0.7';
+    document.getElementById('googleSignIn').disabled = true;
+    await db.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.href,
+        queryParams: { hd: 'appflame.com' }
+      }
+    });
+  });
+
+  // Try both: immediate getSession + onAuthStateChange
+  db.auth.getSession().then(function(res) {
+    if (res.data.session) tryEnter(res.data.session);
+  });
+
+  db.auth.onAuthStateChange(function(event, session) {
+    if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+      tryEnter(session);
+    }
+  });
+</script>
+</body>
+</html>
