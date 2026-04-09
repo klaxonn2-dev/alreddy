@@ -61,6 +61,12 @@ export default function Viewer({ slug, user }) {
     frameRef.current?.setEmbedMode(!isFullscreen);
   }, [isFullscreen]);
 
+  // Prevent page scroll while viewer is mounted
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
+
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
     if (!isPresenter) return;
@@ -127,7 +133,7 @@ export default function Viewer({ slug, user }) {
   return (
     <div
       ref={containerRef}
-      style={{ display: 'flex', flexDirection: 'column', height: '100dvh', background: t.bg, fontFamily: t.font, overflow: 'hidden' }}
+      style={{ display: 'flex', flexDirection: 'column', height: '100dvh', background: t.bg, fontFamily: t.font, overflow: 'hidden', overscrollBehavior: 'none' }}
     >
       {/* Top bar */}
       {!isFullscreen && (

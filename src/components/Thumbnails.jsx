@@ -42,6 +42,15 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
     setOrder(Array.from({ length: slideCount }, (_, i) => i));
   }, [slideCount]);
 
+  // Auto-scroll thumbnail list to keep the active slide visible
+  useEffect(() => {
+    if (dragging !== null) return; // don't interrupt active drag
+    const el = scrollRef.current;
+    if (!el) return;
+    const activeTile = el.querySelector(`[data-slide-orig="${activeSlide}"]`);
+    if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [activeSlide, dragging]);
+
   // ── Auto-scroll loop ──────────────────────────────────────────
   const stopAutoScroll = useCallback(() => {
     scrollDirRef.current = 0;
@@ -168,7 +177,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
       <div
         ref={scrollRef}
         onDragOver={handleContainerDragOver}
-        style={{ flex: 1, overflowY: 'auto', padding: '10px', display: 'flex', flexDirection: 'column' }}
+        style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '10px', display: 'flex', flexDirection: 'column' }}
       >
         {order.map((origIdx, pos) => (
           <Tile
@@ -305,6 +314,7 @@ function Tile({ slug, origIdx, pos, active, dragging, isDragTarget, anyDragging,
       <div
         ref={rootRef}
         data-drag-pos={pos}
+        data-slide-orig={origIdx}
         draggable
         onClick={onClick}
         onMouseEnter={() => setHovered(true)}
@@ -314,7 +324,7 @@ function Tile({ slug, origIdx, pos, active, dragging, isDragTarget, anyDragging,
         onDrop={(e) => { e.preventDefault(); onDrop(); }}
         onDragEnd={onDragEnd}
         style={{
-          cursor:     isSource ? 'grabbing' : 'grab',
+          cursor:     isSource ? 'grabbing' : 'default',
           opacity:    isSource ? 0.1 : anyDragging && !isDragTarget ? 0.65 : 1,
           marginBottom: 8,
           transform:  wrapperTransform,
