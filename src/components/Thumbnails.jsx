@@ -18,9 +18,10 @@ const KEYFRAMES = `
     100% { transform: translateX(200%) }
   }
   @keyframes tile-land {
-    0%   { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}; }
-    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}60; }
-    100% { box-shadow: none; }
+    0%   { transform: scale(1.05); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 6px ${t.accent}; }
+    55%  { transform: scale(0.97); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px ${t.accent}80; }
+    80%  { transform: scale(1.01); box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 3px ${t.accent}40; }
+    100% { transform: scale(1.0);  box-shadow: none; }
   }
   body.thumbnails-dragging iframe { pointer-events: none !important; }
 `;
@@ -300,7 +301,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
                 onMouseDown, onPointerDown }) {
   const [hovered, setHovered] = useState(false);
 
-  const showLandAnim = justLanded && !active;
+  const showLandAnim = justLanded; // plays on both active and non-active
   const boxShadow    = showLandAnim ? undefined : active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
   const borderColor  = active ? 'transparent' : hovered ? t.borderHover : t.border;
 
@@ -315,7 +316,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
         marginBottom: 8,
         opacity:      isSource ? 0 : 1,
         transform:    `translateY(${deltaY}px)`,
-        transition:   noTransition ? 'opacity 100ms ease' : 'opacity 100ms ease, transform 150ms ease-out',
+        transition:   noTransition ? 'opacity 220ms ease' : 'opacity 220ms ease, transform 150ms ease-out',
         userSelect:   'none',
         flexShrink:   0,
         willChange:   deltaY !== 0 ? 'transform' : 'auto',
@@ -331,7 +332,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
         overflow:            'hidden',
         transition:          'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        animation:           showLandAnim ? 'tile-land 500ms ease forwards' : 'none',
+        animation:           showLandAnim ? 'tile-land 420ms cubic-bezier(0.32,0.72,0,1) forwards' : 'none',
       }} />
     </div>
   );
