@@ -218,8 +218,8 @@ export default function Viewer({ slug, user }) {
         <div style={{
           position: 'absolute', inset: 0, zIndex: 9000,
           background:           loaderLeaving ? 'transparent' : '#000',
-          backdropFilter:       `blur(${loaderLeaving ? 0 : 24}px)`,
-          WebkitBackdropFilter: `blur(${loaderLeaving ? 0 : 24}px)`,
+          backdropFilter:       `blur(${loaderLeaving ? 0 : 12}px)`,
+          WebkitBackdropFilter: `blur(${loaderLeaving ? 0 : 12}px)`,
           transition:    loaderLeaving ? 'backdrop-filter 600ms ease, -webkit-backdrop-filter 600ms ease' : 'none',
           pointerEvents: loaderLeaving ? 'none' : 'auto',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
