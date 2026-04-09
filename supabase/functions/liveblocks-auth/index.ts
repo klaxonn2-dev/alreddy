@@ -1,0 +1,46 @@
+import { createClient } from 'npm:@supabase/supabase-js@^2';
+import { Liveblocks } from 'npm:@liveblocks/node@^2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const liveblocks = new Liveblocks({
+  secret: Deno.env.get('LIVEBLOCKS_SECRET')!,
+});
+
+const supabase = createClient(
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+);
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  const jwt = req.headers.get('Authorization')?.replace('Bearer ', '');
+  if (!jwt) {
+    return new Response('Unauthorized', { status: 401, headers: corsHeaders });
+  }
+
+  const { data: { user }, error } = await supabase.auth.getUser(jwt);
+  if (error || !user) {
+    return new Response('Unauthorized', { status: 401, headers: corsHeaders });
+  }
+
+  const name = user.user_metadata?.full_name
+    || user.email?.split('@')[0]
+    || 'Anonymous';
+  const avatar = user.user_metadata?.avatar_url || '';
+
+  const { body } = await liveblocks.identifyUser(
+    { userId: user.id },
+    { userInfo: { name, avatar } }
+  );
+
+  return new Response(body, {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
