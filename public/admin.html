@@ -11,33 +11,55 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <style>
     :root {
-      --bg:          #111111;
-      --surface1:    #1a1a1a;
-      --surface2:    #1f1f1f;
-      --surface3:    #252525;
-      --border:      #252525;
-      --border-hover:#2e2e2e;
-      --accent:      #f06840;
-      --text:        #f2f2f2;
-      --text-sub:    #888888;
-      --text-muted:  #555555;
-      --font:        'Outfit', system-ui, sans-serif;
+      --bg:       #111111;
+      --s1:       #1a1a1a;
+      --s2:       #1f1f1f;
+      --s3:       #252525;
+      --border:   #252525;
+      --bh:       #2e2e2e;
+      --accent:   #f06840;
+      --text:     #f2f2f2;
+      --sub:      #888888;
+      --muted:    #555555;
+      --spring:   cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      font-family: var(--font);
+      font-family: 'Outfit', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
-    /* ── ACCENT LINE ── */
-    .accent-line {
-      position: fixed; top: 0; left: 0; right: 0; height: 2px;
-      background: var(--accent); z-index: 500; pointer-events: none;
+    /* ── ANIMATED GRAIN ── */
+    .grain {
+      position: fixed; inset: 0; z-index: 900;
+      pointer-events: none; overflow: hidden;
+    }
+    .grain::after {
+      content: '';
+      position: absolute;
+      inset: -50%; width: 200%; height: 200%;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      animation: grain-shift 8s steps(10) infinite;
+      will-change: transform;
+    }
+    @keyframes grain-shift {
+      0%,100%{ transform:translate(0,0) }
+      10%    { transform:translate(-2%,-3%) }
+      20%    { transform:translate(3%,2%) }
+      30%    { transform:translate(-1%,4%) }
+      40%    { transform:translate(4%,-1%) }
+      50%    { transform:translate(-3%,2%) }
+      60%    { transform:translate(2%,-4%) }
+      70%    { transform:translate(-4%,1%) }
+      80%    { transform:translate(1%,3%) }
+      90%    { transform:translate(-2%,-2%) }
     }
 
     /* ── AUTH GATE ── */
@@ -46,177 +68,240 @@
       background: var(--bg);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 0;
       opacity: 1; filter: blur(0px);
-      transition: opacity 0.3s ease, filter 0.3s ease;
+      transition: opacity 0.35s var(--spring), filter 0.35s var(--spring);
     }
-    #auth-gate.hidden { opacity: 0; filter: blur(20px); pointer-events: none; }
+    #auth-gate.hidden { opacity: 0; filter: blur(24px); pointer-events: none; }
 
-    .gate-logo-mark {
-      width: 40px; height: 40px; margin-bottom: 20px;
+    .gate-glow {
+      position: absolute;
+      width: 340px; height: 340px;
+      background: radial-gradient(circle, rgba(240,104,64,0.14) 0%, transparent 68%);
+      border-radius: 50%;
+      filter: blur(48px);
+      pointer-events: none;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -58%);
     }
 
-    .auth-subtitle {
-      font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
-      text-transform: uppercase; color: var(--text-muted);
-      margin-bottom: 32px;
+    .gate-logo {
+      width: 44px; height: 44px;
+      margin-bottom: 20px;
+      position: relative; z-index: 1;
+      animation: gate-logo-in 800ms var(--spring) forwards;
+      opacity: 0; transform: translateY(10px);
+    }
+    @keyframes gate-logo-in {
+      to { opacity: 1; transform: translateY(0); }
     }
 
+    .gate-eyebrow {
+      display: inline-flex; align-items: center;
+      padding: 5px 14px; border-radius: 100px;
+      background: rgba(240,104,64,0.08);
+      border: 1px solid rgba(240,104,64,0.18);
+      font-size: 10px; font-weight: 600; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 28px; position: relative; z-index: 1;
+      animation: gate-logo-in 800ms 80ms var(--spring) forwards;
+      opacity: 0; transform: translateY(8px);
+    }
+
+    /* Double-Bezel sign-in button */
+    .auth-btn-shell {
+      position: relative; z-index: 1;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 13px;
+      padding: 3px;
+      animation: gate-logo-in 800ms 160ms var(--spring) forwards;
+      opacity: 0; transform: translateY(8px);
+    }
     .auth-btn {
-      display: flex; align-items: center; gap: 10px;
-      padding: 11px 20px;
-      background: var(--surface1);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-family: var(--font); font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; gap: 10px; justify-content: center;
+      min-width: 214px; padding: 10px 22px;
+      background: var(--s1);
+      border: none; border-radius: 10px;
+      color: var(--text); font-family: 'Outfit', system-ui, sans-serif;
+      font-size: 13px; font-weight: 500;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -1px 0 rgba(0,0,0,0.25);
+      transition: background 250ms var(--spring), transform 200ms var(--spring);
     }
-    .auth-btn:hover { background: var(--surface2); border-color: var(--border-hover); }
+    .auth-btn:hover { background: var(--s2); }
+    .auth-btn:active { transform: scale(0.975); }
 
     .auth-error {
-      color: var(--accent); font-size: 12px; margin-top: 16px;
-      display: none;
-      font-weight: 500; letter-spacing: 0.03em;
+      color: var(--accent); font-size: 12px; font-weight: 500;
+      margin-top: 18px; display: none;
+      letter-spacing: 0.03em; position: relative; z-index: 1;
     }
 
-    /* ── TOP BAR ── */
+    /* ── TOPBAR — Floating Island ── */
+    .topbar-wrap {
+      position: sticky; top: 14px; z-index: 200;
+      padding: 0 24px; margin-bottom: 0;
+    }
     .topbar {
-      position: sticky; top: 2px; z-index: 100;
-      height: 52px;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
+      background: rgba(26,26,26,0.88);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      height: 52px; padding: 0 18px;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 32px;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.05) inset,
+        0 4px 32px rgba(0,0,0,0.5),
+        0 1px 8px rgba(0,0,0,0.3);
     }
-
-    .topbar-left {
-      display: flex; align-items: center; gap: 10px;
-    }
-
-    .topbar-mark {
-      width: 22px; height: 22px; flex-shrink: 0;
-    }
-
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .topbar-mark { width: 20px; height: 20px; flex-shrink: 0; }
     .topbar-label {
-      font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
-      text-transform: uppercase; color: var(--text-muted);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.11em;
+      text-transform: uppercase; color: var(--muted);
     }
-
     .topbar-back {
-      font-size: 12px; color: var(--text-muted); text-decoration: none;
-      display: flex; align-items: center; gap: 6px;
-      transition: color 0.15s;
+      font-size: 12px; color: var(--muted); text-decoration: none;
+      display: flex; align-items: center; gap: 5px;
+      transition: color 250ms var(--spring);
     }
-    .topbar-back:hover { color: var(--text-sub); }
-    .topbar-back svg { opacity: 0.5; }
+    .topbar-back:hover { color: var(--sub); }
 
     /* ── CONTENT ── */
     .content {
       max-width: 960px; margin: 0 auto;
-      padding: 48px 32px 80px;
+      padding: 44px 28px 100px;
     }
 
-    /* ── STATS ── */
+    /* ── STATS — Double-Bezel Bento ── */
     .stats {
-      display: flex; align-items: stretch;
-      gap: 0; margin-bottom: 48px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 40px;
     }
 
-    .stat {
-      flex: 1; padding: 0 32px;
+    /* Outer shell */
+    .stat-card {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 3px;
+      transition: border-color 400ms var(--spring);
+      /* Reveal initial state */
+      opacity: 0;
+      transform: translateY(18px);
+      filter: blur(4px);
     }
-    .stat:first-child { padding-left: 0; }
-    .stat:last-child { padding-right: 0; }
+    .stat-card:hover { border-color: rgba(255,255,255,0.11); }
+    .stat-card.revealed {
+      opacity: 1; transform: translateY(0); filter: blur(0px);
+      transition: opacity 700ms var(--spring), transform 700ms var(--spring), filter 600ms var(--spring), border-color 400ms var(--spring);
+    }
 
-    .stat-sep {
-      width: 1px; background: var(--border);
-      flex-shrink: 0; align-self: stretch;
+    /* Inner core */
+    .stat-card__inner {
+      background: var(--s1);
+      border-radius: 13px;
+      padding: 22px 24px 20px;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.07),
+        inset 0 -1px 0 rgba(0,0,0,0.2);
     }
 
     .stat__value {
-      font-size: 40px; font-weight: 300; color: var(--text);
-      line-height: 1; letter-spacing: -0.03em;
+      font-size: 42px; font-weight: 300;
+      color: var(--text); line-height: 1;
+      letter-spacing: -0.04em;
     }
-
     .stat__label {
-      font-size: 11px; font-weight: 500; color: var(--text-muted);
-      margin-top: 6px; text-transform: uppercase; letter-spacing: 0.09em;
+      font-size: 11px; font-weight: 500; color: var(--muted);
+      margin-top: 7px; text-transform: uppercase; letter-spacing: 0.09em;
     }
 
     /* ── TOOLBAR ── */
     .toolbar {
       display: flex; align-items: center; gap: 0;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+      padding: 2px 0;
     }
-
     .search-wrap {
-      flex: 1; position: relative;
-      display: flex; align-items: center;
-      padding: 10px 0;
+      flex: 1; display: flex; align-items: center;
+      gap: 0; padding: 9px 0;
     }
-    .search-wrap svg {
-      position: absolute; left: 0; color: var(--text-muted);
-      pointer-events: none; flex-shrink: 0;
-    }
+    .search-wrap svg { color: var(--muted); flex-shrink: 0; }
     #search {
-      width: 100%; padding: 0 12px 0 26px;
+      flex: 1; padding: 0 12px;
       background: none; border: none; outline: none;
-      color: var(--text); font-family: var(--font); font-size: 13px;
+      color: var(--text); font-family: 'Outfit', system-ui, sans-serif;
+      font-size: 13px;
+      transition: color 200ms;
     }
-    #search::placeholder { color: var(--text-muted); }
-
-    .toolbar-sep {
-      width: 1px; height: 20px; background: var(--border);
-      flex-shrink: 0; margin: 0 8px;
+    #search::placeholder { color: var(--muted); }
+    .toolbar-div {
+      width: 1px; height: 18px; background: var(--border);
+      flex-shrink: 0; margin: 0 10px;
     }
-
-    .filters {
-      display: flex; gap: 1px; flex-shrink: 0;
-      padding: 6px 0;
-    }
-
+    .filters { display: flex; gap: 1px; flex-shrink: 0; padding: 5px 0; }
     .filter-btn {
-      font-family: var(--font);
+      font-family: 'Outfit', system-ui, sans-serif;
       font-size: 12px; font-weight: 500;
       padding: 5px 12px; border-radius: 6px;
-      border: none; background: none; color: var(--text-muted);
-      cursor: pointer; transition: background 0.1s, color 0.1s;
+      border: none; background: none; color: var(--muted);
+      cursor: pointer;
+      transition: background 200ms var(--spring), color 200ms var(--spring);
     }
-    .filter-btn:hover { background: var(--surface1); color: var(--text-sub); }
-    .filter-btn.active { background: var(--surface1); color: var(--text); }
+    .filter-btn:hover { background: rgba(255,255,255,0.04); color: var(--sub); }
+    .filter-btn.active { background: rgba(255,255,255,0.06); color: var(--text); }
 
     /* ── USER LIST ── */
-    .user-list {
-      display: flex; flex-direction: column;
-    }
+    .user-list { display: flex; flex-direction: column; }
 
     .user-row {
       position: relative;
-      display: flex; align-items: center; gap: 14px;
-      padding: 10px 12px 10px 16px;
-      border-radius: 8px;
-      transition: background 0.1s;
+      display: flex; align-items: center; gap: 13px;
+      padding: 10px 14px 10px 20px;
+      border-radius: 10px;
       cursor: default;
+      transition: background 250ms var(--spring);
+      /* Reveal initial state */
+      opacity: 0; transform: translateY(14px);
     }
+    .user-row.revealed {
+      opacity: 1; transform: translateY(0);
+      transition:
+        opacity 600ms var(--spring),
+        transform 600ms var(--spring),
+        background 250ms var(--spring);
+    }
+    /* Coral bar — scales in from center */
     .user-row::before {
       content: '';
-      position: absolute; left: 4px; top: 25%; height: 50%; width: 2px;
+      position: absolute; left: 6px; top: 50%;
+      transform: translateY(-50%) scaleY(0);
+      height: 44%; width: 2px;
       background: var(--accent); border-radius: 2px;
-      opacity: 0; transition: opacity 0.12s;
+      transition: transform 280ms var(--spring), opacity 280ms var(--spring);
+      opacity: 0;
+      transform-origin: center;
     }
-    .user-row:hover { background: var(--surface1); }
-    .user-row:hover::before { opacity: 1; }
+    .user-row:hover { background: rgba(255,255,255,0.025); }
+    .user-row:hover::before {
+      transform: translateY(-50%) scaleY(1); opacity: 1;
+    }
 
     .user-avatar {
       width: 32px; height: 32px; border-radius: 50%;
-      background: var(--surface3);
+      background: var(--s3);
+      border: 1px solid rgba(255,255,255,0.06);
       flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 600; color: var(--text-sub);
-      overflow: hidden; letter-spacing: 0;
+      font-size: 12px; font-weight: 600; color: var(--sub);
+      overflow: hidden;
+      transition: border-color 250ms var(--spring);
     }
+    .user-row:hover .user-avatar { border-color: rgba(255,255,255,0.1); }
     .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
     .user-info { flex: 1; min-width: 0; }
@@ -225,123 +310,173 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .user-email {
-      font-size: 12px; color: var(--text-muted);
+      font-size: 12px; color: var(--muted);
       margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
     .user-seen {
-      font-size: 12px; color: var(--text-muted);
+      font-size: 12px; color: var(--muted);
       white-space: nowrap; flex-shrink: 0;
-      font-variant-numeric: tabular-nums; min-width: 56px; text-align: right;
+      font-variant-numeric: tabular-nums; min-width: 58px; text-align: right;
     }
 
+    /* Role select — badge style */
     .role-select {
-      font-family: var(--font);
+      font-family: 'Outfit', system-ui, sans-serif;
       font-size: 11px; font-weight: 600;
       letter-spacing: 0.06em; text-transform: uppercase;
-      padding: 4px 8px; border-radius: 5px;
-      border: 1px solid var(--border);
-      background: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: border-color 0.12s, color 0.12s, background 0.12s;
-      outline: none; appearance: none; -webkit-appearance: none;
+      padding: 4px 8px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      cursor: pointer; outline: none;
+      appearance: none; -webkit-appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg width='8' height='5' viewBox='0 0 8 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L4 4L7 1' stroke='%23555555' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 7px center;
       padding-right: 22px;
+      transition: border-color 200ms var(--spring), color 200ms var(--spring), background 200ms var(--spring);
     }
-    .role-select:hover { border-color: var(--border-hover); color: var(--text-sub); background-color: var(--surface1); }
-    .role-select:focus { border-color: var(--border-hover); color: var(--text); }
-    .role-select option { background: var(--surface1); color: var(--text); }
+    .role-select:hover {
+      border-color: rgba(255,255,255,0.14);
+      color: var(--sub);
+      background-color: rgba(255,255,255,0.05);
+    }
+    .role-select:focus {
+      border-color: rgba(240,104,64,0.35);
+      color: var(--text);
+    }
+    .role-select option { background: var(--s1); color: var(--text); }
 
     .empty-list {
       text-align: center; padding: 80px 32px;
-      color: var(--text-muted); font-size: 13px;
+      color: var(--muted); font-size: 13px;
     }
 
     /* ── TOAST ── */
     #toast {
       position: fixed; bottom: 28px; left: 50%;
-      transform: translateX(-50%) translateY(8px);
-      background: var(--surface1); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 16px;
-      font-size: 12px; font-weight: 500; color: var(--text-sub);
-      opacity: 0; transition: opacity 0.2s, transform 0.2s;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(26,26,26,0.95);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 10px; padding: 9px 18px;
+      font-size: 12px; font-weight: 500; color: var(--sub);
+      opacity: 0;
+      transition: opacity 220ms var(--spring), transform 300ms var(--spring);
       pointer-events: none; white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .topbar-wrap { padding: 0 12px; top: 10px; }
+      .content { padding: 32px 16px 80px; }
+      .stats { grid-template-columns: 1fr; gap: 8px; }
+    }
   </style>
 </head>
 <body>
-<div class="accent-line"></div>
+
+<div class="grain"></div>
 
 <script>
 if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
   document.documentElement.classList.add('has-session');
 }
 </script>
-<style>.has-session #auth-gate { display: none; } .has-session #app { opacity: 1 !important; filter: none !important; }</style>
+<style>
+  .has-session #auth-gate { display: none; }
+  .has-session #app { opacity: 1 !important; filter: none !important; }
+</style>
 
+<!-- ── AUTH GATE ── -->
 <div id="auth-gate">
-  <svg class="gate-logo-mark" viewBox="0 0 127 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <div class="gate-glow"></div>
+
+  <svg class="gate-logo" viewBox="0 0 127 126" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z" fill="#f06840"/>
   </svg>
-  <p class="auth-subtitle">Admin Access</p>
-  <button class="auth-btn" id="googleSignIn" style="min-width:210px;justify-content:center;">
-    <span id="signin-icon" style="display:flex;align-items:center;flex-shrink:0">
-      <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/></svg>
-    </span>
-    <span id="signin-spinner" style="display:none;width:16px;height:16px;flex-shrink:0">
-      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" style="animation:spin 0.7s linear infinite"><circle cx="9" cy="9" r="7" stroke="#111111" stroke-width="2" stroke-opacity="0.2"/><path d="M16 9a7 7 0 0 0-7-7" stroke="#111111" stroke-width="2" stroke-linecap="round"/></svg>
-    </span>
-    <span id="signin-label">Continue with Google</span>
-  </button>
+
+  <span class="gate-eyebrow">Admin Access</span>
+
+  <div class="auth-btn-shell">
+    <button class="auth-btn" id="googleSignIn">
+      <span id="signin-icon" style="display:flex;align-items:center;flex-shrink:0">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/></svg>
+      </span>
+      <span id="signin-spinner" style="display:none;width:16px;height:16px;flex-shrink:0">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" style="animation:spin 0.7s linear infinite">
+          <circle cx="9" cy="9" r="7" stroke="#111111" stroke-width="2" stroke-opacity="0.2"/>
+          <path d="M16 9a7 7 0 0 0-7-7" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span id="signin-label">Continue with Google</span>
+    </button>
+  </div>
   <p class="auth-error" id="gate-error">Admin access required</p>
 </div>
 
-<div id="app" style="opacity:0;filter:blur(20px);transition:opacity 0.25s ease,filter 0.25s ease;">
+<!-- ── APP ── -->
+<div id="app" style="opacity:0;filter:blur(20px);transition:opacity 0.3s ease,filter 0.3s ease;">
 
-  <div class="topbar">
-    <div class="topbar-left">
-      <svg class="topbar-mark" viewBox="0 0 127 126" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z" fill="#f06840"/>
-      </svg>
-      <span class="topbar-label">Admin</span>
+  <!-- Floating Island Topbar -->
+  <div class="topbar-wrap">
+    <div class="topbar">
+      <div class="topbar-left">
+        <svg class="topbar-mark" viewBox="0 0 127 126" fill="none">
+          <path d="M126.522 63.7746C126.541 46.4015 123.527 21.6391 107.641 14.4817C102.575 12.271 96.6326 12.2331 91.8456 14.7373C84.4196 18.3208 82.3725 27.1303 77.1778 33.0522C74.2681 36.2854 69.2208 37.8807 65.2924 35.5517C61.3968 33.1564 59.6052 28.2522 57.7759 24.167C55.1978 18.0462 52.8096 11.6603 48.3833 6.87919C40.5021-1.95401 25.8298-2.30425 16.7828 5.9656C-0.974728 22.0131-1.52919 58.7562 1.24795 82.989C3.12463 97.133 7.11025 113.631 20.1665 122.17C28.3605 127.453 39.4358 126.762 46.535 120.551C52.4162 115.5 55.08 107.718 58.1363 100.584C59.8855 96.7218 61.7195 92.073 65.5295 89.9378C69.5244 87.7226 74.4339 89.4642 77.3204 92.7122C82.5855 98.8986 84.6663 107.927 92.5944 111.302C98.0686 113.839 104.874 113.243 110.115 109.843C123.726 100.679 126.053 81.1234 126.526 63.8314C126.526 63.8122 126.526 63.7978 126.526 63.7794L126.522 63.7746Z" fill="#f06840"/>
+        </svg>
+        <span class="topbar-label">Admin</span>
+      </div>
+      <a href="/" class="topbar-back">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+          <path d="M9 11L5 7L9 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Presentations
+      </a>
     </div>
-    <a href="/" class="topbar-back">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 11L5 7L9 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Presentations
-    </a>
   </div>
 
+  <!-- Content -->
   <div class="content">
 
+    <!-- Stats — Double-Bezel Bento -->
     <div class="stats" id="stats">
-      <div class="stat">
-        <div class="stat__value" id="stat-total">—</div>
-        <div class="stat__label">Total users</div>
+      <div class="stat-card">
+        <div class="stat-card__inner">
+          <div class="stat__value" id="stat-total">—</div>
+          <div class="stat__label">Total users</div>
+        </div>
       </div>
-      <div class="stat-sep"></div>
-      <div class="stat">
-        <div class="stat__value" id="stat-copresenters">—</div>
-        <div class="stat__label">Copresenters</div>
+      <div class="stat-card">
+        <div class="stat-card__inner">
+          <div class="stat__value" id="stat-copresenters">—</div>
+          <div class="stat__label">Copresenters</div>
+        </div>
       </div>
-      <div class="stat-sep"></div>
-      <div class="stat">
-        <div class="stat__value" id="stat-today">—</div>
-        <div class="stat__label">Active today</div>
+      <div class="stat-card">
+        <div class="stat-card__inner">
+          <div class="stat__value" id="stat-today">—</div>
+          <div class="stat__label">Active today</div>
+        </div>
       </div>
     </div>
 
+    <!-- Toolbar -->
     <div class="toolbar">
       <div class="search-wrap">
-        <svg width="14" height="14" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <svg width="14" height="14" viewBox="0 0 15 15" fill="none">
+          <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10 10l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
         <input id="search" type="text" placeholder="Search by name or email…" autocomplete="off">
       </div>
-      <div class="toolbar-sep"></div>
+      <div class="toolbar-div"></div>
       <div class="filters">
         <button class="filter-btn active" data-filter="all">All</button>
         <button class="filter-btn" data-filter="admin">Admin</button>
@@ -350,6 +485,7 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
       </div>
     </div>
 
+    <!-- User list -->
     <div class="user-list" id="user-list"></div>
 
   </div>
@@ -357,6 +493,7 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
 
 <div id="toast"></div>
 
+<!-- ── MAIN JS (unchanged) ── -->
 <script>
   const SUPABASE_URL = 'https://pppfjhtsbhzdarcrlymt.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_zrAjj6hJqV2taurE3FSK-w_Zj57i2wk';
@@ -444,10 +581,7 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
         const { error } = await db.from('presentation_users')
           .update({ role })
           .eq('id', id);
-        if (error) {
-          showToast('Failed to update role');
-          return;
-        }
+        if (error) { showToast('Failed to update role'); return; }
         this.dataset.role = role;
         autoSizeSelect(this);
         const user = allUsers.find(u => u.id === id);
@@ -538,7 +672,6 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
     });
   });
 
-  // Try both: immediate getSession + onAuthStateChange
   db.auth.getSession().then(function(res) {
     if (res.data.session) tryEnter(res.data.session);
   });
@@ -549,5 +682,46 @@ if (localStorage.getItem('sb-pppfjhtsbhzdarcrlymt-auth-token')) {
     }
   });
 </script>
+
+<!-- ── SCROLL REVEAL (IntersectionObserver) ── -->
+<script>
+  (function() {
+    var spring = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+    function revealElements(selector, staggerMs) {
+      var els = document.querySelectorAll(selector);
+      if (!els.length) return;
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (!e.isIntersecting) return;
+          var idx = parseInt(e.target.dataset.ri || 0);
+          setTimeout(function() {
+            e.target.classList.add('revealed');
+          }, idx * staggerMs);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.05 });
+      els.forEach(function(el, i) {
+        el.dataset.ri = i;
+        io.observe(el);
+      });
+    }
+
+    // Stat cards — stagger 80ms
+    revealElements('.stat-card', 80);
+
+    // User rows — re-run whenever list changes
+    var userList = document.getElementById('user-list');
+    if (userList) {
+      var mo = new MutationObserver(function() {
+        requestAnimationFrame(function() {
+          revealElements('.user-row:not(.revealed)', 35);
+        });
+      });
+      mo.observe(userList, { childList: true });
+    }
+  })();
+</script>
+
 </body>
 </html>
