@@ -17,6 +17,11 @@ const KEYFRAMES = `
     0%   { transform: translateX(-100%) }
     100% { transform: translateX(200%) }
   }
+  @keyframes tile-land {
+    0%   { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 6px ${t.accent}; }
+    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px ${t.accent}60; }
+    100% { box-shadow: none; }
+  }
   body.thumbnails-dragging iframe { pointer-events: none !important; }
 `;
 
@@ -313,6 +318,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
                   pos={pos}
                   active={pos === activeSlide}
                   isSource={dragging === pos}
+                  justLanded={justLanded === pos}
                   deltaY={deltaY}
                   noTransition={noTransition}
                   // Tile fades in before ghost disappears
@@ -334,16 +340,17 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           top:           ghostTarget ? ghostTarget.top  : dragXY.y - dragOffsetY,
           width:         TILE_W,
           height:        TILE_H,
-          borderRadius:  6,
+          borderRadius:  ghostTarget ? 6 : 8,
           overflow:      'hidden',
           pointerEvents: 'none',
           zIndex:        9999,
           opacity:       ghostFade ? 0 : 1,
-          boxShadow:     ghostTarget ? 'none' : `0 12px 32px rgba(0,0,0,0.55)`,
-          border:        `1px solid ${t.border}`,
+          // Box shadow / border only while actively dragging, not during fly-to
+          boxShadow:     ghostTarget ? 'none' : `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
+          border:        ghostTarget ? 'none' : `1px solid ${t.accent}`,
           background:    `${t.surface2} url("/decks/thumbs/${slug}/${ghostOrigIdx + 1}.jpg?v=2") center/cover no-repeat`,
           transition:    ghostTarget
-            ? `left ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), top ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), opacity ${FADE_MS}ms ease, box-shadow 80ms ease`
+            ? `left ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), top ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), opacity ${FADE_MS}ms ease, border-radius 80ms ease, box-shadow 80ms ease`
             : 'none',
         }} />,
         document.body
@@ -353,15 +360,15 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 }
 
 // ── Individual tile ───────────────────────────────────────────
-function Tile({ slug, origIdx, pos, active, isSource, deltaY, noTransition, fadingIn,
+function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition, fadingIn,
                 onMouseDown, onPointerDown }) {
-  const [hovered,    setHovered]    = useState(false);
-  const [imgLoaded,  setImgLoaded]  = useState(false);
+  const [hovered, setHovered] = useState(false);
 
-  const src         = `/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2`;
   const boxShadow   = active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
   const borderColor = active ? 'transparent' : hovered ? t.borderHover : t.border;
-  const opacity     = isSource && !fadingIn ? 0 : 1;
+
+  // During crossfade: tile transitions from 0→1 opacity while ghost fades 1→0
+  const opacity = isSource && !fadingIn ? 0 : 1;
 
   return (
     <div
@@ -384,36 +391,16 @@ function Tile({ slug, origIdx, pos, active, isSource, deltaY, noTransition, fadi
       }}
     >
       <div style={{
-        position:     'relative',
         width:        TILE_W,
         height:       TILE_H,
         borderRadius: 6,
         border:       `1px solid ${borderColor}`,
+        background:   `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2") center/cover no-repeat`,
         overflow:     'hidden',
         transition:   'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
-        background:   t.surface2,
-      }}>
-        {/* Thumbnail */}
-        <img
-          src={src}
-          alt=""
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgLoaded(true)}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-        />
-        {/* Skeleton shimmer — shown until image loads */}
-        {!imgLoaded && (
-          <div style={{ position: 'absolute', inset: 0, background: t.surface2, overflow: 'hidden' }}>
-            <div style={{
-              position:   'absolute',
-              top: 0, bottom: 0, left: '-100%', width: '60%',
-              background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.055) 50%, transparent 100%)',
-              animation:  'shimmer 1.5s ease-in-out infinite',
-            }} />
-          </div>
-        )}
-      </div>
+        animation:    'none',
+      }} />
     </div>
   );
 }
