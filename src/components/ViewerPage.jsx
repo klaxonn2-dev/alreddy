@@ -16,7 +16,8 @@ export default function ViewerPage({ user }) {
       }}
       initialStorage={{
         currentSlide: 0,
-        presenterId: user.id,
+        presenterId: null,
+        presenterName: '',
         strokes: new LiveList([]),
       }}
     >

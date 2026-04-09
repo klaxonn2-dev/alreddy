@@ -89,7 +89,6 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
       flexShrink: 0,
       display: 'flex',
       flexDirection: 'column',
-      overflow: 'hidden',
       position: 'relative',
     }}>
       {/* Header */}
@@ -147,22 +146,23 @@ export default function Thumbnails({ slug, slideCount, activeSlide, isPresenter,
       </div>
 
       {/* ── Slide preview panel ───────────────────────────────── */}
+      {/* position:fixed so it's not clipped by the sidebar's overflow:hidden */}
       <div style={{
-        position: 'absolute',
-        left: '100%',
-        top: 52,   // below header
-        marginLeft: 8,
+        position: 'fixed',
+        left: 172,   // 164px sidebar + 8px gap
+        top: 60,     // below topbar (52px) + small margin
         width: PREV_W,
         height: PREV_H,
         borderRadius: t.r.lg,
-        border: `1px solid ${t.border}`,
+        border: `1px solid ${t.borderHover}`,
         background: '#0d0d0d',
         overflow: 'hidden',
         pointerEvents: 'none',
         zIndex: 50,
         opacity: hoveredPos !== null ? 1 : 0,
-        transform: hoveredPos !== null ? 'translateX(0)' : 'translateX(-6px)',
+        transform: hoveredPos !== null ? 'translateX(0) scale(1)' : 'translateX(-8px) scale(0.97)',
         transition: 'opacity 160ms cubic-bezier(0.32,0.72,0,1), transform 160ms cubic-bezier(0.32,0.72,0,1)',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
       }}>
         {/* Scale the 1440×810 iframe down to PREV_W × PREV_H */}
         <iframe

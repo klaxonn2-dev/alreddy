@@ -10,22 +10,36 @@ import DrawingCanvas from './DrawingCanvas';
 export default function Viewer({ slug, user }) {
   const [slideCount, setSlideCount] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hasJoined, setHasJoined] = useState(false);
   const containerRef = useRef(null);
   const frameRef = useRef(null);
 
   const currentSlide = useStorage((root) => root.currentSlide);
   const presenterId = useStorage((root) => root.presenterId);
+  const presenterName = useStorage((root) => root.presenterName);
   const self = useSelf();
-  const isPresenter = self?.id === presenterId;
+  const isPresenter = !!presenterId && self?.id === presenterId;
+  const sessionActive = !!presenterId;
   const updateMyPresence = useUpdateMyPresence();
 
   const goToSlide = useMutation(({ storage }, index) => {
     storage.set('currentSlide', index);
   }, []);
 
-  const takeControl = useMutation(({ storage }) => {
-    storage.set('presenterId', user.id);
-  }, [user.id]);
+  const startPresentation = useMutation(({ storage }, { userId, userName }) => {
+    storage.set('presenterId', userId);
+    storage.set('presenterName', userName);
+  }, []);
+
+  const takeControl = useMutation(({ storage }, { userId, userName }) => {
+    storage.set('presenterId', userId);
+    storage.set('presenterName', userName);
+  }, []);
+
+  const endPresentation = useMutation(({ storage }) => {
+    storage.set('presenterId', null);
+    storage.set('presenterName', '');
+  }, []);
 
   // Sync iframe when Liveblocks currentSlide changes
   useEffect(() => {
@@ -41,11 +55,10 @@ export default function Viewer({ slug, user }) {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  // Keyboard navigation (only when React container has focus, not iframe)
+  // Keyboard navigation (when React container has focus, not iframe)
   useEffect(() => {
     if (!isPresenter) return;
     const handler = (e) => {
-      // Skip if focus is inside the iframe
       if (document.activeElement?.tagName === 'IFRAME') return;
       const active = currentSlide ?? 0;
       const total = slideCount;
@@ -96,6 +109,24 @@ export default function Viewer({ slug, user }) {
   const handleReorder = useCallback((newOrder) => {
     frameRef.current?.reorder(newOrder);
   }, []);
+
+  const myName = user.user_metadata?.full_name?.split(' ')[0]
+    || user.email?.split('@')[0]
+    || 'You';
+
+  const handleStartPresentation = () => {
+    startPresentation({ userId: user.id, userName: myName });
+    setHasJoined(true);
+  };
+
+  const handleTakeControl = () => {
+    takeControl({ userId: user.id, userName: myName });
+    setHasJoined(true);
+  };
+
+  const handleJoin = () => {
+    setHasJoined(true);
+  };
 
   const active = currentSlide ?? 0;
   const total = slideCount;
@@ -150,7 +181,7 @@ export default function Viewer({ slug, user }) {
             </span>
           </div>
 
-          {/* Center: prev/next + counter + presence */}
+          {/* Center: nav + counter + presence */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <NavButton onClick={navPrev} disabled={!isPresenter || active === 0} title="Previous (←)">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -168,42 +199,24 @@ export default function Viewer({ slug, user }) {
                 <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </NavButton>
-
             <div style={{ width: 1, height: 16, background: t.border }} />
-
             <PresenceBar />
           </div>
 
-          {/* Right: role badge + controls */}
+          {/* Right: session controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            {/* Role badge */}
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 5,
-              padding: '3px 8px',
-              background: isPresenter ? `${t.accent}18` : t.surface2,
-              border: `1px solid ${isPresenter ? `${t.accent}30` : t.border}`,
-              borderRadius: t.r.md,
-            }}>
-              <div style={{
-                width: 5, height: 5, borderRadius: '50%',
-                background: isPresenter ? t.accent : t.textMuted,
-              }} />
-              <span style={{
-                fontSize: 11, fontWeight: 600,
-                color: isPresenter ? t.accent : t.textMuted,
-                letterSpacing: '0.05em',
-              }}>
-                {isPresenter ? 'Presenter' : 'Viewer'}
-              </span>
-            </div>
+            <SessionControl
+              sessionActive={sessionActive}
+              isPresenter={isPresenter}
+              hasJoined={hasJoined}
+              presenterName={presenterName}
+              onStart={handleStartPresentation}
+              onJoin={handleJoin}
+              onTakeControl={handleTakeControl}
+              onEnd={endPresentation}
+            />
 
-            {!isPresenter && (
-              <TopBarButton onClick={takeControl} accent>
-                Take control
-              </TopBarButton>
-            )}
-
-            <TopBarButton onClick={toggleFullscreen} icon title="Present (fullscreen)">
+            <TopBarButton onClick={toggleFullscreen} icon title="Present fullscreen">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M1 5V1.5A.5.5 0 0 1 1.5 1H5M9 1h3.5a.5.5 0 0 1 .5.5V5M13 9v3.5a.5.5 0 0 1-.5.5H9M5 13H1.5a.5.5 0 0 1-.5-.5V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
               </svg>
@@ -238,19 +251,16 @@ export default function Viewer({ slug, user }) {
           <CursorOverlay />
           <DrawingCanvas activeSlide={active} isPresenter={isPresenter} />
 
-          {/* Fullscreen exit */}
           {isFullscreen && (
             <button
               onClick={toggleFullscreen}
               style={{
                 position: 'absolute', top: 16, right: 16, zIndex: 20,
                 padding: '6px 12px',
-                background: t.surface2,
-                color: t.textSub,
+                background: t.surface2, color: t.textSub,
                 border: `1px solid ${t.border}`,
-                borderRadius: t.r.md,
-                cursor: 'pointer', fontSize: 12,
-                fontFamily: t.font, fontWeight: 500,
+                borderRadius: t.r.md, cursor: 'pointer',
+                fontSize: 12, fontFamily: t.font, fontWeight: 500,
                 transition: t.trans,
               }}
             >
@@ -263,6 +273,90 @@ export default function Viewer({ slug, user }) {
   );
 }
 
+/* ── Session control widget ─────────────────────────────── */
+function SessionControl({ sessionActive, isPresenter, hasJoined, presenterName, onStart, onJoin, onTakeControl, onEnd }) {
+  // No active session → everyone sees "Start Presentation"
+  if (!sessionActive) {
+    return (
+      <TopBarButton onClick={onStart} accent>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M2 1.5L8.5 5L2 8.5V1.5Z" fill="currentColor"/>
+        </svg>
+        Start presentation
+      </TopBarButton>
+    );
+  }
+
+  // Active session, you are presenter
+  if (isPresenter) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 5,
+          padding: '3px 10px',
+          background: `${t.accent}18`,
+          border: `1px solid ${t.accent}30`,
+          borderRadius: t.r.md,
+        }}>
+          {/* Live dot */}
+          <div style={{ position: 'relative', width: 6, height: 6 }}>
+            <div style={{
+              position: 'absolute', inset: 0, borderRadius: '50%',
+              background: t.accent, opacity: 0.4,
+              animation: 'pulse 1.8s ease-in-out infinite',
+            }} />
+            <div style={{
+              position: 'absolute', inset: 1, borderRadius: '50%',
+              background: t.accent,
+            }} />
+            <style>{`@keyframes pulse { 0%,100%{transform:scale(1);opacity:.4} 50%{transform:scale(2.2);opacity:0} }`}</style>
+          </div>
+          <span style={{ fontSize: 11, fontWeight: 600, color: t.accent, letterSpacing: '0.04em' }}>
+            Presenting
+          </span>
+        </div>
+        <TopBarButton onClick={onEnd}>
+          End
+        </TopBarButton>
+      </div>
+    );
+  }
+
+  // Active session, you are a viewer who hasn't joined yet
+  if (!hasJoined) {
+    return (
+      <TopBarButton onClick={onJoin} accent>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M3.5 1.5H2a.5.5 0 0 0-.5.5v6a.5.5 0 0 0 .5.5h1.5M6.5 7L8.5 5 6.5 3M8.5 5H4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        Join {presenterName ? `${presenterName}'s session` : 'session'}
+      </TopBarButton>
+    );
+  }
+
+  // Active session, viewer who has joined
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 5,
+        padding: '3px 10px',
+        background: t.surface2,
+        border: `1px solid ${t.border}`,
+        borderRadius: t.r.md,
+      }}>
+        <div style={{ width: 5, height: 5, borderRadius: '50%', background: t.textMuted }} />
+        <span style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, letterSpacing: '0.04em' }}>
+          Viewer
+        </span>
+      </div>
+      <TopBarButton onClick={onTakeControl}>
+        Take control
+      </TopBarButton>
+    </div>
+  );
+}
+
+/* ── Reusable buttons ───────────────────────────────────── */
 function BackButton() {
   const [hovered, setHovered] = useState(false);
   return (
@@ -273,8 +367,7 @@ function BackButton() {
       title="Back to decks"
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 28, height: 28,
-        borderRadius: t.r.md,
+        width: 28, height: 28, borderRadius: t.r.md,
         background: hovered ? t.surface2 : 'transparent',
         border: `1px solid ${hovered ? t.border : 'transparent'}`,
         cursor: 'pointer',
@@ -300,8 +393,7 @@ function NavButton({ children, onClick, disabled, title }) {
       onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 26, height: 26,
-        borderRadius: t.r.md,
+        width: 26, height: 26, borderRadius: t.r.md,
         background: hovered && !disabled ? t.surface2 : 'transparent',
         border: `1px solid ${hovered && !disabled ? t.border : 'transparent'}`,
         cursor: disabled ? 'default' : 'pointer',

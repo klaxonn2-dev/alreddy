@@ -18,7 +18,8 @@ type Presence = {
 
 type Storage = {
   currentSlide: number;
-  presenterId: string;
+  presenterId: string | null;
+  presenterName: string;
   strokes: LiveList<Stroke>;
 };
 
