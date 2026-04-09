@@ -24,10 +24,16 @@ const SlideFrame = forwardRef(function SlideFrame({ slug, onSlideChange, onDeckI
     return () => window.removeEventListener('message', handler);
   }, [onSlideChange, onDeckInfo]);
 
+  const handleLoad = () => {
+    // Request deck info after iframe loads (deck only sends deckInfo in response to getInfo)
+    iframeRef.current?.contentWindow?.postMessage({ type: 'getInfo' }, '*');
+  };
+
   return (
     <iframe
       ref={iframeRef}
       src={`/decks/${slug}.html`}
+      onLoad={handleLoad}
       style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
       title={`Deck: ${slug}`}
     />
