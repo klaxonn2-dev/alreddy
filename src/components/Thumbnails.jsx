@@ -270,7 +270,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           zIndex:        9999,
           boxShadow:     `0 16px 40px rgba(0,0,0,0.7), 0 0 0 1.5px ${t.accent}`,
           border:        `1px solid ${t.accent}`,
-          background:    `${t.surface2} url("/decks/thumbs/${slug}/${order[dragging] + 1}.jpg") center/cover no-repeat`,
+          background:    `${t.surface2} url("/decks/thumbs/${slug}/${order[dragging] + 1}.jpg?v=2") center/cover no-repeat`,
         }} />,
         document.body
       )}
@@ -310,7 +310,7 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
         height:              TILE_H,
         borderRadius:        6,
         border:              `1px solid ${borderColor}`,
-        background:          `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg") center/cover no-repeat`,
+        background:          `${t.surface2} url("/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2") center/cover no-repeat`,
         overflow:            'hidden',
         transition:          'border-color 140ms ease, box-shadow 180ms ease',
         boxShadow,
