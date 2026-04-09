@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useStorage, useMutation, useSelf } from '../liveblocks.config';
 import SlideFrame from './SlideFrame';
 import Thumbnails from './Thumbnails';
+import PresenceBar from './PresenceBar';
 
 export default function Viewer({ slug, user }) {
   const [slideCount, setSlideCount] = useState(1);
@@ -51,6 +52,7 @@ export default function Viewer({ slug, user }) {
         padding: '0 16px', flexShrink: 0,
       }}>
         <span style={{ color: '#555', fontSize: 13 }}>{slug}</span>
+        <PresenceBar />
         {!isPresenter && (
           <button
             onClick={takeControl}
