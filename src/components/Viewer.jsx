@@ -221,6 +221,7 @@ export default function Viewer({ slug, user }) {
           justifyContent: 'center',
           overflow: 'hidden',
           padding: isFullscreen ? 0 : '16px 24px 24px 24px',
+          background: '#000',
           minWidth: 0,
         }}>
           {/* Slide block — 16:9, shrinks to fit both axes */}
