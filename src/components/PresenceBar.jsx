@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useOthers, useSelf } from '../liveblocks.config';
 import { t } from '../tokens';
 
@@ -18,9 +18,15 @@ function roleLabel(role) {
 
 function Avatar({ name, avatar, role, isYou, zIndex }) {
   const [hovered, setHovered] = useState(false);
+  const [visible, setVisible] = useState(false);
   const color = getColor(name);
   const initial = (name || '?').charAt(0).toUpperCase();
   const label = roleLabel(role);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 16);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div
@@ -29,51 +35,52 @@ function Avatar({ name, avatar, role, isYou, zIndex }) {
       style={{
         position: 'relative',
         zIndex: hovered ? 20 : zIndex,
-        marginLeft: -8,
+        marginLeft: visible ? -8 : -28,
         flexShrink: 0,
-        transition: t.trans,
+        transition: 'margin-left 200ms ease-out, transform 200ms ease-out',
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
       }}
     >
-      <div style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: color,
-        border: `2px solid ${isYou ? t.accent : t.surface1}`,
-        boxShadow: isYou ? `0 0 0 1px ${t.accent}40` : 'none',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 11,
-        fontWeight: 700,
-        color: '#fff',
-        fontFamily: t.font,
-        overflow: 'hidden',
-        position: 'relative',
-        transition: t.trans,
-      }}>
-        {initial}
-        {avatar && (
-          <img
-            src={avatar}
-            alt=""
-            onError={(e) => { e.target.style.display = 'none'; }}
-            style={{
-              position: 'absolute', inset: 0,
-              width: '100%', height: '100%',
-              objectFit: 'cover', borderRadius: '50%',
-            }}
-          />
-        )}
+      <div style={{ animation: 'avatarIn 200ms ease-out' }}>
+        <div style={{
+          width: 28,
+          height: 28,
+          borderRadius: '50%',
+          background: color,
+          border: `2px solid ${isYou ? t.accent : t.surface1}`,
+          boxShadow: isYou ? `0 0 0 1px ${t.accent}40` : 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 11,
+          fontWeight: 700,
+          color: '#fff',
+          fontFamily: t.font,
+          overflow: 'hidden',
+          position: 'relative',
+          transition: t.trans,
+        }}>
+          {initial}
+          {avatar && (
+            <img
+              src={avatar}
+              alt=""
+              onError={(e) => { e.target.style.display = 'none'; }}
+              style={{
+                position: 'absolute', inset: 0,
+                width: '100%', height: '100%',
+                objectFit: 'cover', borderRadius: '50%',
+              }}
+            />
+          )}
+        </div>
       </div>
 
       {hovered && (
         <div style={{
           position: 'absolute',
-          top: 'calc(100% + 6px)',
+          top: 'calc(100% + 10px)',
           left: '50%',
-          transform: 'translateX(-50%)',
           background: t.surface3,
           border: `1px solid ${t.border}`,
           borderRadius: t.r.sm,
@@ -82,12 +89,13 @@ function Avatar({ name, avatar, role, isYou, zIndex }) {
           whiteSpace: 'nowrap',
           zIndex: 50,
           boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+          animation: 'tooltipIn 120ms ease forwards',
         }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: t.text, fontFamily: t.font }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.text, fontFamily: t.font, textAlign: 'center' }}>
             {isYou ? `${name} (you)` : name}
           </div>
           {label && (
-            <div style={{ fontSize: 11, fontWeight: 500, color: t.textMuted, fontFamily: t.font, marginTop: 2 }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: t.textMuted, fontFamily: t.font, marginTop: 2, textAlign: 'center' }}>
               {label}
             </div>
           )}
@@ -109,6 +117,10 @@ export default function PresenceBar() {
       alignItems: 'center',
       paddingLeft: 8,
     }}>
+      <style>{`
+        @keyframes tooltipIn { from { opacity:0; transform:translateX(-50%) translateY(-4px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+        @keyframes avatarIn  { from { opacity:0; transform:scale(0.6); } to { opacity:1; transform:scale(1); } }
+      `}</style>
       {self && (
         <Avatar
           name={self.info?.name || self.presence?.name || 'You'}

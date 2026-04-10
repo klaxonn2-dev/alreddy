@@ -23,6 +23,11 @@ const KEYFRAMES = `
     100% { box-shadow: none; }
   }
   body.thumbnails-dragging iframe { pointer-events: none !important; }
+  .thumbnails-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent; }
+  .thumbnails-scroll::-webkit-scrollbar { width: 4px; }
+  .thumbnails-scroll::-webkit-scrollbar-track { background: transparent; }
+  .thumbnails-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 2px; }
+  .thumbnails-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.26); }
 `;
 
 // Ghost fly duration (ms) — tile crossfade starts after this
@@ -286,6 +291,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
         ref={scrollRef}
         tabIndex={0}
         onKeyDown={handleKeyDown}
+        className="thumbnails-scroll"
         style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '12px 10px', outline: 'none' }}
       >
         <div style={{ display: 'flex', gap: TILE_GAP }}>
@@ -295,7 +301,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
             {order.map((_, i) => (
               <div key={i} style={{
                 height: TILE_H, marginBottom: 8, paddingTop: 6,
-                textAlign: 'right', fontSize: 12, fontWeight: 400,
+                textAlign: 'center', fontSize: 12, fontWeight: 400,
                 color: t.textMuted, fontVariantNumeric: 'tabular-nums',
                 fontFamily: t.font, userSelect: 'none', pointerEvents: 'none',
               }}>
