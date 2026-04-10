@@ -27,22 +27,25 @@ BEGIN
 
   -- ============================================================
   -- 2. Create organization
-  --    Disable trigger temporarily — it relies on auth.uid() which
-  --    is NULL when running as service role (seed context).
+  --    Trigger trg_org_owner is disabled because auth.uid() returns NULL
+  --    in service-role context; org_members are inserted explicitly in step 5.
   -- ============================================================
-  ALTER TABLE organizations DISABLE TRIGGER trg_org_owner;
-
-  INSERT INTO organizations (id, slug, name, plan, owner_id)
-  VALUES (
-    v_org_id,
-    'appflame',
-    'Appflame',
-    'pro',
-    v_owner_id
-  )
-  ON CONFLICT (id) DO NOTHING;
-
-  ALTER TABLE organizations ENABLE TRIGGER trg_org_owner;
+  BEGIN
+    ALTER TABLE organizations DISABLE TRIGGER trg_org_owner;
+    INSERT INTO organizations (id, slug, name, plan, owner_id)
+    VALUES (
+      v_org_id,
+      'appflame',
+      'Appflame',
+      'pro',
+      v_owner_id
+    )
+    ON CONFLICT (id) DO NOTHING;
+    ALTER TABLE organizations ENABLE TRIGGER trg_org_owner;
+  EXCEPTION WHEN OTHERS THEN
+    ALTER TABLE organizations ENABLE TRIGGER trg_org_owner;
+    RAISE;
+  END;
 
   -- ============================================================
   -- 3. Create Hily project
@@ -66,13 +69,13 @@ BEGIN
 
   -- ============================================================
   -- 5. Migrate all presentation_users → org_members
-  --    admin → org admin, others → org member
+  --    admin → org owner, others → org member
   -- ============================================================
   INSERT INTO org_members (org_id, user_id, role, joined_at)
   SELECT
     v_org_id,
     id,
-    CASE WHEN role = 'admin' THEN 'admin' ELSE 'member' END,
+    CASE WHEN role = 'admin' THEN 'owner' ELSE 'member' END,
     now()
   FROM presentation_users
   ON CONFLICT (org_id, user_id) DO NOTHING;
