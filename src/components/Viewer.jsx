@@ -128,13 +128,13 @@ export default function Viewer({ slug, user }) {
     return () => clearTimeout(timer);
   }, [isPresenter, isFullscreen]);
 
-  // Sync iframe when Liveblocks currentSlide changes — only for participants in fullscreen
+  // Sync iframe when Liveblocks currentSlide changes — anyone in fullscreen follows the presenter
   useEffect(() => {
-    if (!isParticipant || !isFullscreen) return;
+    if (!isFullscreen) return;
     if (currentSlide !== null && currentSlide !== undefined) {
       frameRef.current?.goTo(currentSlide);
     }
-  }, [currentSlide, isParticipant, isFullscreen]);
+  }, [currentSlide, isFullscreen]);
 
   // Sync slide order from Liveblocks storage (applies once deck is ready, and on every remote reorder)
   useEffect(() => {
@@ -560,8 +560,15 @@ function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, isFulls
     );
   }
 
-  // Pure viewer — no controls
-  return null;
+  // Pure viewer — show fullscreen button to watch
+  return (
+    <TopBarButton onClick={onFullscreen} title="Watch in fullscreen">
+      <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+        <path d="M1 4V1.5A.5.5 0 0 1 1.5 1H4M7 1h2.5a.5.5 0 0 1 .5.5V4M10 7v2.5a.5.5 0 0 1-.5.5H7M4 10H1.5a.5.5 0 0 1-.5-.5V7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+      </svg>
+      Watch
+    </TopBarButton>
+  );
 }
 
 function LiveDot() {

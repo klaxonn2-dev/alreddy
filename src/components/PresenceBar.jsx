@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useOthers, useSelf } from '../liveblocks.config';
 import { t } from '../tokens';
 
@@ -16,7 +16,7 @@ function roleLabel(role) {
   return '';
 }
 
-function Avatar({ name, avatar, role, isYou, zIndex }) {
+function Avatar({ name, avatar, role, isYou, zIndex, leaving }) {
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(false);
   const color = getColor(name);
@@ -24,9 +24,13 @@ function Avatar({ name, avatar, role, isYou, zIndex }) {
   const label = roleLabel(role);
 
   useEffect(() => {
+    if (leaving) {
+      setVisible(false);
+      return;
+    }
     const timer = setTimeout(() => setVisible(true), 16);
     return () => clearTimeout(timer);
-  }, []);
+  }, [leaving]);
 
   return (
     <div
@@ -38,10 +42,10 @@ function Avatar({ name, avatar, role, isYou, zIndex }) {
         marginLeft: visible ? -8 : -28,
         flexShrink: 0,
         transition: 'margin-left 200ms ease-out, transform 200ms ease-out',
-        transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
+        transform: hovered && !leaving ? 'translateY(-2px)' : 'translateY(0)',
       }}
     >
-      <div style={{ animation: 'avatarIn 200ms ease-out' }}>
+      <div style={{ animation: leaving ? 'avatarOut 200ms ease-out forwards' : 'avatarIn 200ms ease-out' }}>
         <div style={{
           width: 28,
           height: 28,
@@ -76,7 +80,7 @@ function Avatar({ name, avatar, role, isYou, zIndex }) {
         </div>
       </div>
 
-      {hovered && (
+      {hovered && !leaving && (
         <div style={{
           position: 'absolute',
           top: 'calc(100% + 10px)',
@@ -109,6 +113,44 @@ export default function PresenceBar() {
   const self = useSelf();
   const others = useOthers();
   const MAX = 5;
+
+  // Track leaving avatars: keep them in DOM for 250ms with exit animation
+  const [displayed, setDisplayed] = useState([]);
+  const leavingTimersRef = useRef(new Map());
+  const prevOthersRef = useRef([]);
+
+  useEffect(() => {
+    const prev = prevOthersRef.current;
+    const currentIds = new Set(others.map(o => o.connectionId));
+
+    // Start exit timers for newly departed users
+    for (const o of prev) {
+      if (!currentIds.has(o.connectionId) && !leavingTimersRef.current.has(o.connectionId)) {
+        const id = o.connectionId;
+        const timer = setTimeout(() => {
+          leavingTimersRef.current.delete(id);
+          setDisplayed(d => d.filter(e => e.connectionId !== id));
+        }, 250);
+        leavingTimersRef.current.set(id, timer);
+      }
+    }
+
+    prevOthersRef.current = others;
+
+    setDisplayed(prev => {
+      const leavingEntries = prev.filter(e => leavingTimersRef.current.has(e.connectionId));
+      return [
+        ...others.map(o => ({ ...o, leaving: false })),
+        ...leavingEntries.map(e => ({ ...e, leaving: true })),
+      ];
+    });
+  }, [others]);
+
+  useEffect(() => {
+    const timers = leavingTimersRef.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   const total = others.length;
 
   return (
@@ -120,6 +162,7 @@ export default function PresenceBar() {
       <style>{`
         @keyframes tooltipIn { from { opacity:0; transform:translateX(-50%) translateY(-4px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
         @keyframes avatarIn  { from { opacity:0; transform:scale(0.6); } to { opacity:1; transform:scale(1); } }
+        @keyframes avatarOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(0.6); } }
       `}</style>
       {self && (
         <Avatar
@@ -128,9 +171,10 @@ export default function PresenceBar() {
           role={self.presence?.role}
           isYou
           zIndex={total + 2}
+          leaving={false}
         />
       )}
-      {others.slice(0, MAX).map((other, i) => (
+      {displayed.slice(0, MAX).map((other, i) => (
         <Avatar
           key={other.connectionId}
           name={other.info?.name || other.presence?.name || 'Someone'}
@@ -138,6 +182,7 @@ export default function PresenceBar() {
           role={other.presence?.role}
           isYou={false}
           zIndex={total - i}
+          leaving={other.leaving}
         />
       ))}
       {total > MAX && (
