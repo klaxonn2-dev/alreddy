@@ -29,18 +29,24 @@ export default function Viewer({ slug, user }) {
   // Fetch role from Supabase directly — does not depend on Liveblocks auth
   useEffect(() => {
     supabase.from('presentation_users').select('role').eq('id', user.id).single()
-      .then(({ data }) => { if (data?.role) setUserRole(data.role); });
-  }, [user.id]);
+      .then(({ data }) => {
+        if (data?.role) {
+          setUserRole(data.role);
+          updateMyPresence({ role: data.role });
+        }
+      });
+  }, [user.id, updateMyPresence]);
 
   const currentSlide          = useStorage((root) => root.currentSlide);
   const presenterId           = useStorage((root) => root.presenterId);
   const presenterConnectionId = useStorage((root) => root.presenterConnectionId);
   const joined                = useStorage((root) => root.joined);
+  const storedOrder           = useStorage((root) => root.slideOrder);
   const self                  = useSelf();
   const others                = useOthers();
 
   const isPresenter   = presenterConnectionId !== null && self?.connectionId === presenterConnectionId;
-  const isJoined      = !!self?.id && (joined?.has(self.id) ?? false);
+  const isJoined      = !!user?.id && (joined?.has(user.id) ?? false);
   const isParticipant = isPresenter || isJoined;
   const canJoin       = ['admin', 'copresenter'].includes(userRole);
   const sessionActive = !!presenterId;
@@ -89,12 +95,48 @@ export default function Viewer({ slug, user }) {
     storage.get('joined').delete(user.id);
   }, [user.id]);
 
+  const updateSlideOrder = useMutation(({ storage }, order) => {
+    storage.set('slideOrder', JSON.stringify(order));
+  }, []);
+
+  // Re-claim presenter role (used after page reload)
+  const reClaimPresenter = useMutation(({ storage, self: me }) => {
+    storage.set('presenterConnectionId', me.connectionId);
+  }, []);
+
+  // Auto-reclaim: if I am the stored presenter but my connectionId changed (e.g. after reload)
+  useEffect(() => {
+    if (!self?.connectionId) return;
+    if (presenterId !== user.id) return;
+    if (presenterConnectionId === self.connectionId) return;
+    reClaimPresenter();
+  }, [presenterId, presenterConnectionId, self?.connectionId, user.id, reClaimPresenter]);
+
+  // Show fullscreen gate after a delay when presenter is not in fullscreen (e.g. after reload)
+  // Delay avoids flash during normal start where requestFullscreen fires immediately
+  const [showResumeGate, setShowResumeGate] = useState(false);
+  useEffect(() => {
+    if (!isPresenter || isFullscreen) { setShowResumeGate(false); return; }
+    const timer = setTimeout(() => setShowResumeGate(true), 500);
+    return () => clearTimeout(timer);
+  }, [isPresenter, isFullscreen]);
+
   // Sync iframe when Liveblocks currentSlide changes
   useEffect(() => {
     if (currentSlide !== null && currentSlide !== undefined) {
       frameRef.current?.goTo(currentSlide);
     }
   }, [currentSlide]);
+
+  // Sync slide order from Liveblocks storage (applies once deck is ready, and on every remote reorder)
+  useEffect(() => {
+    if (!storedOrder || !deckReady) return;
+    try {
+      const order = JSON.parse(storedOrder);
+      setSlideOrder(order);
+      frameRef.current?.reorder(order);
+    } catch { /* ignore malformed */ }
+  }, [storedOrder, deckReady]);
 
   // Show/hide deck's own toolbars based on fullscreen state
   useEffect(() => {
@@ -135,7 +177,7 @@ export default function Viewer({ slug, user }) {
     const nextPresenterId = entries[0]?.[0];
 
     // Only the elected co-presenter writes to storage
-    if (nextPresenterId === self?.id) {
+    if (nextPresenterId === user?.id) {
       promote();
     }
   }, [presenterId, presenterConnectionId, others, joined, self, isJoined, promote]);
@@ -185,8 +227,11 @@ export default function Viewer({ slug, user }) {
     setSlideOrder(newOrder);
     localStorage.setItem(`deck-order:${slug}`, JSON.stringify(newOrder));
     setLocalSlide(newActivePos);
-    if (isParticipant) goToSlide(newActivePos);
-  }, [isParticipant, goToSlide, slug]);
+    if (isParticipant) {
+      goToSlide(newActivePos);
+      updateSlideOrder(newOrder);
+    }
+  }, [isParticipant, goToSlide, slug, updateSlideOrder]);
 
   const myName = user.user_metadata?.full_name?.split(' ')[0]
     || user.email?.split('@')[0]
@@ -199,11 +244,16 @@ export default function Viewer({ slug, user }) {
   };
 
   const handleJoin = () => {
+    containerRef.current?.requestFullscreen?.().catch(() => {});
     joinSession();
   };
 
   const handleLeave = () => {
     leaveSession();
+  };
+
+  const handleEnterFullscreen = () => {
+    containerRef.current?.requestFullscreen?.().catch(() => {});
   };
 
   const active = localSlide;
@@ -220,35 +270,17 @@ export default function Viewer({ slug, user }) {
       {/* Top bar */}
       {!isFullscreen && (
         <div style={{
-          height: 60, background: t.bg, borderBottom: `1px solid ${t.border}`,
+          height: 64, background: t.bg, borderBottom: `1px solid ${t.border}`,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 20px', flexShrink: 0, gap: 12, zIndex: 10,
+          padding: '0 16px', flexShrink: 0, gap: 12, zIndex: 10,
         }}>
           {/* Left */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
             <MenuButton />
-            <div style={{ width: 1, height: 16, background: t.border, flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: t.textMuted, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {slug}
-            </span>
           </div>
 
           {/* Center */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <NavButton onClick={navPrev} disabled={!isParticipant || active === 0} title="Previous (←)">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M7.5 9.5L4 6L7.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </NavButton>
-            <span style={{ fontSize: 13, color: t.textMuted, fontVariantNumeric: 'tabular-nums', fontWeight: 500, minWidth: 44, textAlign: 'center' }}>
-              {active + 1} / {total}
-            </span>
-            <NavButton onClick={navNext} disabled={!isParticipant || active === total - 1} title="Next (→)">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </NavButton>
-            <div style={{ width: 1, height: 16, background: t.border }} />
             <PresenceBar />
           </div>
 
@@ -259,11 +291,13 @@ export default function Viewer({ slug, user }) {
               isPresenter={isPresenter}
               isJoined={isJoined}
               canJoin={canJoin}
+              isFullscreen={isFullscreen}
               presenterName={presenterName}
               onStart={handleStartPresentation}
               onJoin={handleJoin}
               onLeave={handleLeave}
               onEnd={endPresentation}
+              onFullscreen={handleEnterFullscreen}
             />
           </div>
         </div>
@@ -354,12 +388,42 @@ export default function Viewer({ slug, user }) {
           )}
         </div>
       </div>
+      {showResumeGate && (
+        <ResumeGate onResume={handleEnterFullscreen} />
+      )}
+    </div>
+  );
+}
+
+/* ── Resume gate (shown after reload when presenter not in fullscreen) ── */
+function ResumeGate({ onResume }) {
+  return (
+    <div
+      onClick={onResume}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 9999,
+        background: 'rgba(0,0,0,0.92)',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: 20, cursor: 'pointer', userSelect: 'none',
+      }}
+    >
+      <div style={{
+        width: 56, height: 56, borderRadius: '50%',
+        background: t.accent, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M5 3.5L16.5 10 5 16.5V3.5Z" fill="#fff"/>
+        </svg>
+      </div>
+      <span style={{ fontSize: 15, fontWeight: 600, color: '#fff', fontFamily: t.font }}>
+        Click to resume presentation
+      </span>
     </div>
   );
 }
 
 /* ── Session widget ─────────────────────────────────────── */
-function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, presenterName, onStart, onJoin, onLeave, onEnd }) {
+function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, isFullscreen, presenterName, onStart, onJoin, onLeave, onEnd, onFullscreen }) {
   // No active session — only copresenter/admin can start
   if (!sessionActive) {
     if (!canJoin) return null;
@@ -381,6 +445,13 @@ function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, present
           <LiveDot />
           <span style={{ fontSize: 11, fontWeight: 600, color: t.accent, letterSpacing: '0.04em' }}>Presenting</span>
         </div>
+        {!isFullscreen && (
+          <TopBarButton onClick={onFullscreen} title="Enter fullscreen">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+              <path d="M1 4V1.5A.5.5 0 0 1 1.5 1H4M7 1h2.5a.5.5 0 0 1 .5.5V4M10 7v2.5a.5.5 0 0 1-.5.5H7M4 10H1.5a.5.5 0 0 1-.5-.5V7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+          </TopBarButton>
+        )}
         <TopBarButton onClick={onEnd}>End</TopBarButton>
       </div>
     );
@@ -399,7 +470,7 @@ function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, present
     );
   }
 
-  // Session active, I can join (copresenter/admin role)
+  // Session active, I can join
   if (canJoin) {
     return (
       <TopBarButton onClick={onJoin} accent>
@@ -450,12 +521,11 @@ function MenuButton() {
         onClick={() => setOpen(o => !o)}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
-        style={{ display:'flex', alignItems:'center', justifyContent:'center', width:32, height:32, borderRadius:t.r.md, background: open || hov ? t.surface2 : 'transparent', border:`1px solid ${open || hov ? t.border : 'transparent'}`, cursor:'pointer', color: open ? t.text : hov ? t.textSub : t.textMuted, transition:t.trans, flexShrink:0 }}
+        style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: open ? t.text : hov ? t.textSub : t.textMuted, transition:t.trans, flexShrink:0, maxWidth: 200 }}
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <circle cx="7" cy="2.5" r="1" fill="currentColor"/>
-          <circle cx="7" cy="7"   r="1" fill="currentColor"/>
-          <circle cx="7" cy="11.5" r="1" fill="currentColor"/>
+        <span style={{ fontSize:13, fontWeight:500, fontFamily:t.font, whiteSpace:'nowrap' }}>Menu</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink:0, opacity: open ? 1 : 0.6, transform: open ? 'rotate(180deg)' : 'none', transition:t.trans }}>
+          <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
@@ -496,7 +566,7 @@ function NavButton({ children, onClick, disabled, title }) {
   const [hov, setHov] = useState(false);
   return (
     <button onClick={onClick} disabled={disabled} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{ display:'flex', alignItems:'center', justifyContent:'center', width:30, height:30, borderRadius:t.r.md, background:hov&&!disabled?t.surface2:'transparent', border:`1px solid ${hov&&!disabled?t.border:'transparent'}`, cursor:disabled?'default':'pointer', color:disabled?t.textMuted:hov?t.text:t.textSub, opacity:disabled?0.3:1, transition:t.trans, flexShrink:0 }}>
+      style={{ display:'flex', alignItems:'center', justifyContent:'center', width:32, height:32, borderRadius:t.r.md, background:hov&&!disabled?t.surface3:t.surface2, border:`1px solid ${t.border}`, cursor:disabled?'default':'pointer', color:disabled?t.textMuted:hov?t.text:t.textSub, opacity:disabled?0.35:1, transition:t.trans, flexShrink:0 }}>
       {children}
     </button>
   );
