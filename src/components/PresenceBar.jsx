@@ -9,14 +9,21 @@ function getColor(name) {
   return PALETTE[code % PALETTE.length];
 }
 
-function Avatar({ name, avatar, isYou, zIndex }) {
+function roleLabel(role) {
+  if (role === 'admin') return 'Admin';
+  if (role === 'copresenter') return 'Co-presenter';
+  if (role === 'viewer') return 'Viewer';
+  return '';
+}
+
+function Avatar({ name, avatar, role, isYou, zIndex }) {
   const [hovered, setHovered] = useState(false);
   const color = getColor(name);
   const initial = (name || '?').charAt(0).toUpperCase();
+  const label = roleLabel(role);
 
   return (
     <div
-      title={isYou ? `${name} (you)` : name}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -28,7 +35,6 @@ function Avatar({ name, avatar, isYou, zIndex }) {
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
       }}
     >
-      {/* Outer ring for "you" */}
       <div style={{
         width: 28,
         height: 28,
@@ -62,25 +68,29 @@ function Avatar({ name, avatar, isYou, zIndex }) {
         )}
       </div>
 
-      {/* Tooltip */}
       {hovered && (
         <div style={{
           position: 'absolute',
-          bottom: 'calc(100% + 6px)',
+          top: 'calc(100% + 6px)',
           left: '50%',
           transform: 'translateX(-50%)',
           background: t.surface3,
           border: `1px solid ${t.border}`,
           borderRadius: t.r.sm,
-          padding: '4px 8px',
-          fontSize: 11,
-          color: t.text,
-          whiteSpace: 'nowrap',
+          padding: '6px 10px',
           pointerEvents: 'none',
-          fontFamily: t.font,
-          fontWeight: 500,
+          whiteSpace: 'nowrap',
+          zIndex: 50,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
         }}>
-          {isYou ? `${name} (you)` : name}
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.text, fontFamily: t.font }}>
+            {isYou ? `${name} (you)` : name}
+          </div>
+          {label && (
+            <div style={{ fontSize: 11, fontWeight: 500, color: t.textMuted, fontFamily: t.font, marginTop: 2 }}>
+              {label}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -101,8 +111,9 @@ export default function PresenceBar() {
     }}>
       {self && (
         <Avatar
-          name={self.info?.name || 'You'}
-          avatar={self.info?.avatar}
+          name={self.info?.name || self.presence?.name || 'You'}
+          avatar={self.info?.avatar || self.presence?.avatar}
+          role={self.presence?.role}
           isYou
           zIndex={total + 2}
         />
@@ -110,8 +121,9 @@ export default function PresenceBar() {
       {others.slice(0, MAX).map((other, i) => (
         <Avatar
           key={other.connectionId}
-          name={other.info?.name || 'Someone'}
-          avatar={other.info?.avatar}
+          name={other.info?.name || other.presence?.name || 'Someone'}
+          avatar={other.info?.avatar || other.presence?.avatar}
+          role={other.presence?.role}
           isYou={false}
           zIndex={total - i}
         />
