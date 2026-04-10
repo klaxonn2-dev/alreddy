@@ -709,14 +709,29 @@ function MenuButton({ onClearThumbCache }) {
   const [open,       setOpen]       = useState(false);
   const [hov,        setHov]        = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const ref = useRef(null);
+  const [dropPos,    setDropPos]    = useState({ top: 0, left: 0 });
+  const btnRef      = useRef(null);
+  const dropRef     = useRef(null);
 
+  // Close on outside click — must include portal content in the check
   useEffect(() => {
     if (!open) return;
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const handler = (e) => {
+      const inBtn  = btnRef.current?.contains(e.target);
+      const inDrop = dropRef.current?.contains(e.target);
+      if (!inBtn && !inDrop) setOpen(false);
+    };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
+
+  const handleToggle = () => {
+    if (!open && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setDropPos({ top: r.bottom + 6, left: r.left });
+    }
+    setOpen(o => !o);
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -734,9 +749,10 @@ function MenuButton({ onClearThumbCache }) {
   ];
 
   return (
-    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+    <div style={{ position: 'relative', flexShrink: 0 }}>
       <button
-        onClick={() => setOpen(o => !o)}
+        ref={btnRef}
+        onClick={handleToggle}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
         style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: t.text, transition:t.trans, flexShrink:0, maxWidth: 200 }}
@@ -747,20 +763,22 @@ function MenuButton({ onClearThumbCache }) {
         </svg>
       </button>
 
-      {open && (
-        <div style={{
-          position: 'absolute', top: '100%', left: 0, marginTop: 6,
+      {open && createPortal(
+        <div ref={dropRef} style={{
+          position: 'fixed', top: dropPos.top, left: dropPos.left,
           background: t.surface1, border: `1px solid ${t.border}`,
           borderRadius: t.r.lg, padding: '4px', minWidth: 160,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 100,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 9000,
         }}>
           {mainItems.map(({ label, action }, i) => (
             <MenuItem key={i} label={label} isLast={label === 'Log out'} onClick={() => { setOpen(false); action(); }} />
           ))}
           <div style={{ height:1, background:t.border, margin:'4px 0' }}/>
           <MenuItemFlyout label="Development" items={devItems} onSelect={(action) => { setOpen(false); action(); }} />
-        </div>
+        </div>,
+        document.body
       )}
+
       {showLogout && createPortal(
         <ConfirmLogoutDialog onConfirm={handleLogout} onCancel={() => setShowLogout(false)} />,
         document.body
