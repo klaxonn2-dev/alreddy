@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useEffect } from 'react';
 import { t } from '../tokens';
+import LogoMark from '../components/LogoMark';
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
@@ -24,7 +25,7 @@ export default function LandingPage() {
       fontFamily: t.font,
     }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <img src="/logo.png" alt="Hily" style={{ height: 36 }} />
+        <LogoMark size={36} />
         <p style={{ fontSize: 15, color: t.textMuted, margin: 0 }}>
           Beautiful product presentations for your team.
         </p>

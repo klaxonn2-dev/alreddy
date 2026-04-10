@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import LogoMark from '../components/LogoMark';
 
 export default function AuthPage() {
   const { user, loading } = useAuth();
@@ -56,10 +57,7 @@ export default function AuthPage() {
         transition: 'opacity 500ms cubic-bezier(0.32,0.72,0,1), transform 500ms cubic-bezier(0.32,0.72,0,1)',
       }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          <img src="/logo.png" alt="Hily" style={{ height: 32 }} />
-          <span style={{ fontSize: 11, color: t.textMuted, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>
-            Presentations
-          </span>
+          <LogoMark size={28} />
         </div>
 
         <div style={{ width: '100%', height: 1, background: t.border }} />

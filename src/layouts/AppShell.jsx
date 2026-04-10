@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import LogoMark from '../components/LogoMark';
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
@@ -42,11 +43,7 @@ export default function AppShell() {
       }}>
         {/* Left: logo + org name */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img
-            src="/logo.png" alt="Hily"
-            style={{ height: 22, cursor: 'pointer' }}
-            onClick={() => navigate(orgSlug ? `/app/${orgSlug}` : '/app')}
-          />
+          <LogoMark size={18} onClick={() => navigate(orgSlug ? `/app/${orgSlug}` : '/app')} />
           {orgName && (
             <>
               <span style={{ fontSize: 13, color: t.border }}>/</span>
