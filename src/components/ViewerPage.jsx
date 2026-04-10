@@ -13,6 +13,7 @@ export default function ViewerPage({ user }) {
         cursor: null,
         name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Anonymous',
         avatar: user.user_metadata?.avatar_url || '',
+        role: '',
       }}
       initialStorage={{
         currentSlide: 0,
@@ -20,6 +21,7 @@ export default function ViewerPage({ user }) {
         presenterConnectionId: null,
         joined: new LiveMap([]),
         strokes: new LiveList([]),
+        slideOrder: null,
       }}
     >
       <Viewer slug={slug} user={user} />
