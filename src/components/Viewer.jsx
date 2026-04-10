@@ -8,6 +8,7 @@ import Thumbnails from './Thumbnails';
 import PresenceBar from './PresenceBar';
 import CursorOverlay from './CursorOverlay';
 import DrawingCanvas from './DrawingCanvas';
+import ConfirmDialog from './ConfirmDialog';
 
 function loadSavedOrder(slug) {
   try { return JSON.parse(localStorage.getItem(`deck-order:${slug}`)) || null; }
@@ -31,6 +32,7 @@ export default function Viewer({ slug, user }) {
   const [isNarrow,    setIsNarrow]    = useState(() => window.innerWidth < SIDEBAR_BP);
   const [toasts,          setToasts]          = useState([]);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [showEndConfirm,   setShowEndConfirm]   = useState(false);
   const containerRef      = useRef(null);
   const frameRef          = useRef(null);
   const endTimerRef       = useRef(null);
@@ -41,7 +43,10 @@ export default function Viewer({ slug, user }) {
   const sessionActiveRef     = useRef(false);
   const isJoinedRef          = useRef(false);
   const suppressLeaveDialogRef = useRef(false); // set before intentional exits to skip the dialog
-  const showLeaveConfirmRef  = useRef(false);   // mirror of state, readable in stable effects
+  const suppressEndDialogRef   = useRef(false);
+  const showLeaveConfirmRef    = useRef(false); // mirror of state, readable in stable effects
+  const showEndConfirmRef      = useRef(false);
+  const isPresenterRef         = useRef(false);
 
   const updateMyPresence = useUpdateMyPresence();
 
@@ -182,12 +187,17 @@ export default function Viewer({ slug, user }) {
       setIsFullscreen(fs);
       if (!fs) {
         setDrawMode(false);
-        // Co-presenter exited via Escape (or other native method) — ask if they want to leave
         if (isJoinedRef.current && !suppressLeaveDialogRef.current && !showLeaveConfirmRef.current) {
+          // Co-presenter exited via Escape — ask if they want to leave
           showLeaveConfirmRef.current = true;
           setShowLeaveConfirm(true);
+        } else if (isPresenterRef.current && !suppressEndDialogRef.current && !showEndConfirmRef.current) {
+          // Owner exited via Escape — ask if they want to end the presentation
+          showEndConfirmRef.current = true;
+          setShowEndConfirm(true);
         }
         suppressLeaveDialogRef.current = false;
+        suppressEndDialogRef.current   = false;
       }
     };
     document.addEventListener('fullscreenchange', onChange);
@@ -287,6 +297,7 @@ export default function Viewer({ slug, user }) {
   useEffect(() => { isFullscreenRef.current   = isFullscreen;   }, [isFullscreen]);
   useEffect(() => { sessionActiveRef.current  = sessionActive;  }, [sessionActive]);
   useEffect(() => { isJoinedRef.current       = isJoined;       }, [isJoined]);
+  useEffect(() => { isPresenterRef.current    = isPresenter;    }, [isPresenter]);
 
   // Build a lookup of userId → { name, avatar } so we can identify users even after they disconnect
   useEffect(() => {
@@ -424,15 +435,18 @@ export default function Viewer({ slug, user }) {
     leaveSession();
   };
 
-  // Co-presenter exit fullscreen button — show confirm instead of immediately exiting
+  // Exit fullscreen button — show confirm dialog for owner and co-presenter
   const handleExitFS = useCallback(() => {
     if (isJoined) {
       showLeaveConfirmRef.current = true;
       setShowLeaveConfirm(true);
+    } else if (isPresenter) {
+      showEndConfirmRef.current = true;
+      setShowEndConfirm(true);
     } else {
       document.exitFullscreen?.();
     }
-  }, [isJoined]);
+  }, [isJoined, isPresenter]);
 
   // "Stay in presentation" — re-enter fullscreen if it was already exited (e.g. Escape)
   const handleStay = useCallback(() => {
@@ -447,10 +461,38 @@ export default function Viewer({ slug, user }) {
   const handleLeaveSession = useCallback(() => {
     suppressLeaveDialogRef.current = true;
     leaveSession();
-    if (document.fullscreenElement) document.exitFullscreen?.();
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+      // suppress is reset by fullscreenchange handler after exit completes
+    } else {
+      // Escape already exited fullscreen — fullscreenchange won't fire again, reset immediately
+      suppressLeaveDialogRef.current = false;
+    }
     showLeaveConfirmRef.current = false;
     setShowLeaveConfirm(false);
   }, [leaveSession]);
+
+  // "End presentation" — owner ends session for everyone
+  const handleEndPresentation = useCallback(() => {
+    suppressEndDialogRef.current = true;
+    endPresentation();
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+    } else {
+      suppressEndDialogRef.current = false;
+    }
+    showEndConfirmRef.current = false;
+    setShowEndConfirm(false);
+  }, [endPresentation]);
+
+  // "Stay" for owner — re-enter fullscreen if Escape exited it
+  const handleCancelEnd = useCallback(() => {
+    showEndConfirmRef.current = false;
+    setShowEndConfirm(false);
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
 
   const handleEnterFullscreen = () => {
     containerRef.current?.requestFullscreen?.().catch(() => {});
@@ -614,9 +656,29 @@ export default function Viewer({ slug, user }) {
               drawColor={drawColor}
             />
           )}
-          {showLeaveConfirm && createPortal(
-            <LeaveConfirmDialog onStay={handleStay} onLeave={handleLeaveSession} />,
-            document.body
+          {showLeaveConfirm && (
+            <ConfirmDialog
+              icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M14 13l3-3-3-3M7 10h10" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+              iconBg="rgba(255,255,255,0.06)"
+              title="Leave presentation?"
+              description="You'll be removed from the session. The presentation will continue for others."
+              confirmLabel="Leave"
+              cancelLabel="Stay"
+              onConfirm={handleLeaveSession}
+              onCancel={handleStay}
+            />
+          )}
+          {showEndConfirm && (
+            <ConfirmDialog
+              icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="4" y="4" width="12" height="12" rx="3" fill="#f06840" fillOpacity="0.15" stroke="#f06840" strokeWidth="1.5"/><rect x="7.5" y="7.5" width="5" height="5" rx="1" fill="#f06840"/></svg>}
+              iconBg="rgba(240,104,64,0.12)"
+              title="End presentation?"
+              description="This will end the session for all co-presenters."
+              confirmLabel="End"
+              confirmColor={t.accent}
+              onConfirm={handleEndPresentation}
+              onCancel={handleCancelEnd}
+            />
           )}
           {isFullscreen && toasts.length > 0 && <ToastStack toasts={toasts} />}
         </div>
@@ -822,85 +884,17 @@ function MenuButton({ onClearThumbCache }) {
       )}
 
       {showLogout && createPortal(
-        <ConfirmLogoutDialog onConfirm={handleLogout} onCancel={() => setShowLogout(false)} />,
+        <ConfirmDialog
+          icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 3H3.5A.5.5 0 0 0 3 3.5v13a.5.5 0 0 0 .5.5H7" stroke="#ff6b6b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 6l4 4-4 4M7 10h10" stroke="#ff6b6b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+          iconBg="rgba(229,84,84,0.12)"
+          title="Log out?"
+          description="You will be signed out and redirected to the login page."
+          confirmLabel="Log out"
+          onConfirm={handleLogout}
+          onCancel={() => setShowLogout(false)}
+        />,
         document.body
       )}
-    </div>
-  );
-}
-
-function ConfirmLogoutDialog({ onConfirm, onCancel }) {
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onCancel]);
-
-  return (
-    <div
-      onClick={onCancel}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 9999,
-        background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: t.surface1, border: `1px solid ${t.border}`,
-          borderRadius: 16, padding: '28px 28px 24px',
-          width: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
-          display: 'flex', flexDirection: 'column', gap: 20,
-        }}
-      >
-        <div style={{
-          width: 44, height: 44, borderRadius: '50%',
-          background: 'rgba(255,107,107,0.12)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M7 3H3.5A.5.5 0 0 0 3 3.5v13a.5.5 0 0 0 .5.5H7M13 6l4 4-4 4M7 10h10" stroke="#ff6b6b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: t.text, fontFamily: t.font }}>Log out?</span>
-          <span style={{ fontSize: 13, color: t.textMuted, fontFamily: t.font, lineHeight: 1.55 }}>
-            You will be signed out and redirected to the login page.
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button
-            onClick={onCancel}
-            style={{
-              padding: '8px 16px', borderRadius: t.r.md,
-              background: t.surface3, border: `1px solid ${t.border}`,
-              color: t.textSub, fontSize: 13, fontWeight: 500,
-              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={async () => { setLoading(true); await onConfirm(); }}
-            disabled={loading}
-            style={{
-              padding: '8px 18px', borderRadius: t.r.md,
-              background: '#e05454', border: 'none',
-              color: '#fff', fontSize: 13, fontWeight: 600,
-              fontFamily: t.font, cursor: loading ? 'default' : 'pointer',
-              opacity: loading ? 0.7 : 1, transition: t.trans,
-            }}
-          >
-            {loading ? 'Logging out…' : 'Log out'}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -1158,83 +1152,6 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
 }
 
 /* ── Leave presentation confirm ─────────────────────────── */
-function LeaveConfirmDialog({ onStay, onLeave }) {
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onStay();
-      if (e.key === 'Enter')  onLeave();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onStay, onLeave]);
-
-  return (
-    <div
-      onClick={onStay}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 9999,
-        background: 'rgba(0,0,0,0.72)',
-        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: t.surface1, border: `1px solid ${t.border}`,
-          borderRadius: 16, padding: '28px 28px 24px',
-          width: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.7)',
-          display: 'flex', flexDirection: 'column', gap: 20,
-        }}
-      >
-        <div style={{
-          width: 44, height: 44, borderRadius: '50%',
-          background: 'rgba(255,255,255,0.06)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M10 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M14 13l3-3-3-3M7 10h10" stroke={t.text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: t.text, fontFamily: t.font }}>
-            Leave presentation?
-          </span>
-          <span style={{ fontSize: 13, color: t.textMuted, fontFamily: t.font, lineHeight: 1.55 }}>
-            You'll be removed from the co-presenter session. The presentation will continue for others.
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button
-            onClick={onStay}
-            style={{
-              padding: '8px 16px', borderRadius: t.r.md,
-              background: t.surface3, border: `1px solid ${t.border}`,
-              color: t.text, fontSize: 13, fontWeight: 500,
-              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
-            }}
-          >
-            Stay
-          </button>
-          <button
-            onClick={onLeave}
-            style={{
-              padding: '8px 18px', borderRadius: t.r.md,
-              background: '#e05454', border: 'none',
-              color: '#fff', fontSize: 13, fontWeight: 600,
-              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
-            }}
-          >
-            Leave
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ── Presence toasts ─────────────────────────────────────── */
 const TOAST_PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
 function getAvatarColor(name) {
@@ -1249,7 +1166,7 @@ function ToastStack({ toasts }) {
         @keyframes toastOut { from { opacity:1; transform:translateY(0);    } to { opacity:0; transform:translateY(6px); } }
       `}</style>
       <div style={{
-        position: 'absolute', bottom: 84, right: 20,
+        position: 'absolute', bottom: 28, right: 28,
         display: 'flex', flexDirection: 'column', gap: 8,
         pointerEvents: 'none', zIndex: 300,
       }}>
@@ -1266,12 +1183,12 @@ function ToastItem({ name, avatar, message, leaving }) {
     <div style={{
       display: 'flex', alignItems: 'center', gap: 10,
       padding: '8px 14px 8px 8px',
-      background: 'rgba(22,18,30,0.88)',
-      border: '1px solid rgba(255,255,255,0.1)',
-      borderRadius: 12,
-      backdropFilter: 'blur(14px)',
-      WebkitBackdropFilter: 'blur(14px)',
-      boxShadow: '0 4px 20px rgba(0,0,0,0.55)',
+      background: 'rgba(17,17,17,0.88)',
+      border: '1px solid rgba(255,255,255,0.09)',
+      borderRadius: 14,
+      backdropFilter: 'blur(28px)',
+      WebkitBackdropFilter: 'blur(28px)',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.07), 0 12px 48px rgba(0,0,0,0.8)',
       animation: leaving ? 'toastOut 300ms ease forwards' : 'toastIn 250ms cubic-bezier(0.32,0.72,0,1)',
       whiteSpace: 'nowrap',
     }}>

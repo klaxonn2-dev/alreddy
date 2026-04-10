@@ -273,7 +273,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
   return (
     <div
-      style={{ width: 252, background: t.bg, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}
+      style={{ width: 252, height: '100%', background: t.bg, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}
     >
       <style>{KEYFRAMES}</style>
 
@@ -352,7 +352,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           fontFamily: t.font, fontVariantNumeric: 'tabular-nums',
           backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
         }}>
-          {slideCount} slides
+          {slideCount} total slides
         </div>
       </div>
 

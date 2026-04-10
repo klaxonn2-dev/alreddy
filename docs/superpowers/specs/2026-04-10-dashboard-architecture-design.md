@@ -129,8 +129,9 @@ invitations (
 -- decks отримує project_id
 ALTER TABLE decks ADD COLUMN project_id uuid REFERENCES projects(id);
 
--- presentation_users перейменовується або залишається як users-профіль
--- (id відповідає auth.users.id)
+-- presentation_users залишається без перейменування — це user-профіль,
+-- id відповідає auth.users.id. Нові таблиці (org_members, project_members)
+-- посилаються на presentation_users.id як на "users".
 ```
 
 ### Міграція поточних даних
@@ -270,7 +271,7 @@ Stub: логотип + tagline + кнопка "Get started" → `/login`. Піз
 | `copresenter` | Create/edit decks, run presentations |
 | `viewer` | View decks, join live sessions (read-only) |
 
-**Правило:** Org `owner`/`admin` автоматично мають project `admin` доступ до всіх проектів орги — без запису в `project_members`.
+**Правило:** Org `owner`/`admin` автоматично мають project `admin` доступ до всіх проектів орги — без запису в `project_members`. Реалізується через RLS helper function `is_org_admin(org_id)` що перевіряє `org_members.role IN ('owner', 'admin')`.
 
 ### RLS Policies (ключові)
 

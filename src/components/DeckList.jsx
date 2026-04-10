@@ -133,7 +133,7 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
   );
 }
 
-export default function DeckList({ user }) {
+export default function DeckList({ user, projectId }) {
   const [decks, setDecks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
@@ -214,14 +214,14 @@ function BentoGrid({ decks, navigate }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Row 1 */}
       <div style={{ display: 'grid', gridTemplateColumns: rest[0] ? '2fr 1fr' : '1fr', gap: 10 }}>
-        <DeckCard deck={featured} featured delay={0} onClick={() => navigate(`/viewer/${featured.slug}`)} />
-        {rest[0] && <DeckCard deck={rest[0]} delay={80} onClick={() => navigate(`/viewer/${rest[0].slug}`)} />}
+        <DeckCard deck={featured} featured delay={0} onClick={() => navigate(`/p/${featured.slug}`)} />
+        {rest[0] && <DeckCard deck={rest[0]} delay={80} onClick={() => navigate(`/p/${rest[0].slug}`)} />}
       </div>
       {/* Remaining */}
       {rest.length > 1 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {rest.slice(1).map((deck, i) => (
-            <DeckCard key={deck.slug} deck={deck} delay={(i + 2) * 70} onClick={() => navigate(`/viewer/${deck.slug}`)} />
+            <DeckCard key={deck.slug} deck={deck} delay={(i + 2) * 70} onClick={() => navigate(`/p/${deck.slug}`)} />
           ))}
         </div>
       )}

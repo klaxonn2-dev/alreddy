@@ -1,20 +1,27 @@
 import { useParams } from 'react-router-dom';
 import { LiveMap } from '@liveblocks/client';
 import { RoomProvider } from '../liveblocks.config';
+import { useAuth } from '../context/AuthContext';
 import Viewer from './Viewer';
 
-export default function ViewerPage({ user }) {
+export default function ViewerPage() {
   const { slug } = useParams();
+  const { user }  = useAuth();
+
+  // Viewer is public — user may be null for unauthenticated viewers
+  const name   = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous';
+  const avatar = user?.user_metadata?.avatar_url || '';
+  const userId = user?.id || '';
 
   return (
     <RoomProvider
       id={`deck-${slug}-v2`}
       initialPresence={{
         cursor: null,
-        name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Anonymous',
-        avatar: user.user_metadata?.avatar_url || '',
+        name,
+        avatar,
         role: '',
-        userId: user.id,
+        userId,
         currentStroke: null,
       }}
       initialStorage={{
