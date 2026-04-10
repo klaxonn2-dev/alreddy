@@ -66,6 +66,7 @@ export default function Viewer({ slug, user }) {
 
   // Fetch role from Supabase directly — does not depend on Liveblocks auth
   useEffect(() => {
+    if (!user?.id) return;
     supabase.from('presentation_users').select('role').eq('id', user.id).single()
       .then(({ data }) => {
         if (data?.role) {
@@ -73,7 +74,7 @@ export default function Viewer({ slug, user }) {
           updateMyPresence({ role: data.role });
         }
       });
-  }, [user.id, updateMyPresence]);
+  }, [user?.id, updateMyPresence]);
 
   const currentSlide          = useStorage((root) => root.currentSlide);
   const presenterId           = useStorage((root) => root.presenterId);
@@ -413,8 +414,8 @@ export default function Viewer({ slug, user }) {
     }
   }, [isParticipant, goToSlide, slug, updateSlideOrder]);
 
-  const myName = user.user_metadata?.full_name?.split(' ')[0]
-    || user.email?.split('@')[0]
+  const myName = user?.user_metadata?.full_name?.split(' ')[0]
+    || user?.email?.split('@')[0]
     || 'You';
 
   const handleStartPresentation = () => {

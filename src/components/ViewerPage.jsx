@@ -6,7 +6,10 @@ import Viewer from './Viewer';
 
 export default function ViewerPage() {
   const { slug } = useParams();
-  const { user }  = useAuth();
+  const { user, loading }  = useAuth();
+
+  // Wait for auth to resolve before mounting the Viewer — prevents null/undefined user crash
+  if (loading) return null;
 
   // Viewer is public — user may be null for unauthenticated viewers
   const name   = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous';
