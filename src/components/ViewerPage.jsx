@@ -14,6 +14,7 @@ export default function ViewerPage({ user }) {
         name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Anonymous',
         avatar: user.user_metadata?.avatar_url || '',
         role: '',
+        userId: user.id,
         currentStroke: null,
       }}
       initialStorage={{

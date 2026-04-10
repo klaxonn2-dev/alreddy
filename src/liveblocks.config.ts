@@ -6,6 +6,7 @@ type Presence = {
   name: string;
   avatar: string;
   role: string;
+  userId: string | null;
   currentStroke: { points: { x: number; y: number }[]; color: string } | null;
 };
 

@@ -24,8 +24,9 @@ export default function Viewer({ slug, user }) {
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
   const [drawMode,    setDrawMode]    = useState(false);
-  const containerRef = useRef(null);
-  const frameRef     = useRef(null);
+  const containerRef  = useRef(null);
+  const frameRef      = useRef(null);
+  const endTimerRef   = useRef(null);
 
   const updateMyPresence = useUpdateMyPresence();
 
@@ -190,6 +191,40 @@ export default function Viewer({ slug, user }) {
       promote();
     }
   }, [presenterId, presenterConnectionId, others, joined, self, isJoined, promote]);
+
+  // Auto-end: if all participants go offline, end the session after a grace period.
+  // Covers: presenter closes tab with no co-presenters, everyone leaves simultaneously,
+  // and zombie sessions found when joining an abandoned room.
+  useEffect(() => {
+    if (!sessionActive) {
+      clearTimeout(endTimerRef.current);
+      endTimerRef.current = null;
+      return;
+    }
+
+    const presenterOnline =
+      self?.connectionId === presenterConnectionId ||
+      others.some(o => o.connectionId === presenterConnectionId);
+
+    const anyCoPresenterOnline = [...(joined?.entries() ?? [])].some(([uid]) =>
+      self?.presence?.userId === uid ||
+      others.some(o => o.presence?.userId === uid)
+    );
+
+    if (presenterOnline || anyCoPresenterOnline) {
+      clearTimeout(endTimerRef.current);
+      endTimerRef.current = null;
+      return;
+    }
+
+    // All participants gone — start 10s grace period (covers brief reconnects)
+    if (!endTimerRef.current) {
+      endTimerRef.current = setTimeout(() => {
+        endTimerRef.current = null;
+        endPresentation();
+      }, 10000);
+    }
+  }, [sessionActive, presenterConnectionId, self, others, joined, endPresentation]);
 
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
