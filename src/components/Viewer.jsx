@@ -784,13 +784,10 @@ function MenuButton({ onClearThumbCache }) {
   };
 
   const mainItems = [
-    { label: 'Home',    action: () => { window.location.href = '/'; } },
-    { label: 'Admin',   action: () => { window.location.href = '/admin.html'; } },
-    { label: 'Log out', action: () => { setShowLogout(true); } },
-  ];
-
-  const devItems = [
-    { label: 'Clear thumbnail cache', action: onClearThumbCache },
+    { label: 'Back to project', action: () => { window.location.href = '/'; } },
+    { label: 'Admin',           action: () => { window.location.href = '/admin.html'; } },
+    { label: 'Development',     flyout: [{ label: 'Clear thumbnail cache', action: onClearThumbCache }] },
+    { label: 'Log out',         action: () => { setShowLogout(true); } },
   ];
 
   return (
@@ -815,11 +812,11 @@ function MenuButton({ onClearThumbCache }) {
           borderRadius: t.r.lg, padding: '4px', minWidth: 160,
           boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 9000,
         }}>
-          {mainItems.map(({ label, action }, i) => (
-            <MenuItem key={i} label={label} isLast={label === 'Log out'} onClick={() => { setOpen(false); action(); }} />
+          {mainItems.map(({ label, action, flyout }, i) => (
+            flyout
+              ? <MenuItemFlyout key={i} label={label} items={flyout} onSelect={(act) => { setOpen(false); act(); }} />
+              : <MenuItem key={i} label={label} isLast={label === 'Log out'} onClick={() => { setOpen(false); action(); }} />
           ))}
-          <div style={{ height:1, background:t.border, margin:'4px 0' }}/>
-          <MenuItemFlyout label="Development" items={devItems} onSelect={(action) => { setOpen(false); action(); }} />
         </div>,
         document.body
       )}

@@ -51,6 +51,9 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   // Step 2: ghost fades out (tile already visible)
   const [ghostFade,    setGhostFade]    = useState(false);
 
+  const [showCountTooltip, setShowCountTooltip] = useState(false);
+  const scrollTooltipTimer = useRef(null);
+
   const scrollRef      = useRef(null);
   const rafRef         = useRef(null);
   const scrollDirRef   = useRef(0);
@@ -126,6 +129,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
   }, [doAutoScroll]);
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  useEffect(() => () => clearTimeout(scrollTooltipTimer.current), []);
 
   // ── Pointer drag ──────────────────────────────────────────────
   const pendingDrag = useRef(null);
@@ -269,28 +273,20 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 
   return (
     <div
-      style={{ width: 252, background: t.bg, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column' }}
+      style={{ width: 252, background: t.bg, borderRight: `1px solid ${t.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}
     >
       <style>{KEYFRAMES}</style>
-
-      {/* Header */}
-      <div style={{
-        padding: '14px 14px 12px', borderBottom: `1px solid ${t.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0,
-      }}>
-        <span style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: t.font }}>
-          Slides
-        </span>
-        <span style={{ fontSize: 12, color: t.textMuted, fontFamily: t.font, fontVariantNumeric: 'tabular-nums' }}>
-          {slideCount}
-        </span>
-      </div>
 
       {/* Scroll container */}
       <div
         ref={scrollRef}
         tabIndex={0}
         onKeyDown={handleKeyDown}
+        onScroll={() => {
+          setShowCountTooltip(true);
+          clearTimeout(scrollTooltipTimer.current);
+          scrollTooltipTimer.current = setTimeout(() => setShowCountTooltip(false), 1200);
+        }}
         className="thumbnails-scroll"
         style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '12px 10px', outline: 'none' }}
       >
@@ -340,6 +336,26 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
       </div>
 
       {/* Floating drag ghost */}
+      {/* Slide count tooltip — fades in on scroll */}
+      <div style={{
+        position: 'absolute', bottom: 12, left: 0, right: 0,
+        display: 'flex', justifyContent: 'center',
+        pointerEvents: 'none', zIndex: 10,
+        opacity: showCountTooltip ? 1 : 0,
+        transition: 'opacity 180ms ease',
+      }}>
+        <div style={{
+          background: 'rgba(22,18,30,0.88)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: 8, padding: '4px 10px',
+          fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.7)',
+          fontFamily: t.font, fontVariantNumeric: 'tabular-nums',
+          backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+        }}>
+          {slideCount} slides
+        </div>
+      </div>
+
       {dragging !== null && createPortal(
         <div style={{
           position:      'fixed',
