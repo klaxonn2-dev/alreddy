@@ -553,7 +553,7 @@ function MenuButton() {
         onClick={() => setOpen(o => !o)}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
-        style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: open ? t.text : hov ? t.textSub : t.textMuted, transition:t.trans, flexShrink:0, maxWidth: 200 }}
+        style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: open || hov ? t.text : t.textSub, transition:t.trans, flexShrink:0, maxWidth: 200 }}
       >
         <span style={{ fontSize:13, fontWeight:500, fontFamily:t.font, whiteSpace:'nowrap' }}>Menu</span>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink:0, opacity: open ? 1 : 0.6, transform: open ? 'rotate(180deg)' : 'none', transition:t.trans }}>
@@ -786,7 +786,7 @@ function FSButton({ children, onClick, disabled, title, active, activeColor }) {
         width: 32, height: 32, borderRadius: 9,
         background: bg,
         border: `1px solid ${active ? 'transparent' : hov && !disabled ? 'rgba(255,255,255,0.1)' : 'transparent'}`,
-        color: disabled ? 'rgba(255,255,255,0.13)' : active ? '#fff' : hov ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
+        color: disabled ? 'rgba(255,255,255,0.13)' : active ? 'rgba(0,0,0,0.75)' : hov ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
         cursor: disabled ? 'default' : 'pointer',
         transform: pressed && !disabled ? 'scale(0.91)' : 'scale(1)',
         transition: 'background 150ms cubic-bezier(0.32,0.72,0,1), border-color 150ms cubic-bezier(0.32,0.72,0,1), color 150ms cubic-bezier(0.32,0.72,0,1), transform 120ms cubic-bezier(0.32,0.72,0,1)',
