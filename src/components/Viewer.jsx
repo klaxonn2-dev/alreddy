@@ -26,6 +26,8 @@ export default function Viewer({ slug, user }) {
   const containerRef = useRef(null);
   const frameRef     = useRef(null);
 
+  const updateMyPresence = useUpdateMyPresence();
+
   // Fetch role from Supabase directly — does not depend on Liveblocks auth
   useEffect(() => {
     supabase.from('presentation_users').select('role').eq('id', user.id).single()
@@ -57,8 +59,6 @@ export default function Viewer({ slug, user }) {
     if (self?.connectionId === presenterConnectionId) return self?.info?.name || '';
     return others.find(o => o.connectionId === presenterConnectionId)?.info?.name || 'Someone';
   })();
-
-  const updateMyPresence = useUpdateMyPresence();
 
   const goToSlide = useMutation(({ storage }, index) => {
     storage.set('currentSlide', index);
