@@ -105,12 +105,15 @@ export default function Viewer({ slug, user }) {
   }, []);
 
   // Auto-reclaim: if I am the stored presenter but my connectionId changed (e.g. after reload)
+  // Only reclaim if the old presenter connection is offline — prevents stealing from own second tab
   useEffect(() => {
     if (!self?.connectionId) return;
     if (presenterId !== user.id) return;
     if (presenterConnectionId === self.connectionId) return;
+    const presenterStillOnline = others.some(o => o.connectionId === presenterConnectionId);
+    if (presenterStillOnline) return;
     reClaimPresenter();
-  }, [presenterId, presenterConnectionId, self?.connectionId, user.id, reClaimPresenter]);
+  }, [presenterId, presenterConnectionId, self?.connectionId, user.id, reClaimPresenter, others]);
 
   // Show fullscreen gate after a delay when presenter is not in fullscreen (e.g. after reload)
   // Delay avoids flash during normal start where requestFullscreen fires immediately
