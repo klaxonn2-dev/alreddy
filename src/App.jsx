@@ -15,6 +15,8 @@ import ViewerPage   from './components/ViewerPage';
 import OnboardingPage from './pages/OnboardingPage';
 import OrgMembers    from './pages/OrgMembers';
 import InvitePage    from './pages/InvitePage';
+import OrgSettings     from './pages/OrgSettings';
+import ProjectSettings from './pages/ProjectSettings';
 
 // Redirects /viewer/:slug → /p/:slug for backward compatibility
 function ViewerRedirect() {
@@ -62,9 +64,13 @@ export default function App() {
             <Route path="/app/new" element={<OnboardingPage />} />
             <Route element={<AppShell />}>
               <Route path="/app/:orgSlug" element={<OrgLayout />}>
-                <Route index                element={<OrgDashboard />} />
-                <Route path="members"       element={<OrgMembers />} />
-                <Route path=":projectSlug"  element={<ProjectView />} />
+                <Route index                        element={<OrgDashboard />} />
+                <Route path="members"               element={<OrgMembers />} />
+                <Route path="settings"              element={<OrgSettings />} />
+                <Route path=":projectSlug">
+                  <Route index                      element={<ProjectView />} />
+                  <Route path="settings"            element={<ProjectSettings />} />
+                </Route>
               </Route>
             </Route>
           </Route>
