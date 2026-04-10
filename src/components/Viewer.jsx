@@ -22,8 +22,15 @@ export default function Viewer({ slug, user }) {
   const loaderStartRef = useRef(Date.now());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
+  const [userRole,    setUserRole]    = useState('viewer');
   const containerRef = useRef(null);
   const frameRef     = useRef(null);
+
+  // Fetch role from Supabase directly — does not depend on Liveblocks auth
+  useEffect(() => {
+    supabase.from('presentation_users').select('role').eq('id', user.id).single()
+      .then(({ data }) => { if (data?.role) setUserRole(data.role); });
+  }, [user.id]);
 
   const currentSlide = useStorage((root) => root.currentSlide);
   const presenterId  = useStorage((root) => root.presenterId);
@@ -34,7 +41,7 @@ export default function Viewer({ slug, user }) {
   const isPresenter   = !!presenterId && self?.id === presenterId;
   const isJoined      = !!self?.id && (joined?.has(self.id) ?? false);
   const isParticipant = isPresenter || isJoined;
-  const canJoin       = ['admin', 'copresenter'].includes(self?.info?.role ?? '');
+  const canJoin       = ['admin', 'copresenter'].includes(userRole);
   const sessionActive = !!presenterId;
 
   // Resolve presenter display name from Liveblocks presence (no stale storage needed)
