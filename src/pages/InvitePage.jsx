@@ -40,7 +40,6 @@ export default function InvitePage() {
     const orgId = inv.organizations.id;
     const orgSlug = inv.organizations.slug;
 
-    // Derive roles: org-level roles for org_members, project-level for project_members
     const orgRole = ['owner', 'admin', 'member'].includes(inv.role) ? inv.role : 'member';
     const projectRole = ['admin', 'copresenter', 'viewer'].includes(inv.role) ? inv.role : 'viewer';
 
@@ -48,16 +47,27 @@ export default function InvitePage() {
       { org_id: orgId, user_id: user.id, role: orgRole, joined_at: new Date().toISOString() },
       { onConflict: 'org_id,user_id' }
     );
-    if (orgMemberErr) { console.error('Failed to join org:', orgMemberErr); setBusy(false); return; }
+    if (orgMemberErr) {
+      console.error('Failed to join org:', orgMemberErr);
+      setStatus('error');
+      setBusy(false);
+      return;
+    }
 
     if (inv.project_id) {
       const { error: projMemberErr } = await supabase.from('project_members').upsert(
         { project_id: inv.project_id, user_id: user.id, role: projectRole, invited_by: inv.created_by, joined_at: new Date().toISOString() },
         { onConflict: 'project_id,user_id' }
       );
-      if (projMemberErr) { console.error('Failed to join project:', projMemberErr); }
+      if (projMemberErr) {
+        console.error('Failed to join project:', projMemberErr);
+        setStatus('error');
+        setBusy(false);
+        return;
+      }
     }
 
+    // Only stamp accepted_at after all membership operations succeed
     await supabase.from('invitations').update({ accepted_at: new Date().toISOString() }).eq('id', inv.id);
 
     navigate(`/app/${orgSlug}`, { replace: true });
