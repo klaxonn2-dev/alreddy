@@ -334,6 +334,25 @@ function InviteModal({ org, projects, user, onClose }) {
     if (!email.trim() || busy) return;
     setBusy(true);
     setError('');
+
+    // Check domain restriction if a project is selected
+    if (projectId) {
+      const { data: authSettings } = await supabase
+        .from('project_auth_settings')
+        .select('domain_restriction')
+        .eq('project_id', projectId)
+        .maybeSingle();
+      const domains = authSettings?.domain_restriction;
+      if (domains && domains.length > 0) {
+        const emailDomain = email.trim().toLowerCase().split('@')[1];
+        if (!emailDomain || !domains.includes(emailDomain)) {
+          setError(`This project only allows invites from: ${domains.map(d => '@' + d).join(', ')}`);
+          setBusy(false);
+          return;
+        }
+      }
+    }
+
     const token = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { error: err } = await supabase.from('invitations').insert({
