@@ -26,6 +26,7 @@ export default function Viewer({ slug, user }) {
   const [drawMode,    setDrawMode]    = useState(false);
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
+  const [isNarrow,    setIsNarrow]    = useState(() => window.innerWidth < SIDEBAR_BP);
   const containerRef  = useRef(null);
   const frameRef      = useRef(null);
   const endTimerRef   = useRef(null);
@@ -159,7 +160,11 @@ export default function Viewer({ slug, user }) {
 
   // Auto-collapse sidebar below breakpoint
   useEffect(() => {
-    const handler = () => setSidebarOpen(window.innerWidth >= SIDEBAR_BP);
+    const handler = () => {
+      const narrow = window.innerWidth < SIDEBAR_BP;
+      setIsNarrow(narrow);
+      setSidebarOpen(!narrow);
+    };
     window.addEventListener('resize', handler);
     return () => window.removeEventListener('resize', handler);
   }, []);
@@ -333,7 +338,7 @@ export default function Viewer({ slug, user }) {
         }}>
           {/* Left */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-            <SidebarToggle open={sidebarOpen} onClick={() => setSidebarOpen(o => !o)} />
+            {isNarrow && <SidebarToggle open={sidebarOpen} onClick={() => setSidebarOpen(o => !o)} />}
             <MenuButton />
           </div>
 
