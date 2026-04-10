@@ -441,13 +441,13 @@ function ResumeGate({ onResume, onEnd }) {
       <button
         onClick={(e) => { e.stopPropagation(); onEnd(); }}
         style={{
-          marginTop: 4, background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.35)',
-          fontFamily: t.font, padding: '4px 8px',
-          transition: 'color 150ms ease',
+          marginTop: 4, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
+          cursor: 'pointer', fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.55)',
+          fontFamily: t.font, padding: '7px 16px', borderRadius: t.r.md,
+          transition: 'background 150ms ease, color 150ms ease',
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; e.currentTarget.style.color = 'rgba(255,255,255,0.9)'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = 'rgba(255,255,255,0.55)'; }}
       >
         End presentation
       </button>
