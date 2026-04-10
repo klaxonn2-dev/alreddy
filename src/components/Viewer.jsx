@@ -28,9 +28,15 @@ export default function Viewer({ slug, user }) {
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
   const [isNarrow,    setIsNarrow]    = useState(() => window.innerWidth < SIDEBAR_BP);
-  const containerRef  = useRef(null);
-  const frameRef      = useRef(null);
-  const endTimerRef   = useRef(null);
+  const [toasts, setToasts] = useState([]);
+  const containerRef      = useRef(null);
+  const frameRef          = useRef(null);
+  const endTimerRef       = useRef(null);
+  const prevJoinedKeysRef = useRef(null);       // Set<string> | null
+  const prevPresenterIdRef = useRef(undefined); // undefined = uninitialised
+  const joinedInfoRef     = useRef(new Map());  // userId → { name, avatar }
+  const isFullscreenRef   = useRef(false);
+  const sessionActiveRef  = useRef(false);
 
   const updateMyPresence = useUpdateMyPresence();
 
@@ -38,6 +44,15 @@ export default function Viewer({ slug, user }) {
     const v = Date.now();
     localStorage.setItem('thumbV', v);
     setThumbVersion(v);
+  }, []);
+
+  const addToast = useCallback((name, avatar, message) => {
+    const id = Date.now() + Math.random();
+    setToasts(ts => [...ts, { id, name, avatar, message, leaving: false }]);
+    setTimeout(() => {
+      setToasts(ts => ts.map(t => t.id === id ? { ...t, leaving: true } : t));
+      setTimeout(() => setToasts(ts => ts.filter(t => t.id !== id)), 350);
+    }, 4000);
   }, []);
 
   // Fetch role from Supabase directly — does not depend on Liveblocks auth
@@ -254,6 +269,74 @@ export default function Viewer({ slug, user }) {
       }, 10000);
     }
   }, [sessionActive, presenterConnectionId, self, others, joined, endPresentation]);
+
+  // Keep fullscreen/sessionActive refs in sync for use inside stable callbacks
+  useEffect(() => { isFullscreenRef.current = isFullscreen; }, [isFullscreen]);
+  useEffect(() => { sessionActiveRef.current = sessionActive; }, [sessionActive]);
+
+  // Build a lookup of userId → { name, avatar } so we can identify users even after they disconnect
+  useEffect(() => {
+    const map = joinedInfoRef.current;
+    for (const other of others) {
+      const uid = other.presence?.userId;
+      if (uid) map.set(uid, {
+        name:   other.info?.name   || other.presence?.name   || 'Someone',
+        avatar: other.info?.avatar || other.presence?.avatar || '',
+      });
+    }
+    if (self?.presence?.userId) {
+      map.set(self.presence.userId, {
+        name:   self.info?.name   || self.presence?.name   || 'You',
+        avatar: self.info?.avatar || self.presence?.avatar || '',
+      });
+    }
+  }, [others, self]);
+
+  // Toast: co-presenter joins or leaves
+  useEffect(() => {
+    if (!joined) return;
+    const currentKeys = new Set();
+    for (const [uid] of joined) currentKeys.add(uid);
+
+    if (prevJoinedKeysRef.current === null) {
+      prevJoinedKeysRef.current = currentKeys;
+      return;
+    }
+    const prev = prevJoinedKeysRef.current;
+    prevJoinedKeysRef.current = currentKeys;
+
+    if (!isFullscreenRef.current) return;
+
+    for (const uid of currentKeys) {
+      if (!prev.has(uid)) {
+        const info = joinedInfoRef.current.get(uid) || { name: 'Someone', avatar: '' };
+        addToast(info.name, info.avatar, 'joined as co-presenter');
+      }
+    }
+    if (sessionActiveRef.current) {
+      for (const uid of prev) {
+        if (!currentKeys.has(uid)) {
+          const info = joinedInfoRef.current.get(uid) || { name: 'Someone', avatar: '' };
+          addToast(info.name, info.avatar, 'left the session');
+        }
+      }
+    }
+  }, [joined, addToast]);
+
+  // Toast: presenter ownership transferred
+  useEffect(() => {
+    if (prevPresenterIdRef.current === undefined) {
+      prevPresenterIdRef.current = presenterId;
+      return;
+    }
+    const prev = prevPresenterIdRef.current;
+    prevPresenterIdRef.current = presenterId;
+
+    if (!isFullscreenRef.current || !presenterId || !prev || presenterId === prev) return;
+
+    const info = joinedInfoRef.current.get(presenterId) || { name: 'Someone', avatar: '' };
+    addToast(info.name, info.avatar, 'is now presenting');
+  }, [presenterId, addToast]);
 
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
@@ -489,6 +572,7 @@ export default function Viewer({ slug, user }) {
               drawColor={drawColor}
             />
           )}
+          {isFullscreen && toasts.length > 0 && <ToastStack toasts={toasts} />}
         </div>
       </div>
       {showResumeGate && (
@@ -922,6 +1006,69 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
           <path d="M1.5 4.5V1.5h3M7.5 1.5h3v3M10.5 7.5v3h-3M4.5 10.5h-3v-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </FSButton>
+    </div>
+  );
+}
+
+/* ── Presence toasts ─────────────────────────────────────── */
+const TOAST_PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
+function getAvatarColor(name) {
+  return TOAST_PALETTE[(name || '').charCodeAt(0) % TOAST_PALETTE.length];
+}
+
+function ToastStack({ toasts }) {
+  return (
+    <>
+      <style>{`
+        @keyframes toastIn  { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes toastOut { from { opacity:1; transform:translateY(0);    } to { opacity:0; transform:translateY(6px); } }
+      `}</style>
+      <div style={{
+        position: 'absolute', bottom: 84, right: 20,
+        display: 'flex', flexDirection: 'column', gap: 8,
+        pointerEvents: 'none', zIndex: 300,
+      }}>
+        {toasts.map(toast => <ToastItem key={toast.id} {...toast} />)}
+      </div>
+    </>
+  );
+}
+
+function ToastItem({ name, avatar, message, leaving }) {
+  const color   = getAvatarColor(name);
+  const initial = (name || '?').charAt(0).toUpperCase();
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 10,
+      padding: '8px 14px 8px 8px',
+      background: 'rgba(22,18,30,0.88)',
+      border: '1px solid rgba(255,255,255,0.1)',
+      borderRadius: 12,
+      backdropFilter: 'blur(14px)',
+      WebkitBackdropFilter: 'blur(14px)',
+      boxShadow: '0 4px 20px rgba(0,0,0,0.55)',
+      animation: leaving ? 'toastOut 300ms ease forwards' : 'toastIn 250ms cubic-bezier(0.32,0.72,0,1)',
+      whiteSpace: 'nowrap',
+    }}>
+      <div style={{
+        width: 30, height: 30, borderRadius: '50%',
+        background: color, flexShrink: 0,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: t.font,
+        overflow: 'hidden', position: 'relative',
+      }}>
+        {initial}
+        {avatar && (
+          <img src={avatar} alt=""
+            onError={(e) => { e.target.style.display = 'none'; }}
+            style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', borderRadius:'50%' }}
+          />
+        )}
+      </div>
+      <div style={{ display:'flex', flexDirection:'column', gap:1 }}>
+        <span style={{ fontSize:13, fontWeight:600, color:'#fff', fontFamily:t.font }}>{name}</span>
+        <span style={{ fontSize:11, color:'rgba(255,255,255,0.5)', fontFamily:t.font }}>{message}</span>
+      </div>
     </div>
   );
 }
