@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { useOthers, useUpdateMyPresence, useBroadcastEvent, useEventListener } from '../liveblocks.config';
 
 const PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
@@ -44,14 +44,12 @@ function drawStroke(ctx, pts, color, alpha, w, h) {
   ctx.restore();
 }
 
-export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
+export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
   const canvasRef          = useRef(null);
   const isDrawingRef       = useRef(false);
   const currentPointsRef   = useRef([]);
   const fadingStrokesRef   = useRef([]); // [{ points, color, startedAt }]
   const othersRef          = useRef([]);
-  const drawModeRef        = useRef(false);
-  const [drawMode, setDrawMode] = useState(false);
 
   const color            = getUserColor(userName);
   const others           = useOthers();
@@ -143,7 +141,7 @@ export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
   };
 
   const startDraw = (e) => {
-    if (!drawModeRef.current) return;
+    if (!drawMode) return;
     isDrawingRef.current = true;
     currentPointsRef.current = [getPoint(e)];
   };
@@ -170,44 +168,18 @@ export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
     updateMyPresence({ currentStroke: null });
   };
 
-  const toggleDraw = () => {
-    const next = !drawModeRef.current;
-    drawModeRef.current = next;
-    setDrawMode(next);
-  };
-
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        onMouseDown={startDraw}
-        onMouseMove={onMouseMove}
-        onMouseUp={endDraw}
-        onMouseLeave={endDraw}
-        style={{
-          position: 'absolute', inset: 0, width: '100%', height: '100%',
-          pointerEvents: drawMode ? 'auto' : 'none',
-          cursor: drawMode ? 'crosshair' : 'default',
-        }}
-      />
-      {isFullscreen && (
-        <button
-          onClick={toggleDraw}
-          title={drawMode ? 'Stop drawing' : 'Draw'}
-          style={{
-            position: 'absolute', bottom: 16, right: 16, zIndex: 10,
-            width: 36, height: 36, borderRadius: 8, border: 'none',
-            background: drawMode ? color : 'rgba(255,255,255,0.12)',
-            color: drawMode ? '#fff' : 'rgba(255,255,255,0.7)',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            transition: 'background 150ms ease, color 150ms ease',
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
-      )}
-    </>
+    <canvas
+      ref={canvasRef}
+      onMouseDown={startDraw}
+      onMouseMove={onMouseMove}
+      onMouseUp={endDraw}
+      onMouseLeave={endDraw}
+      style={{
+        position: 'absolute', inset: 0, width: '100%', height: '100%',
+        pointerEvents: drawMode ? 'auto' : 'none',
+        cursor: drawMode ? 'crosshair' : 'default',
+      }}
+    />
   );
 }

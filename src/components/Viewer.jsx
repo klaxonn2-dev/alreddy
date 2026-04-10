@@ -23,6 +23,7 @@ export default function Viewer({ slug, user }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
+  const [drawMode,    setDrawMode]    = useState(false);
   const containerRef = useRef(null);
   const frameRef     = useRef(null);
 
@@ -143,7 +144,11 @@ export default function Viewer({ slug, user }) {
 
   // Show/hide deck's own toolbars based on fullscreen state
   useEffect(() => {
-    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    const onChange = () => {
+      const fs = !!document.fullscreenElement;
+      setIsFullscreen(fs);
+      if (!fs) setDrawMode(false);
+    };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
@@ -259,8 +264,12 @@ export default function Viewer({ slug, user }) {
     containerRef.current?.requestFullscreen?.().catch(() => {});
   };
 
-  const active = localSlide;
-  const total  = slideCount;
+  const active    = localSlide;
+  const total     = slideCount;
+  const userName  = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous';
+  const DRAW_PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
+  const drawColor = DRAW_PALETTE[(userName || 'Anonymous').charCodeAt(0) % DRAW_PALETTE.length];
+  const toggleDraw = useCallback(() => setDrawMode(d => !d), []);
 
   const navPrev = () => { if (!isParticipant) return; const p = Math.max(active - 1, 0); if (p !== active) goToSlide(p); };
   const navNext = () => { if (!isParticipant) return; const n = Math.min(active + 1, total - 1); if (n !== active) goToSlide(n); };
@@ -378,8 +387,8 @@ export default function Viewer({ slug, user }) {
             <CursorOverlay />
             <DrawingCanvas
               activeSlide={active}
-              isFullscreen={isFullscreen}
-              userName={user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous'}
+              drawMode={drawMode}
+              userName={userName}
             />
           </div>
 
@@ -391,6 +400,9 @@ export default function Viewer({ slug, user }) {
               onPrev={navPrev}
               onNext={navNext}
               onExit={() => document.exitFullscreen()}
+              drawMode={drawMode}
+              onToggleDraw={toggleDraw}
+              drawColor={drawColor}
             />
           )}
         </div>
@@ -638,7 +650,7 @@ function runConfetti() {
   requestAnimationFrame(frame);
 }
 
-function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExit }) {
+function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExit, drawMode, onToggleDraw, drawColor }) {
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef(null);
   const pillRef = useRef(null);
@@ -724,6 +736,12 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
         </svg>
       </FSButton>
 
+      <FSButton onClick={onToggleDraw} title={drawMode ? 'Stop drawing' : 'Draw'} active={drawMode} activeColor={drawColor}>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </FSButton>
+
       <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.07)', margin: '0 3px' }} />
 
       <FSButton onClick={onExit} title="Exit fullscreen (Esc)">
@@ -735,9 +753,12 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
   );
 }
 
-function FSButton({ children, onClick, disabled, title }) {
+function FSButton({ children, onClick, disabled, title, active, activeColor }) {
   const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const bg = active
+    ? (hov ? activeColor + 'cc' : activeColor)
+    : hov && !disabled ? 'rgba(255,255,255,0.07)' : 'transparent';
   return (
     <button
       onClick={onClick}
@@ -750,9 +771,9 @@ function FSButton({ children, onClick, disabled, title }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         width: 32, height: 32, borderRadius: 9,
-        background: hov && !disabled ? 'rgba(255,255,255,0.07)' : 'transparent',
-        border: `1px solid ${hov && !disabled ? 'rgba(255,255,255,0.1)' : 'transparent'}`,
-        color: disabled ? 'rgba(255,255,255,0.13)' : hov ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
+        background: bg,
+        border: `1px solid ${active ? 'transparent' : hov && !disabled ? 'rgba(255,255,255,0.1)' : 'transparent'}`,
+        color: disabled ? 'rgba(255,255,255,0.13)' : active ? '#fff' : hov ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
         cursor: disabled ? 'default' : 'pointer',
         transform: pressed && !disabled ? 'scale(0.91)' : 'scale(1)',
         transition: 'background 150ms cubic-bezier(0.32,0.72,0,1), border-color 150ms cubic-bezier(0.32,0.72,0,1), color 150ms cubic-bezier(0.32,0.72,0,1), transform 120ms cubic-bezier(0.32,0.72,0,1)',
