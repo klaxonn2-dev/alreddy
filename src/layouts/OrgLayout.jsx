@@ -1,4 +1,4 @@
-import { Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +8,7 @@ export default function OrgLayout() {
   const { orgSlug, projectSlug } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [projects, setProjects] = useState([]);
 
   useEffect(() => {
@@ -20,18 +21,16 @@ export default function OrgLayout() {
       .then(({ data }) => { if (data) setProjects(data); });
   }, [orgSlug, user]);
 
+  const onMembers = location.pathname === `/app/${orgSlug}/members`;
+
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
       {/* Sidebar */}
       <aside style={{
-        width: 220,
-        flexShrink: 0,
-        background: t.bg,
-        borderRight: `1px solid ${t.border}`,
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '16px 0',
-        overflowY: 'auto',
+        width: 220, flexShrink: 0,
+        background: t.bg, borderRight: `1px solid ${t.border}`,
+        display: 'flex', flexDirection: 'column',
+        padding: '16px 0', overflowY: 'auto',
       }}>
         <div style={{
           padding: '0 12px 8px',
@@ -45,10 +44,19 @@ export default function OrgLayout() {
           <SidebarItem
             key={p.id}
             label={p.name}
-            active={p.slug === projectSlug}
+            active={p.slug === projectSlug && !onMembers}
             onClick={() => navigate(`/app/${orgSlug}/${p.slug}`)}
           />
         ))}
+
+        {/* Divider + org-level links */}
+        <div style={{ margin: '12px 12px', height: 1, background: t.border }} />
+        <SidebarItem
+          label="Members"
+          active={onMembers}
+          onClick={() => navigate(`/app/${orgSlug}/members`)}
+          icon="👥"
+        />
       </aside>
 
       {/* Main */}
@@ -59,7 +67,7 @@ export default function OrgLayout() {
   );
 }
 
-function SidebarItem({ label, active, onClick }) {
+function SidebarItem({ label, active, onClick, icon }) {
   const [hov, setHov] = useState(false);
   return (
     <button
@@ -67,7 +75,7 @@ function SidebarItem({ label, active, onClick }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
-        display: 'flex', alignItems: 'center',
+        display: 'flex', alignItems: 'center', gap: 8,
         width: '100%', padding: '7px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
@@ -78,6 +86,7 @@ function SidebarItem({ label, active, onClick }) {
         transition: t.trans,
       }}
     >
+      {icon && <span style={{ fontSize: 12, opacity: 0.7 }}>{icon}</span>}
       {label}
     </button>
   );
