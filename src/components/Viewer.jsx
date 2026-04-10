@@ -388,15 +388,30 @@ export default function Viewer({ slug, user }) {
 
       {/* Main */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {!isFullscreen && sidebarOpen && (
-          <Thumbnails
-            slug={slug}
-            slideCount={slideCount}
-            activeSlide={active}
-            onSelect={handleSelect}
-            onReorder={handleReorder}
-            initialOrder={slideOrder}
-          />
+        {!isFullscreen && (
+          <div style={{
+            maxWidth: sidebarOpen ? 252 : 0,
+            overflow: 'hidden',
+            flexShrink: 0,
+            transition: 'max-width 280ms cubic-bezier(0.32,0.72,0,1)',
+          }}>
+            <div style={{
+              width: 252,
+              height: '100%',
+              transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
+              opacity: sidebarOpen ? 1 : 0,
+              transition: 'transform 280ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease',
+            }}>
+              <Thumbnails
+                slug={slug}
+                slideCount={slideCount}
+                activeSlide={active}
+                onSelect={handleSelect}
+                onReorder={handleReorder}
+                initialOrder={slideOrder}
+              />
+            </div>
+          </div>
         )}
         {/* Centering wrapper — fills remaining space */}
         <div style={{
@@ -606,7 +621,7 @@ function MenuButton() {
         onClick={() => setOpen(o => !o)}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
-        style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: open || hov ? t.text : t.textSub, transition:t.trans, flexShrink:0, maxWidth: 200 }}
+        style={{ display:'flex', alignItems:'center', gap:8, height:32, padding:'0 10px 0 12px', borderRadius:t.r.md, background: open || hov ? t.surface3 : t.surface2, border:`1px solid ${t.border}`, cursor:'pointer', color: t.text, transition:t.trans, flexShrink:0, maxWidth: 200 }}
       >
         <span style={{ fontSize:13, fontWeight:500, fontFamily:t.font, whiteSpace:'nowrap' }}>Menu</span>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink:0, opacity: open ? 1 : 0.6, transform: open ? 'rotate(180deg)' : 'none', transition:t.trans }}>
@@ -660,7 +675,7 @@ function SidebarToggle({ open, onClick }) {
         width: 32, height: 32, borderRadius: t.r.md, flexShrink: 0,
         background: open ? t.surface3 : hov ? t.surface3 : t.surface2,
         border: `1px solid ${t.border}`,
-        color: open ? t.textSub : hov ? t.textSub : t.textMuted,
+        color: open || hov ? t.text : t.textSub,
         cursor: 'pointer', transition: t.trans,
       }}
     >
@@ -692,7 +707,7 @@ function TopBarButton({ children, onClick, accent = false, title }) {
   const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => { setHov(false); setPressed(false); }} onMouseDown={() => setPressed(true)} onMouseUp={() => setPressed(false)}
-      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', background:accent?(hov?t.accent:`${t.accent}18`):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.textSub, border:`1px solid ${accent?(hov?t.accent:`${t.accent}30`):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:13, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
+      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', background:accent?(hov?t.accent:`${t.accent}18`):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.text, border:`1px solid ${accent?(hov?t.accent:`${t.accent}30`):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:13, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
       {children}
     </button>
   );
