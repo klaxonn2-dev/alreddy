@@ -1,28 +1,20 @@
-import { createClient, LiveList, LiveMap } from '@liveblocks/client';
+import { createClient, LiveMap } from '@liveblocks/client';
 import { createRoomContext } from '@liveblocks/react';
-
-export type Stroke = {
-  id: string;
-  points: { x: number; y: number }[];
-  color: string;
-  width: number;
-  slideIndex: number;
-};
 
 type Presence = {
   cursor: { x: number; y: number } | null;
   name: string;
   avatar: string;
   role: string;
+  currentStroke: { points: { x: number; y: number }[]; color: string } | null;
 };
 
 type Storage = {
   currentSlide: number;
-  presenterId: string | null;             // userId — for name display
-  presenterConnectionId: number | null;   // connectionId — for tab identity
-  joined: LiveMap<string, number>;        // userId → joinTimestamp (ms)
-  strokes: LiveList<Stroke>;
-  slideOrder: string | null;              // JSON.stringify(number[]) — shared slide order
+  presenterId: string | null;
+  presenterConnectionId: number | null;
+  joined: LiveMap<string, number>;
+  slideOrder: string | null;
 };
 
 type UserMeta = {
@@ -30,7 +22,9 @@ type UserMeta = {
   info: { name: string; avatar: string; role: string };
 };
 
-type RoomEvent = { type: 'CONFETTI'; seed: number };
+type RoomEvent =
+  | { type: 'CONFETTI'; seed: number }
+  | { type: 'STROKE_DONE'; points: { x: number; y: number }[]; color: string };
 
 const client = createClient({
   publicApiKey: import.meta.env.VITE_LIVEBLOCKS_PUBLIC_KEY,
