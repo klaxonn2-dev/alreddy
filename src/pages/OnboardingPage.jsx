@@ -3,14 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import LogoMark from '../components/LogoMark';
 
 function toSlug(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
 export default function OnboardingPage() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
   const [step, setStep] = useState(1);
   const [orgName, setOrgName] = useState('');
   const [projectName, setProjectName] = useState('');
@@ -59,8 +65,18 @@ export default function OnboardingPage() {
     <div style={{
       minHeight: '100dvh', background: t.bg,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: t.font,
+      fontFamily: t.font, position: 'relative',
     }}>
+      {/* Top bar */}
+      <div style={{
+        position: 'absolute', top: 0, left: 0, right: 0,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 24px', height: 52,
+      }}>
+        <LogoMark size={18} />
+        <SignOutBtn onClick={handleSignOut} />
+      </div>
+
       <div style={{
         width: 400, background: t.surface1,
         border: `1px solid ${t.border}`, borderRadius: t.r['2xl'],
@@ -186,6 +202,27 @@ function PrimaryBtn({ children, onClick, disabled }) {
       }}
     >
       {children}
+    </button>
+  );
+}
+
+function SignOutBtn({ onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        padding: '4px 12px',
+        background: hov ? t.surface2 : 'transparent',
+        color: hov ? t.textSub : t.textMuted,
+        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        borderRadius: t.r.md,
+        cursor: 'pointer', fontSize: 12, fontFamily: t.font, transition: t.trans,
+      }}
+    >
+      Sign out
     </button>
   );
 }
