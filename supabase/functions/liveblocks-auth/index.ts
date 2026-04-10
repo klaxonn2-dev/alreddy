@@ -6,10 +6,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const liveblocks = new Liveblocks({
-  secret: Deno.env.get('LIVEBLOCKS_SECRET')!,
-});
-
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -42,6 +38,11 @@ Deno.serve(async (req) => {
     .eq('id', user.id)
     .single();
   const role: string = pu?.role ?? 'viewer';
+
+  // Init inside handler — isolates from module-level cold start failures
+  const liveblocks = new Liveblocks({
+    secret: Deno.env.get('LIVEBLOCKS_SECRET')!,
+  });
 
   const { body } = await liveblocks.identifyUser(
     { userId: user.id },
