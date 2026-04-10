@@ -12,20 +12,28 @@ export default function AppRedirect() {
   useEffect(() => {
     if (!user) return;
 
+    let isMounted = true;
+
     supabase
       .from('org_members')
       .select('org_id, organizations(slug)')
       .eq('user_id', user.id)
       .order('joined_at', { ascending: true })
       .limit(1)
-      .single()
+      .maybeSingle()
       .then(({ data, error }) => {
-        if (data?.organizations?.slug) {
+        if (!isMounted) return;
+        if (error) {
+          console.error('Failed to fetch org:', error);
+          setNoOrg(true);
+        } else if (data?.organizations?.slug) {
           navigate(`/app/${data.organizations.slug}`, { replace: true });
         } else {
           setNoOrg(true);
         }
       });
+
+    return () => { isMounted = false; };
   }, [user, navigate]);
 
   if (noOrg) {

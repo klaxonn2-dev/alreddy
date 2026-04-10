@@ -21,11 +21,16 @@ export default function AuthPage() {
   }, []);
 
   const handleSignIn = async () => {
-    setSigningIn(true);
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + '/app' },
-    });
+    try {
+      setSigningIn(true);
+      await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + '/app' },
+      });
+    } catch (err) {
+      console.error('OAuth sign-in failed:', err);
+      setSigningIn(false);
+    }
   };
 
   return (
