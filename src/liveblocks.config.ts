@@ -18,8 +18,9 @@ type Presence = {
 
 type Storage = {
   currentSlide: number;
-  presenterId: string | null;
-  joined: LiveMap<string, number>; // userId → joinTimestamp (ms)
+  presenterId: string | null;             // userId — for name display
+  presenterConnectionId: number | null;   // connectionId — for tab identity
+  joined: LiveMap<string, number>;        // userId → joinTimestamp (ms)
   strokes: LiveList<Stroke>;
 };
 

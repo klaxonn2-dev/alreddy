@@ -32,13 +32,14 @@ export default function Viewer({ slug, user }) {
       .then(({ data }) => { if (data?.role) setUserRole(data.role); });
   }, [user.id]);
 
-  const currentSlide = useStorage((root) => root.currentSlide);
-  const presenterId  = useStorage((root) => root.presenterId);
-  const joined       = useStorage((root) => root.joined);
-  const self         = useSelf();
-  const others       = useOthers();
+  const currentSlide          = useStorage((root) => root.currentSlide);
+  const presenterId           = useStorage((root) => root.presenterId);
+  const presenterConnectionId = useStorage((root) => root.presenterConnectionId);
+  const joined                = useStorage((root) => root.joined);
+  const self                  = useSelf();
+  const others                = useOthers();
 
-  const isPresenter   = !!presenterId && self?.id === presenterId;
+  const isPresenter   = presenterConnectionId !== null && self?.connectionId === presenterConnectionId;
   const isJoined      = !!self?.id && (joined?.has(self.id) ?? false);
   const isParticipant = isPresenter || isJoined;
   const canJoin       = ['admin', 'copresenter'].includes(userRole);
@@ -47,8 +48,8 @@ export default function Viewer({ slug, user }) {
   // Resolve presenter display name from Liveblocks presence (no stale storage needed)
   const presenterName = (() => {
     if (!presenterId) return '';
-    if (self?.id === presenterId) return self?.info?.name || '';
-    return others.find(o => o.id === presenterId)?.info?.name || 'Someone';
+    if (self?.connectionId === presenterConnectionId) return self?.info?.name || '';
+    return others.find(o => o.connectionId === presenterConnectionId)?.info?.name || 'Someone';
   })();
 
   const updateMyPresence = useUpdateMyPresence();
@@ -58,8 +59,9 @@ export default function Viewer({ slug, user }) {
   }, []);
 
   // Start: claim presenter role and clear any previous co-presenters
-  const startPresentation = useMutation(({ storage }) => {
+  const startPresentation = useMutation(({ storage, self: me }) => {
     storage.set('presenterId', user.id);
+    storage.set('presenterConnectionId', me.connectionId);
     storage.get('joined').clear();
   }, [user.id]);
 
@@ -76,12 +78,14 @@ export default function Viewer({ slug, user }) {
   // End: clear presenter and all co-presenters
   const endPresentation = useMutation(({ storage }) => {
     storage.set('presenterId', null);
+    storage.set('presenterConnectionId', null);
     storage.get('joined').clear();
   }, []);
 
   // Promote: self becomes presenter (called only by the winning co-presenter)
-  const promote = useMutation(({ storage }) => {
+  const promote = useMutation(({ storage, self: me }) => {
     storage.set('presenterId', user.id);
+    storage.set('presenterConnectionId', me.connectionId);
     storage.get('joined').delete(user.id);
   }, [user.id]);
 
@@ -119,10 +123,10 @@ export default function Viewer({ slug, user }) {
 
   // Auto-promote: if presenter goes offline, first co-presenter takes over
   useEffect(() => {
-    if (!presenterId) return;
+    if (!presenterId || presenterConnectionId === null) return;
     const presenterOnline =
-      self?.id === presenterId ||
-      others.some(o => o.id === presenterId);
+      self?.connectionId === presenterConnectionId ||
+      others.some(o => o.connectionId === presenterConnectionId);
     if (presenterOnline || !isJoined) return;
 
     // Deterministic: sort by timestamp asc, userId as tiebreaker
@@ -134,7 +138,7 @@ export default function Viewer({ slug, user }) {
     if (nextPresenterId === self?.id) {
       promote();
     }
-  }, [presenterId, others, joined, self, isJoined, promote]);
+  }, [presenterId, presenterConnectionId, others, joined, self, isJoined, promote]);
 
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {

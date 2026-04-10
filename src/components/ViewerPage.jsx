@@ -17,6 +17,7 @@ export default function ViewerPage({ user }) {
       initialStorage={{
         currentSlide: 0,
         presenterId: null,
+        presenterConnectionId: null,
         joined: new LiveMap([]),
         strokes: new LiveList([]),
       }}
