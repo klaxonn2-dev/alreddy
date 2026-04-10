@@ -235,3 +235,64 @@ CREATE POLICY "invitations_insert" ON invitations
   FOR INSERT TO authenticated WITH CHECK (
     is_org_admin(org_id) OR get_project_role(project_id) = 'admin'
   );
+
+-- ============================================================
+-- POST-DEPLOY FIXES (applied after initial migration)
+-- ============================================================
+
+-- Fix 1: Auto-insert org owner trigger
+-- Without this, the creator has no org_members record after creating an org,
+-- making is_org_admin() return false and blocking all subsequent admin operations.
+CREATE OR REPLACE FUNCTION _insert_org_owner()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO org_members (org_id, user_id, role)
+  VALUES (NEW.id, auth.uid(), 'owner');
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER trg_org_owner
+  AFTER INSERT ON organizations
+  FOR EACH ROW EXECUTE FUNCTION _insert_org_owner();
+
+-- Fix 2: NULL guard in invitations_insert policy
+-- When project_id is NULL (org-level invitation), get_project_role(NULL) returns NULL
+-- and the OR condition becomes fragile.
+DROP POLICY IF EXISTS "invitations_insert" ON invitations;
+CREATE POLICY "invitations_insert" ON invitations
+  FOR INSERT TO authenticated WITH CHECK (
+    is_org_admin(org_id)
+    OR (project_id IS NOT NULL AND get_project_role(project_id) = 'admin')
+  );
+
+-- Fix 3: Add DELETE and UPDATE policies on invitations
+-- Missing policies meant admins couldn't revoke or update invitations.
+CREATE POLICY "invitations_delete" ON invitations
+  FOR DELETE TO authenticated USING (
+    is_org_admin(org_id)
+  );
+
+CREATE POLICY "invitations_update" ON invitations
+  FOR UPDATE TO authenticated USING (
+    is_org_admin(org_id)
+  ) WITH CHECK (
+    is_org_admin(org_id)
+  );
+
+-- Fix 4: Add WITH CHECK to orgs_update
+-- Original policy was missing WITH CHECK, allowing privilege escalation on update.
+DROP POLICY IF EXISTS "orgs_update" ON organizations;
+CREATE POLICY "orgs_update" ON organizations
+  FOR UPDATE TO authenticated
+  USING (is_org_admin(id))
+  WITH CHECK (is_org_admin(id));
+
+-- Fix 5: Add CHECK constraint on invitations.role
+ALTER TABLE invitations
+  ADD CONSTRAINT invitations_role_check
+  CHECK (role IN ('owner','admin','member','viewer','copresenter'));
+
+-- Fix 6: Add missing indexes on invitations
+CREATE INDEX IF NOT EXISTS idx_invitations_org     ON invitations(org_id);
+CREATE INDEX IF NOT EXISTS idx_invitations_project ON invitations(project_id);
