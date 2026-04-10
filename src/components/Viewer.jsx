@@ -373,7 +373,11 @@ export default function Viewer({ slug, user }) {
               setTimeout(() => setDeckReady(true), delay);
             }} initialOrder={slideOrder} />
             <CursorOverlay />
-            <DrawingCanvas activeSlide={active} isParticipant={isParticipant} />
+            <DrawingCanvas
+              activeSlide={active}
+              isFullscreen={isFullscreen}
+              userName={user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous'}
+            />
           </div>
 
           {isFullscreen && (
