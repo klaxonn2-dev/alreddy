@@ -29,15 +29,19 @@ export default function Viewer({ slug, user }) {
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
   const [isNarrow,    setIsNarrow]    = useState(() => window.innerWidth < SIDEBAR_BP);
-  const [toasts, setToasts] = useState([]);
+  const [toasts,          setToasts]          = useState([]);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const containerRef      = useRef(null);
   const frameRef          = useRef(null);
   const endTimerRef       = useRef(null);
   const prevJoinedKeysRef = useRef(null);       // Set<string> | null
   const prevPresenterIdRef = useRef(undefined); // undefined = uninitialised
   const joinedInfoRef     = useRef(new Map());  // userId → { name, avatar }
-  const isFullscreenRef   = useRef(false);
-  const sessionActiveRef  = useRef(false);
+  const isFullscreenRef      = useRef(false);
+  const sessionActiveRef     = useRef(false);
+  const isJoinedRef          = useRef(false);
+  const suppressLeaveDialogRef = useRef(false); // set before intentional exits to skip the dialog
+  const showLeaveConfirmRef  = useRef(false);   // mirror of state, readable in stable effects
 
   const updateMyPresence = useUpdateMyPresence();
 
@@ -176,7 +180,15 @@ export default function Viewer({ slug, user }) {
     const onChange = () => {
       const fs = !!document.fullscreenElement;
       setIsFullscreen(fs);
-      if (!fs) setDrawMode(false);
+      if (!fs) {
+        setDrawMode(false);
+        // Co-presenter exited via Escape (or other native method) — ask if they want to leave
+        if (isJoinedRef.current && !suppressLeaveDialogRef.current && !showLeaveConfirmRef.current) {
+          showLeaveConfirmRef.current = true;
+          setShowLeaveConfirm(true);
+        }
+        suppressLeaveDialogRef.current = false;
+      }
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
@@ -271,9 +283,10 @@ export default function Viewer({ slug, user }) {
     }
   }, [sessionActive, presenterConnectionId, self, others, joined, endPresentation]);
 
-  // Keep fullscreen/sessionActive refs in sync for use inside stable callbacks
-  useEffect(() => { isFullscreenRef.current = isFullscreen; }, [isFullscreen]);
-  useEffect(() => { sessionActiveRef.current = sessionActive; }, [sessionActive]);
+  // Keep refs in sync for use inside stable callbacks
+  useEffect(() => { isFullscreenRef.current   = isFullscreen;   }, [isFullscreen]);
+  useEffect(() => { sessionActiveRef.current  = sessionActive;  }, [sessionActive]);
+  useEffect(() => { isJoinedRef.current       = isJoined;       }, [isJoined]);
 
   // Build a lookup of userId → { name, avatar } so we can identify users even after they disconnect
   useEffect(() => {
@@ -410,6 +423,34 @@ export default function Viewer({ slug, user }) {
   const handleLeave = () => {
     leaveSession();
   };
+
+  // Co-presenter exit fullscreen button — show confirm instead of immediately exiting
+  const handleExitFS = useCallback(() => {
+    if (isJoined) {
+      showLeaveConfirmRef.current = true;
+      setShowLeaveConfirm(true);
+    } else {
+      document.exitFullscreen?.();
+    }
+  }, [isJoined]);
+
+  // "Stay in presentation" — re-enter fullscreen if it was already exited (e.g. Escape)
+  const handleStay = useCallback(() => {
+    showLeaveConfirmRef.current = false;
+    setShowLeaveConfirm(false);
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  // "Leave presentation" — exit session; also exit fullscreen if still in it (button path)
+  const handleLeaveSession = useCallback(() => {
+    suppressLeaveDialogRef.current = true;
+    leaveSession();
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    showLeaveConfirmRef.current = false;
+    setShowLeaveConfirm(false);
+  }, [leaveSession]);
 
   const handleEnterFullscreen = () => {
     containerRef.current?.requestFullscreen?.().catch(() => {});
@@ -567,11 +608,15 @@ export default function Viewer({ slug, user }) {
               isParticipant={isParticipant}
               onPrev={navPrev}
               onNext={navNext}
-              onExit={() => document.exitFullscreen()}
+              onExit={handleExitFS}
               drawMode={drawMode}
               onToggleDraw={toggleDraw}
               drawColor={drawColor}
             />
+          )}
+          {showLeaveConfirm && createPortal(
+            <LeaveConfirmDialog onStay={handleStay} onLeave={handleLeaveSession} />,
+            document.body
           )}
           {isFullscreen && toasts.length > 0 && <ToastStack toasts={toasts} />}
         </div>
@@ -1111,6 +1156,84 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
           <path d="M1.5 4.5V1.5h3M7.5 1.5h3v3M10.5 7.5v3h-3M4.5 10.5h-3v-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </FSButton>
+    </div>
+  );
+}
+
+/* ── Leave presentation confirm ─────────────────────────── */
+function LeaveConfirmDialog({ onStay, onLeave }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onStay();
+      if (e.key === 'Enter')  onLeave();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onStay, onLeave]);
+
+  return (
+    <div
+      onClick={onStay}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 9999,
+        background: 'rgba(0,0,0,0.72)',
+        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: t.surface1, border: `1px solid ${t.border}`,
+          borderRadius: 16, padding: '28px 28px 24px',
+          width: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.7)',
+          display: 'flex', flexDirection: 'column', gap: 20,
+        }}
+      >
+        <div style={{
+          width: 44, height: 44, borderRadius: '50%',
+          background: 'rgba(255,255,255,0.06)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M10 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M14 13l3-3-3-3M7 10h10" stroke={t.text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 16, fontWeight: 600, color: t.text, fontFamily: t.font }}>
+            Leave presentation?
+          </span>
+          <span style={{ fontSize: 13, color: t.textMuted, fontFamily: t.font, lineHeight: 1.55 }}>
+            You'll be removed from the co-presenter session. The presentation will continue for others.
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button
+            onClick={onStay}
+            style={{
+              padding: '8px 16px', borderRadius: t.r.md,
+              background: t.surface3, border: `1px solid ${t.border}`,
+              color: t.text, fontSize: 13, fontWeight: 500,
+              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
+            }}
+          >
+            Stay
+          </button>
+          <button
+            onClick={onLeave}
+            style={{
+              padding: '8px 18px', borderRadius: t.r.md,
+              background: '#e05454', border: 'none',
+              color: '#fff', fontSize: 13, fontWeight: 600,
+              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
+            }}
+          >
+            Leave
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
