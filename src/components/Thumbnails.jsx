@@ -35,7 +35,7 @@ const FLY_MS   = 200;
 // Crossfade duration (ms)
 const FADE_MS  = 140;
 
-export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder, initialOrder }) {
+export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, onReorder, initialOrder, thumbV = 2 }) {
   const [order,        setOrder]        = useState(() => initialOrder || Array.from({ length: slideCount }, (_, i) => i));
   const [dragging,     setDragging]     = useState(null);
   const [dragOver,     setDragOver]     = useState(null);
@@ -327,6 +327,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
                   justLanded={justLanded === pos}
                   deltaY={deltaY}
                   noTransition={noTransition}
+                  thumbV={thumbV}
                   // Tile fades in before ghost disappears
                   fadingIn={tileReveal && dragging === pos}
                   onMouseDown={() => { if (pos !== activeSlide) onSelect(pos); }}
@@ -353,7 +354,7 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
           opacity:       ghostFade ? 0 : 1,
           boxShadow:     ghostTarget ? 'none' : `0 12px 32px rgba(0,0,0,0.55)`,
           border:        `1px solid ${t.border}`,
-          background:    `${t.surface2} url("/decks/thumbs/${slug}/${ghostOrigIdx + 1}.jpg?v=2") center/cover no-repeat`,
+          background:    `${t.surface2} url("/decks/thumbs/${slug}/${ghostOrigIdx + 1}.jpg?v=${thumbV}") center/cover no-repeat`,
           transition:    ghostTarget
             ? `left ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), top ${FLY_MS}ms cubic-bezier(0.32,0.72,0,1), opacity ${FADE_MS}ms ease, border-radius 80ms ease, box-shadow 80ms ease`
             : 'none',
@@ -365,8 +366,8 @@ export default function Thumbnails({ slug, slideCount, activeSlide, onSelect, on
 }
 
 // ── Individual tile ───────────────────────────────────────────
-function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition, fadingIn,
-                onMouseDown, onPointerDown }) {
+function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTransition, thumbV,
+                fadingIn, onMouseDown, onPointerDown }) {
   const [hovered, setHovered] = useState(false);
 
   const boxShadow   = active ? `0 0 0 3px ${t.surface1}, 0 0 0 5px ${t.accent}` : 'none';
@@ -408,13 +409,13 @@ function Tile({ slug, origIdx, pos, active, isSource, justLanded, deltaY, noTran
       }}>
         {/* Thumbnail image — pointerEvents:none so drag events reach the wrapper */}
         <img
-          src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2`}
+          src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=${thumbV}`}
           alt=""
           draggable={false}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
         />
         {/* Skeleton shimmer shown until image loads */}
-        <SkeletonOverlay src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=2`} />
+        <SkeletonOverlay src={`/decks/thumbs/${slug}/${origIdx + 1}.jpg?v=${thumbV}`} />
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ export default function Viewer({ slug, user }) {
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
   const [drawMode,    setDrawMode]    = useState(false);
+  const [thumbVersion, setThumbVersion] = useState(() => Number(localStorage.getItem('thumbV') || 2));
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
   const [isNarrow,    setIsNarrow]    = useState(() => window.innerWidth < SIDEBAR_BP);
@@ -32,6 +33,12 @@ export default function Viewer({ slug, user }) {
   const endTimerRef   = useRef(null);
 
   const updateMyPresence = useUpdateMyPresence();
+
+  const clearThumbCache = useCallback(() => {
+    const v = Date.now();
+    localStorage.setItem('thumbV', v);
+    setThumbVersion(v);
+  }, []);
 
   // Fetch role from Supabase directly — does not depend on Liveblocks auth
   useEffect(() => {
@@ -349,7 +356,7 @@ export default function Viewer({ slug, user }) {
           {/* Left */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
             {isNarrow && <SidebarToggle open={sidebarOpen} onClick={() => setSidebarOpen(o => !o)} />}
-            <MenuButton />
+            <MenuButton onClearThumbCache={clearThumbCache} />
           </div>
 
           {/* Center */}
@@ -424,6 +431,7 @@ export default function Viewer({ slug, user }) {
                 onSelect={handleSelect}
                 onReorder={handleReorder}
                 initialOrder={slideOrder}
+                thumbV={thumbVersion}
               />
             </div>
           </div>
@@ -612,7 +620,7 @@ function LiveDot() {
 }
 
 /* ── Shared buttons ─────────────────────────────────────── */
-function MenuButton() {
+function MenuButton({ onClearThumbCache }) {
   const [open, setOpen] = useState(false);
   const [hov,  setHov]  = useState(false);
   const ref = useRef(null);
@@ -624,10 +632,14 @@ function MenuButton() {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const items = [
-    { label: 'Home',       icon: 'M3 9l4-4 4 4',  action: () => { window.location.href = '/'; } },
-    { label: 'Admin',      icon: 'M2 4h10M2 8h7M2 12h10', action: () => { window.location.href = '/admin.html'; } },
-    { label: 'Log out',    icon: 'M9 3H3v10h6M7 7h7m0 0l-2-2m2 2l-2 2', action: async () => { await supabase.auth.signOut(); window.location.href = '/'; } },
+  const mainItems = [
+    { label: 'Home',    action: () => { window.location.href = '/'; } },
+    { label: 'Admin',   action: () => { window.location.href = '/admin.html'; } },
+    { label: 'Log out', action: async () => { await supabase.auth.signOut(); window.location.href = '/'; } },
+  ];
+
+  const devItems = [
+    { label: 'Clear thumbnail cache', action: onClearThumbCache },
   ];
 
   return (
@@ -648,11 +660,46 @@ function MenuButton() {
         <div style={{
           position: 'absolute', top: '100%', left: 0, marginTop: 6,
           background: t.surface1, border: `1px solid ${t.border}`,
-          borderRadius: t.r.lg, padding: '4px', minWidth: 148,
+          borderRadius: t.r.lg, padding: '4px', minWidth: 160,
           boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 100,
         }}>
-          {items.map(({ label, action }, i) => (
+          {mainItems.map(({ label, action }, i) => (
             <MenuItem key={i} label={label} isLast={label === 'Log out'} onClick={() => { setOpen(false); action(); }} />
+          ))}
+          <div style={{ height:1, background:t.border, margin:'4px 0' }}/>
+          <MenuItemFlyout label="Development" items={devItems} onSelect={(action) => { setOpen(false); action(); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItemFlyout({ label, items, onSelect }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div style={{ position: 'relative' }} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
+      <button style={{
+        display:'flex', alignItems:'center', justifyContent:'space-between',
+        width:'100%', padding:'7px 10px', borderRadius: t.r.md,
+        background: hov ? t.surface3 : 'transparent', border:'none',
+        cursor:'pointer', color: hov ? t.text : t.textSub,
+        fontSize:13, fontFamily:t.font, fontWeight:500, textAlign:'left',
+        transition:t.trans, whiteSpace:'nowrap',
+      }}>
+        {label}
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink:0, opacity:0.5, marginLeft:8 }}>
+          <path d="M3.5 2L7 5L3.5 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+      {hov && (
+        <div style={{
+          position:'absolute', top:-4, left:'100%', marginLeft:4,
+          background: t.surface1, border:`1px solid ${t.border}`,
+          borderRadius: t.r.lg, padding:'4px', minWidth:200,
+          boxShadow:'0 8px 24px rgba(0,0,0,0.4)', zIndex:200,
+        }}>
+          {items.map(({ label: lbl, action }, i) => (
+            <MenuItem key={i} label={lbl} onClick={() => onSelect(action)} />
           ))}
         </div>
       )}
