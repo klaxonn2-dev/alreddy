@@ -6,7 +6,8 @@ const FADE_DELAY    = 1000;  // ms opaque after stroke completes
 const FADE_DURATION = 2000;  // ms to fade out (total lifetime = 3s)
 
 function getUserColor(name) {
-  return PALETTE[(name || '').charCodeAt(0) % PALETTE.length];
+  const n = name || 'Anonymous';
+  return PALETTE[n.charCodeAt(0) % PALETTE.length];
 }
 
 function chaikin(pts, iterations = 2) {
@@ -108,7 +109,7 @@ export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
       for (const other of othersRef.current) {
         const s = other.presence?.currentStroke;
         if (!s?.points?.length) continue;
-        const otherColor = getUserColor(other.presence?.name || '');
+        const otherColor = getUserColor(other.presence?.name);
         drawStroke(ctx, s.points, otherColor, 1, w, h);
       }
 
