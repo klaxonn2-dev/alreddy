@@ -18,7 +18,8 @@ export default function AuthPage() {
   const [sent, setSent] = useState('');
   const [visible, setVisible] = useState(false);
 
-  const next = new URLSearchParams(location.search).get('next') || '/app';
+  const raw = new URLSearchParams(location.search).get('next') || '';
+  const next = /^\/[^/]/.test(raw) ? raw : '/app';
 
   useEffect(() => {
     if (!loading && user) navigate(next, { replace: true });
@@ -41,6 +42,7 @@ export default function AuthPage() {
       });
     } catch {
       setError('Google sign-in failed.');
+    } finally {
       setBusy(false);
     }
   };
@@ -50,47 +52,49 @@ export default function AuthPage() {
     setBusy(true);
     setError('');
     setSent('');
+    try {
+      if (mode === 'forgot') {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin + '/app',
+        });
+        if (err) setError(err.message);
+        else setSent('Check your email for a password reset link.');
+        return;
+      }
 
-    if (mode === 'forgot') {
-      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + '/app',
-      });
-      if (err) setError(err.message);
-      else setSent('Check your email for a password reset link.');
-      setBusy(false);
-      return;
-    }
+      if (authMethod === 'magic') {
+        const { error: err } = await supabase.auth.signInWithOtp({
+          email: email.trim(),
+          options: { emailRedirectTo: window.location.origin + next },
+        });
+        if (err) setError(err.message);
+        else setSent('Magic link sent — check your email.');
+        return;
+      }
 
-    if (authMethod === 'magic') {
-      const { error: err } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: { emailRedirectTo: window.location.origin + next },
-      });
-      if (err) setError(err.message);
-      else setSent('Magic link sent — check your email.');
-      setBusy(false);
-      return;
-    }
+      if (!password) { setError('Enter your password.'); return; }
 
-    if (!password) { setError('Enter your password.'); setBusy(false); return; }
+      if (mode === 'signup') {
+        const { error: err } = await supabase.auth.signUp({
+          email: email.trim(), password,
+          options: { emailRedirectTo: window.location.origin + next },
+        });
+        if (err) setError(err.message);
+        else setSent('Account created — check your email to confirm.');
+        return;
+      }
 
-    if (mode === 'signup') {
-      const { error: err } = await supabase.auth.signUp({
+      // sign in with password
+      const { error: err } = await supabase.auth.signInWithPassword({
         email: email.trim(), password,
-        options: { emailRedirectTo: window.location.origin + next },
       });
       if (err) setError(err.message);
-      else setSent('Account created — check your email to confirm.');
+      // success: onAuthStateChange in AuthContext updates user → useEffect above redirects
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
       setBusy(false);
-      return;
     }
-
-    // sign in with password
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email: email.trim(), password,
-    });
-    if (err) { setError(err.message); setBusy(false); }
-    // success: onAuthStateChange in AuthContext updates user → useEffect above redirects
   };
 
   const isForgot = mode === 'forgot';
