@@ -367,6 +367,7 @@ function InviteModal({ org, projects, user, onClose }) {
     if (err) { setError(err.message); setBusy(false); return; }
     setLink(`${window.location.origin}/invite/${token}`);
     setBusy(false);
+    return;
   };
 
   const handleCopy = () => {
