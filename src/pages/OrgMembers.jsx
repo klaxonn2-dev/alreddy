@@ -1,1 +1,483 @@
-export default function OrgMembers() { return null; }
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
+import { t } from '../tokens';
+
+export default function OrgMembers() {
+  const { orgSlug } = useParams();
+  const { user } = useAuth();
+  const [org, setOrg] = useState(null);
+  const [members, setMembers] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [myRole, setMyRole] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [showInvite, setShowInvite] = useState(false);
+
+  useEffect(() => {
+    if (!orgSlug || !user) return;
+    loadAll();
+  }, [orgSlug, user]);
+
+  async function loadAll() {
+    setLoading(true);
+
+    const { data: orgData } = await supabase
+      .from('organizations')
+      .select('id, name, slug')
+      .eq('slug', orgSlug)
+      .single();
+    if (!orgData) { setLoading(false); return; }
+    setOrg(orgData);
+
+    const [{ data: memberData }, { data: projectData }] = await Promise.all([
+      supabase
+        .from('org_members')
+        .select('user_id, role, joined_at, presentation_users!inner(full_name, email, avatar_url)')
+        .eq('org_id', orgData.id)
+        .order('joined_at', { ascending: true }),
+      supabase
+        .from('projects')
+        .select('id, name, slug')
+        .eq('org_id', orgData.id)
+        .order('created_at', { ascending: true }),
+    ]);
+
+    if (memberData) {
+      setMembers(memberData);
+      const me = memberData.find(m => m.user_id === user.id);
+      setMyRole(me?.role ?? null);
+    }
+    if (projectData) setProjects(projectData);
+    setLoading(false);
+  }
+
+  const canEdit = myRole === 'owner' || myRole === 'admin';
+
+  const filtered = members.filter(m => {
+    const q = search.toLowerCase();
+    if (!q) return true;
+    const pu = m.presentation_users;
+    return pu.email?.toLowerCase().includes(q) || pu.full_name?.toLowerCase().includes(q);
+  });
+
+  async function handleRoleChange(userId, newRole) {
+    if (!canEdit) return;
+    await supabase
+      .from('org_members')
+      .update({ role: newRole })
+      .eq('org_id', org.id)
+      .eq('user_id', userId);
+    setMembers(prev => prev.map(m =>
+      m.user_id === userId ? { ...m, role: newRole } : m
+    ));
+  }
+
+  async function handleRemove(userId) {
+    if (!canEdit) return;
+    if (!confirm('Remove this member from the organization?')) return;
+    await supabase
+      .from('org_members')
+      .delete()
+      .eq('org_id', org.id)
+      .eq('user_id', userId);
+    setMembers(prev => prev.filter(m => m.user_id !== userId));
+  }
+
+  if (loading) {
+    return (
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div style={{
+          width: 18, height: 18, borderRadius: '50%',
+          border: `1.5px solid ${t.border}`, borderTopColor: t.accent,
+          animation: 'spin 0.7s linear infinite',
+        }} />
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font }}>
+      {/* Header */}
+      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
+            Members
+          </p>
+          <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: '6px 0 0' }}>
+            {org?.name}
+          </h1>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <SearchInput value={search} onChange={setSearch} />
+          {canEdit && (
+            <InviteBtn onClick={() => setShowInvite(true)} />
+          )}
+        </div>
+      </div>
+
+      {/* Table */}
+      <div style={{
+        background: t.surface1, border: `1px solid ${t.border}`,
+        borderRadius: t.r['2xl'], overflow: 'hidden',
+      }}>
+        {/* Table header */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 40px',
+          padding: '10px 20px',
+          borderBottom: `1px solid ${t.border}`,
+          fontSize: 11, fontWeight: 600, color: t.textMuted,
+          textTransform: 'uppercase', letterSpacing: '0.08em',
+        }}>
+          <span>Name</span>
+          <span>Email</span>
+          <span>Role</span>
+          <span>Joined</span>
+          <span />
+        </div>
+
+        {filtered.length === 0 && (
+          <div style={{ padding: '28px 20px', color: t.textMuted, fontSize: 13 }}>
+            No members found.
+          </div>
+        )}
+
+        {filtered.map((m, i) => {
+          const pu = m.presentation_users;
+          const isSelf = m.user_id === user.id;
+          const isOwner = m.role === 'owner';
+          return (
+            <div
+              key={m.user_id}
+              style={{
+                display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 40px',
+                padding: '12px 20px', alignItems: 'center',
+                borderBottom: i < filtered.length - 1 ? `1px solid ${t.border}` : 'none',
+              }}
+            >
+              {/* Avatar + name */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Avatar name={pu.full_name} url={pu.avatar_url} />
+                <span style={{ fontSize: 13, color: t.text, fontWeight: 500 }}>
+                  {pu.full_name || '—'}{isSelf ? <span style={{ fontSize: 11, color: t.textMuted, marginLeft: 6 }}>(you)</span> : ''}
+                </span>
+              </div>
+
+              {/* Email */}
+              <span style={{ fontSize: 13, color: t.textSub }}>{pu.email}</span>
+
+              {/* Role */}
+              {canEdit && !isOwner && !isSelf ? (
+                <RoleSelect value={m.role} onChange={r => handleRoleChange(m.user_id, r)} />
+              ) : (
+                <RoleBadge role={m.role} />
+              )}
+
+              {/* Joined */}
+              <span style={{ fontSize: 12, color: t.textMuted }}>
+                {new Date(m.joined_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </span>
+
+              {/* Remove */}
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                {canEdit && !isSelf && !isOwner && (
+                  <RemoveBtn onClick={() => handleRemove(m.user_id)} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Invite modal */}
+      {showInvite && org && (
+        <InviteModal
+          org={org}
+          projects={projects}
+          user={user}
+          onClose={() => setShowInvite(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Avatar({ name, url }) {
+  const initial = (name?.[0] || '?').toUpperCase();
+  return (
+    <div style={{
+      width: 28, height: 28, borderRadius: '50%',
+      background: t.accent + '33', border: `1.5px solid ${t.accent}66`,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: 11, fontWeight: 700, color: t.accent, overflow: 'hidden', flexShrink: 0,
+    }}>
+      {url
+        ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+        : initial}
+    </div>
+  );
+}
+
+function RoleBadge({ role }) {
+  const colors = {
+    owner:       { bg: t.accent + '22', color: t.accent },
+    admin:       { bg: '#5aa8f533', color: '#5aa8f5' },
+    member:      { bg: t.surface3, color: t.textSub },
+    copresenter: { bg: '#a8d94e22', color: '#a8d94e' },
+    viewer:      { bg: t.surface3, color: t.textMuted },
+  };
+  const c = colors[role] ?? colors.member;
+  return (
+    <span style={{
+      display: 'inline-block', padding: '2px 8px',
+      background: c.bg, color: c.color,
+      borderRadius: t.r.sm, fontSize: 11, fontWeight: 600,
+    }}>
+      {role}
+    </span>
+  );
+}
+
+function RoleSelect({ value, onChange }) {
+  return (
+    <select
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      style={{
+        background: t.surface2, border: `1px solid ${t.border}`,
+        borderRadius: t.r.sm, color: t.textSub,
+        fontSize: 12, padding: '3px 6px',
+        fontFamily: t.font, cursor: 'pointer',
+      }}
+    >
+      <option value="admin">admin</option>
+      <option value="member">member</option>
+    </select>
+  );
+}
+
+function RemoveBtn({ onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      title="Remove from org"
+      style={{
+        width: 24, height: 24,
+        background: hov ? '#f5656533' : 'transparent',
+        border: 'none', borderRadius: t.r.sm,
+        color: hov ? '#f56565' : t.textMuted,
+        fontSize: 13, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transition: t.trans,
+      }}
+    >
+      ×
+    </button>
+  );
+}
+
+function SearchInput({ value, onChange }) {
+  return (
+    <input
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      placeholder="Search members…"
+      style={{
+        background: t.surface2, border: `1px solid ${t.border}`,
+        borderRadius: t.r.lg, padding: '7px 12px',
+        fontSize: 12, color: t.text, fontFamily: t.font, outline: 'none',
+        width: 200,
+      }}
+      onFocus={e => { e.target.style.borderColor = t.accent; }}
+      onBlur={e => { e.target.style.borderColor = t.border; }}
+    />
+  );
+}
+
+function InviteBtn({ onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        padding: '8px 16px',
+        background: hov ? t.accentHover : t.accent,
+        color: '#000', border: 'none', borderRadius: t.r.lg,
+        fontSize: 13, fontWeight: 600, fontFamily: t.font,
+        cursor: 'pointer', transition: t.trans,
+      }}
+    >
+      + Invite
+    </button>
+  );
+}
+
+function InviteModal({ org, projects, user, onClose }) {
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('member');
+  const [projectId, setProjectId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState('');
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleInvite = async () => {
+    if (!email.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    const token = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: err } = await supabase.from('invitations').insert({
+      token,
+      email: email.trim().toLowerCase(),
+      org_id: org.id,
+      project_id: projectId || null,
+      role,
+      expires_at: expiresAt,
+      created_by: user.id,
+    });
+    if (err) { setError(err.message); setBusy(false); return; }
+    setLink(`${window.location.origin}/invite/${token}`);
+    setBusy(false);
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <>
+      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.6)' }} />
+      <div style={{
+        position: 'fixed', top: '50%', left: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 101, width: 420,
+        background: t.surface1, border: `1px solid ${t.border}`,
+        borderRadius: t.r['2xl'], padding: '28px 24px 24px',
+        fontFamily: t.font, display: 'flex', flexDirection: 'column', gap: 16,
+      }}>
+        <h3 style={{ fontSize: 17, fontWeight: 700, color: t.text, margin: 0 }}>
+          Invite to {org.name}
+        </h3>
+
+        {!link ? (
+          <>
+            <ModalField label="Email address">
+              <input
+                type="email" value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="colleague@company.com"
+                autoFocus
+                style={inputStyle}
+                onFocus={e => { e.target.style.borderColor = t.accent; }}
+                onBlur={e => { e.target.style.borderColor = t.border; }}
+              />
+            </ModalField>
+
+            <ModalField label="Org role">
+              <select value={role} onChange={e => setRole(e.target.value)} style={inputStyle}>
+                <option value="admin">admin</option>
+                <option value="member">member</option>
+              </select>
+            </ModalField>
+
+            {projects.length > 0 && (
+              <ModalField label="Also add to project (optional)">
+                <select value={projectId} onChange={e => setProjectId(e.target.value)} style={inputStyle}>
+                  <option value="">— none —</option>
+                  {projects.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </ModalField>
+            )}
+
+            {error && <p style={{ fontSize: 12, color: '#f56565', margin: 0 }}>{error}</p>}
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+              <ModalGhostBtn onClick={onClose}>Cancel</ModalGhostBtn>
+              <ModalPrimaryBtn onClick={handleInvite} disabled={!email.trim() || busy}>
+                {busy ? 'Creating…' : 'Generate invite link'}
+              </ModalPrimaryBtn>
+            </div>
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: 13, color: t.textSub, margin: 0 }}>
+              Share this link with <strong style={{ color: t.text }}>{email}</strong>. It expires in 7 days.
+            </p>
+            <div style={{
+              background: t.surface2, border: `1px solid ${t.border}`,
+              borderRadius: t.r.md, padding: '10px 12px',
+              fontSize: 12, color: t.textSub, wordBreak: 'break-all',
+            }}>
+              {link}
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <ModalGhostBtn onClick={onClose}>Close</ModalGhostBtn>
+              <ModalPrimaryBtn onClick={handleCopy} disabled={false}>
+                {copied ? 'Copied!' : 'Copy link'}
+              </ModalPrimaryBtn>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+const inputStyle = {
+  background: t.surface2, border: `1px solid ${t.border}`,
+  borderRadius: t.r.md, padding: '9px 12px',
+  fontSize: 13, color: t.text, fontFamily: t.font, outline: 'none', width: '100%',
+};
+
+function ModalField({ label, children }) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ModalPrimaryBtn({ children, onClick, disabled }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button onClick={onClick} disabled={disabled}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        padding: '8px 18px', background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
+        color: disabled ? t.textMuted : '#000', border: 'none', borderRadius: t.r.lg,
+        fontSize: 13, fontWeight: 600, fontFamily: t.font,
+        cursor: disabled ? 'default' : 'pointer', transition: t.trans,
+      }}>
+      {children}
+    </button>
+  );
+}
+
+function ModalGhostBtn({ children, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button onClick={onClick}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        padding: '8px 16px', background: hov ? t.surface2 : 'transparent',
+        color: t.textSub, border: `1px solid ${hov ? t.borderHover : t.border}`,
+        borderRadius: t.r.lg, fontSize: 13, fontFamily: t.font,
+        cursor: 'pointer', transition: t.trans,
+      }}>
+      {children}
+    </button>
+  );
+}
