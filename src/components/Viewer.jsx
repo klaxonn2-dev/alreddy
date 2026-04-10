@@ -125,12 +125,13 @@ export default function Viewer({ slug, user }) {
     return () => clearTimeout(timer);
   }, [isPresenter, isFullscreen]);
 
-  // Sync iframe when Liveblocks currentSlide changes
+  // Sync iframe when Liveblocks currentSlide changes — only for participants in fullscreen
   useEffect(() => {
+    if (!isParticipant || !isFullscreen) return;
     if (currentSlide !== null && currentSlide !== undefined) {
       frameRef.current?.goTo(currentSlide);
     }
-  }, [currentSlide]);
+  }, [currentSlide, isParticipant, isFullscreen]);
 
   // Sync slide order from Liveblocks storage (applies once deck is ready, and on every remote reorder)
   useEffect(() => {
@@ -192,7 +193,7 @@ export default function Viewer({ slug, user }) {
 
   // Keyboard navigation when React (not iframe) has focus
   useEffect(() => {
-    if (!isParticipant) return;
+    if (!isParticipant || !isFullscreen) return;
     const handler = (e) => {
       if (document.activeElement?.tagName === 'IFRAME') return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
@@ -206,13 +207,13 @@ export default function Viewer({ slug, user }) {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isParticipant, localSlide, slideCount, goToSlide]);
+  }, [isParticipant, isFullscreen, localSlide, slideCount, goToSlide]);
 
   // Always track slide from iframe — this is the source of truth for sidebar + nav
   const handleSlideChange = useCallback((idx) => {
     setLocalSlide(idx);
-    if (isParticipant) goToSlide(idx);
-  }, [isParticipant, goToSlide]);
+    if (isParticipant && isFullscreen) goToSlide(idx);
+  }, [isParticipant, isFullscreen, goToSlide]);
 
   const handleMouseMove = useCallback((e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -223,12 +224,12 @@ export default function Viewer({ slug, user }) {
     updateMyPresence({ cursor: null });
   }, [updateMyPresence]);
 
-  // Clicking a thumbnail navigates for everyone; only participant syncs others
+  // Clicking a thumbnail navigates locally; only participant in fullscreen syncs others
   const handleSelect = useCallback((idx) => {
     setLocalSlide(idx);
     frameRef.current?.goTo(idx);
-    if (isParticipant) goToSlide(idx);
-  }, [isParticipant, goToSlide]);
+    if (isParticipant && isFullscreen) goToSlide(idx);
+  }, [isParticipant, isFullscreen, goToSlide]);
 
   const handleReorder = useCallback((newOrder, newActivePos) => {
     frameRef.current?.reorder(newOrder);
