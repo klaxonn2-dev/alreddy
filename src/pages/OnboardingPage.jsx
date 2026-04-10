@@ -31,13 +31,12 @@ export default function OnboardingPage() {
     setBusy(true);
     setError('');
     try {
-      // 1. Create org (trigger auto-inserts creator as owner in org_members)
-      const { data: org, error: orgErr } = await supabase
-        .from('organizations')
-        .insert({ slug: orgSlug, name: orgName.trim(), owner_id: user.id })
-        .select('id, slug')
-        .single();
+      // 1. Create org via RPC (bypasses SECURITY DEFINER JWT context issue)
+      const { data: orgRows, error: orgErr } = await supabase
+        .rpc('create_org', { p_slug: orgSlug, p_name: orgName.trim() });
       if (orgErr) throw orgErr;
+      const org = orgRows?.[0];
+      if (!org) throw new Error('Failed to create organization.');
 
       // 2. Create first project
       const { data: project, error: projErr } = await supabase
@@ -185,12 +184,15 @@ function OField({ label, value, onChange, placeholder, autoFocus }) {
 
 function PrimaryBtn({ children, onClick, disabled }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!disabled) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '9px 20px',
         background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
@@ -198,6 +200,7 @@ function PrimaryBtn({ children, onClick, disabled }) {
         border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: disabled ? 'default' : 'pointer',
+        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
         transition: t.trans,
       }}
     >
@@ -208,18 +211,23 @@ function PrimaryBtn({ children, onClick, disabled }) {
 
 function SignOutBtn({ onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '4px 12px',
         background: hov ? t.surface2 : 'transparent',
         color: hov ? t.textSub : t.textMuted,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r.md,
-        cursor: 'pointer', fontSize: 12, fontFamily: t.font, transition: t.trans,
+        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}
     >
       Sign out
@@ -229,12 +237,15 @@ function SignOutBtn({ onClick }) {
 
 function GhostBtn({ children, onClick, disabled }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!disabled) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '9px 16px',
         background: hov ? t.surface2 : 'transparent',
@@ -243,6 +254,7 @@ function GhostBtn({ children, onClick, disabled }) {
         borderRadius: t.r.lg,
         fontSize: 13, fontFamily: t.font,
         cursor: disabled ? 'default' : 'pointer',
+        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
         transition: t.trans,
       }}
     >

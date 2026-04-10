@@ -15,7 +15,7 @@ export const t = {
   textMuted:   '#555555',
   font:        "'Outfit', system-ui, sans-serif",
   ease:        'cubic-bezier(0.32, 0.72, 0, 1)',
-  trans:       'all 200ms cubic-bezier(0.32, 0.72, 0, 1)',
+  trans:       'background 200ms cubic-bezier(0.32,0.72,0,1), color 200ms cubic-bezier(0.32,0.72,0,1), border-color 200ms cubic-bezier(0.32,0.72,0,1), filter 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms cubic-bezier(0.32,0.72,0,1), transform 160ms cubic-bezier(0.32,0.72,0,1)',
   r: { sm: '5px', md: '8px', lg: '10px', xl: '12px', '2xl': '16px' },
 };
 

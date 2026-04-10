@@ -170,19 +170,24 @@ function StatusCard({ title, body, action, onAction }) {
 
 function AcceptBtn({ onClick, busy }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       disabled={busy}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!busy) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         width: '100%', padding: '11px 0',
         background: busy ? t.surface3 : hov ? t.accentHover : t.accent,
         color: busy ? t.textMuted : '#000',
         border: 'none', borderRadius: t.r.lg,
         fontSize: 14, fontWeight: 600, fontFamily: t.font,
-        cursor: busy ? 'default' : 'pointer', transition: t.trans,
+        cursor: busy ? 'default' : 'pointer',
+        transform: pressed && !busy ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}
     >
       {busy ? 'Joining\u2026' : 'Accept invitation'}
@@ -192,17 +197,22 @@ function AcceptBtn({ onClick, busy }) {
 
 function ActionBtn({ children, onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '9px 20px',
         background: hov ? t.surface3 : t.surface2,
         color: t.text, border: `1px solid ${t.border}`,
         borderRadius: t.r.lg, fontSize: 13, fontWeight: 500,
-        fontFamily: t.font, cursor: 'pointer', transition: t.trans,
+        fontFamily: t.font, cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}
     >
       {children}

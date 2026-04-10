@@ -81,18 +81,23 @@ export default function AppShell() {
 
 function SignOutBtn({ onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '4px 12px',
         background: hov ? t.surface2 : 'transparent',
         color: hov ? t.textSub : t.textMuted,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r.md,
-        cursor: 'pointer', fontSize: 12, fontFamily: t.font, transition: t.trans,
+        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}
     >
       Sign out

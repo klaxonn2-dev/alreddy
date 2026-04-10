@@ -261,17 +261,23 @@ function AuthInput({ type, placeholder, value, onChange, onEnter }) {
 
 function SubmitBtn({ children, onClick, busy, disabled }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const off = disabled || busy;
   return (
     <button onClick={onClick} disabled={off}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!off) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         width: '100%', padding: '10px 0',
         background: off ? t.surface3 : hov ? t.accentHover : t.accent,
         color: off ? t.textMuted : '#000',
         border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: off ? 'default' : 'pointer', transition: t.trans,
+        cursor: off ? 'default' : 'pointer',
+        transform: pressed && !off ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}>
       {busy ? '…' : children}
     </button>

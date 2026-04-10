@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useOthers, useUpdateMyPresence, useBroadcastEvent, useEventListener } from '../liveblocks.config';
 
 const PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
@@ -6,8 +6,7 @@ const FADE_DELAY    = 1000;  // ms opaque after stroke completes
 const FADE_DURATION = 2000;  // ms to fade out (total lifetime = 3s)
 
 function getUserColor(name) {
-  const n = name || 'Anonymous';
-  return PALETTE[n.charCodeAt(0) % PALETTE.length];
+  return PALETTE[(name || 'Anonymous').charCodeAt(0) % PALETTE.length];
 }
 
 function chaikin(pts, iterations = 2) {
@@ -44,12 +43,14 @@ function drawStroke(ctx, pts, color, alpha, w, h) {
   ctx.restore();
 }
 
-export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
+export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
   const canvasRef          = useRef(null);
   const isDrawingRef       = useRef(false);
   const currentPointsRef   = useRef([]);
   const fadingStrokesRef   = useRef([]); // [{ points, color, startedAt }]
   const othersRef          = useRef([]);
+  const drawModeRef        = useRef(false);
+  const [drawMode, setDrawMode] = useState(false);
 
   const color            = getUserColor(userName);
   const others           = useOthers();
@@ -59,7 +60,19 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
   // Keep othersRef in sync for RAF loop
   useEffect(() => { othersRef.current = others; }, [others]);
 
-  // Clear on slide change
+  // Reset draw mode when exiting fullscreen
+  useEffect(() => {
+    if (!isFullscreen) {
+      drawModeRef.current = false;
+      setDrawMode(false);
+      // Stop any in-progress stroke
+      isDrawingRef.current = false;
+      currentPointsRef.current = [];
+      updateMyPresence({ currentStroke: null });
+    }
+  }, [isFullscreen, updateMyPresence]);
+
+  // Clear canvas strokes on slide change
   useEffect(() => {
     fadingStrokesRef.current = [];
     currentPointsRef.current = [];
@@ -67,6 +80,7 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
   }, [activeSlide, updateMyPresence]);
 
   // Receive completed strokes from other clients
+  // Note: Liveblocks does NOT deliver broadcasts back to sender — endDraw pushes locally
   useEventListener(({ event }) => {
     if (event.type !== 'STROKE_DONE') return;
     fadingStrokesRef.current.push({
@@ -141,7 +155,7 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
   };
 
   const startDraw = (e) => {
-    if (!drawMode) return;
+    if (!drawModeRef.current) return;
     isDrawingRef.current = true;
     currentPointsRef.current = [getPoint(e)];
   };
@@ -149,7 +163,7 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
   const onMouseMove = (e) => {
     if (!isDrawingRef.current) return;
     currentPointsRef.current.push(getPoint(e));
-    // Throttle: update presence every 2nd point
+    // Throttle: broadcast presence every 2nd point
     if (currentPointsRef.current.length % 2 === 0) {
       updateMyPresence({ currentStroke: { points: currentPointsRef.current, color } });
     }
@@ -160,7 +174,7 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
     isDrawingRef.current = false;
     const pts = currentPointsRef.current;
     if (pts.length >= 2) {
-      // Broadcast to others; add locally since Liveblocks does NOT deliver broadcasts back to sender
+      // Broadcast to others; push locally since Liveblocks does NOT deliver back to sender
       broadcastEvent({ type: 'STROKE_DONE', points: pts, color });
       fadingStrokesRef.current.push({ points: pts, color, startedAt: Date.now() });
     }
@@ -168,18 +182,64 @@ export default function DrawingCanvas({ activeSlide, drawMode, userName }) {
     updateMyPresence({ currentStroke: null });
   };
 
+  const toggleDraw = () => {
+    const next = !drawModeRef.current;
+    drawModeRef.current = next;
+    setDrawMode(next);
+  };
+
   return (
-    <canvas
-      ref={canvasRef}
-      onMouseDown={startDraw}
-      onMouseMove={onMouseMove}
-      onMouseUp={endDraw}
-      onMouseLeave={endDraw}
+    <>
+      <canvas
+        ref={canvasRef}
+        onMouseDown={startDraw}
+        onMouseMove={onMouseMove}
+        onMouseUp={endDraw}
+        onMouseLeave={endDraw}
+        style={{
+          position: 'absolute', inset: 0, width: '100%', height: '100%',
+          // Only capture pointer events in fullscreen draw mode to avoid blocking slide interaction
+          pointerEvents: drawMode && isFullscreen ? 'auto' : 'none',
+          cursor: drawMode ? 'crosshair' : 'default',
+        }}
+      />
+      {isFullscreen && (
+        <DrawToggleBtn active={drawMode} color={color} onClick={toggleDraw} />
+      )}
+    </>
+  );
+}
+
+function DrawToggleBtn({ active, color, onClick }) {
+  const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      title={active ? 'Stop drawing' : 'Draw'}
       style={{
-        position: 'absolute', inset: 0, width: '100%', height: '100%',
-        pointerEvents: drawMode ? 'auto' : 'none',
-        cursor: drawMode ? 'crosshair' : 'default',
+        position: 'absolute', bottom: 20, right: 20, zIndex: 9999,
+        width: 36, height: 36, borderRadius: 9,
+        background: active
+          ? color
+          : hov ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.1)',
+        border: active ? 'none' : '1px solid rgba(255,255,255,0.12)',
+        color: active ? '#fff' : 'rgba(255,255,255,0.75)',
+        cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transform: pressed ? 'scale(0.93)' : 'scale(1)',
+        transition: 'background 160ms cubic-bezier(0.32,0.72,0,1), transform 140ms cubic-bezier(0.32,0.72,0,1), border-color 160ms cubic-bezier(0.32,0.72,0,1)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
       }}
-    />
+    >
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </button>
   );
 }

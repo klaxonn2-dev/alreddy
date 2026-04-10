@@ -303,17 +303,22 @@ function SearchInput({ value, onChange }) {
 
 function InviteBtn({ onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
       onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '8px 16px',
         background: hov ? t.accentHover : t.accent,
         color: '#000', border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer', transition: t.trans,
+        cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}
     >
       + Invite
@@ -475,14 +480,20 @@ function ModalField({ label, children }) {
 
 function ModalPrimaryBtn({ children, onClick, disabled }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick} disabled={disabled}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!disabled) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '8px 18px', background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
         color: disabled ? t.textMuted : '#000', border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer', transition: t.trans,
+        cursor: disabled ? 'default' : 'pointer',
+        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}>
       {children}
     </button>
@@ -491,14 +502,20 @@ function ModalPrimaryBtn({ children, onClick, disabled }) {
 
 function ModalGhostBtn({ children, onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '8px 16px', background: hov ? t.surface2 : 'transparent',
         color: t.textSub, border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r.lg, fontSize: 13, fontFamily: t.font,
-        cursor: 'pointer', transition: t.trans,
+        cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
       }}>
       {children}
     </button>

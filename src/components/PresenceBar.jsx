@@ -159,8 +159,8 @@ export default function PresenceBar() {
     <div style={{ display: 'flex', alignItems: 'center', paddingLeft: 8 }}>
       <style>{`
         @keyframes tooltipIn { from { opacity:0; transform:translateX(-50%) translateY(-4px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
-        @keyframes avatarIn  { from { opacity:0; transform:scale(0.6); } to { opacity:1; transform:scale(1); } }
-        @keyframes avatarOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(0.6); } }
+        @keyframes avatarIn  { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
+        @keyframes avatarOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(0.9); } }
       `}</style>
 
       {self && (

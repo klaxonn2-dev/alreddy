@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
 
 function formatDate(iso) {
@@ -47,7 +48,7 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
         borderRadius: t.r['2xl'],
         cursor: 'pointer',
         fontFamily: t.font,
-        transform: `translateY(${revealed ? 0 : 16}px) scale(${pressed ? 0.995 : 1})`,
+        transform: `translateY(${revealed ? 0 : 16}px) scale(${pressed ? 0.98 : 1})`,
         opacity: revealed ? 1 : 0,
         filter: revealed ? 'blur(0px)' : 'blur(3px)',
         transition: [
@@ -64,20 +65,39 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
       {/* Top row */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Accent tag */}
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 5,
-          padding: '3px 8px',
-          background: hov ? bg.replace('0.1)', '0.15)') : bg,
-          borderRadius: t.r.sm,
-          border: `1px solid ${color}1a`,
-        }}>
-          <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
-          <span style={{
-            fontSize: 10, fontWeight: 600, color,
-            textTransform: 'uppercase', letterSpacing: '0.07em',
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            padding: '3px 8px',
+            background: hov ? bg.replace('0.1)', '0.15)') : bg,
+            borderRadius: t.r.sm,
+            border: `1px solid ${color}1a`,
           }}>
-            {deck.accent}
-          </span>
+            <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
+            <span style={{
+              fontSize: 10, fontWeight: 600, color,
+              textTransform: 'uppercase', letterSpacing: '0.07em',
+            }}>
+              {deck.accent}
+            </span>
+          </div>
+
+          {deck.source === 'ai' && (
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 4,
+              padding: '3px 7px',
+              background: 'rgba(139,127,255,0.08)',
+              borderRadius: t.r.sm,
+              border: '1px solid rgba(139,127,255,0.18)',
+            }}>
+              <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+                <path d="M4 0.5L4.8 3.2L7.5 4L4.8 4.8L4 7.5L3.2 4.8L0.5 4L3.2 3.2L4 0.5Z" fill="#8b7fff"/>
+              </svg>
+              <span style={{ fontSize: 10, fontWeight: 600, color: '#8b7fff', letterSpacing: '0.07em' }}>
+                AI
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Arrow — appears on hover */}
@@ -132,52 +152,140 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
   );
 }
 
-export default function DeckList({ user, projectId }) {
+export default function DeckList({ user, projectId, createPath }) {
   const [decks, setDecks] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch('/decks/manifest.json')
-      .then(r => r.json())
-      .then(data => {
-        const seen = new Set();
-        const unique = (data.decks || []).filter(d => {
-          if (seen.has(d.slug)) return false;
-          seen.add(d.slug);
-          return true;
-        });
-        setDecks(unique);
-        setLoading(false);
-      })
-      .catch(() => { setDecks([]); setLoading(false); });
-  }, []);
+    let cancelled = false;
+
+    const fetchAll = async () => {
+      const [manifestResult, dbResult] = await Promise.allSettled([
+        fetch('/decks/manifest.json').then(r => r.json()),
+        projectId
+          ? supabase
+              .from('decks')
+              .select('id, slug, title, tagline, accent, date, status')
+              .eq('project_id', projectId)
+              .order('date', { ascending: false })
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      if (cancelled) return;
+
+      const manifestDecks =
+        manifestResult.status === 'fulfilled'
+          ? (manifestResult.value.decks || []).map(d => ({ ...d, source: 'static' }))
+          : [];
+
+      const dbDecks =
+        dbResult.status === 'fulfilled' && dbResult.value?.data
+          ? dbResult.value.data.map(d => ({ ...d, source: 'ai' }))
+          : [];
+
+      // AI decks first (newest), then static. Deduplicate by slug.
+      const seen = new Set();
+      const all = [...dbDecks, ...manifestDecks].filter(d => {
+        if (seen.has(d.slug)) return false;
+        seen.add(d.slug);
+        return true;
+      });
+
+      setDecks(all);
+      setLoading(false);
+    };
+
+    fetchAll();
+    return () => { cancelled = true; };
+  }, [projectId]);
+
+  const handleClick = (deck) => {
+    navigate(deck.source === 'ai' ? `/g/${deck.slug}` : `/p/${deck.slug}`);
+  };
 
   return (
     <div style={{ flex: 1, background: t.bg, fontFamily: t.font, color: t.text }}>
-      {/* Main */}
       <main style={{ maxWidth: 1160, margin: '0 auto', padding: '48px 32px 80px' }}>
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
+          marginBottom: 28,
+        }}>
+          <div>
+            <p style={{
+              fontSize: 11, fontWeight: 600, color: t.textMuted,
+              textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0,
+            }}>
+              Presentations
+            </p>
+            <h1 style={{
+              fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em',
+              color: t.text, margin: '5px 0 0',
+            }}>
+              {loading ? '' : `${decks.length} deck${decks.length !== 1 ? 's' : ''}`}
+            </h1>
+          </div>
+          {createPath && <GenerateBtn onClick={() => navigate(createPath)} />}
+        </div>
+
         {/* Grid */}
-        {loading ? <SkeletonGrid /> : decks.length === 0 ? <EmptyState /> : <BentoGrid decks={decks} navigate={navigate} />}
+        {loading
+          ? <SkeletonGrid />
+          : decks.length === 0
+            ? <EmptyState onGenerate={createPath ? () => navigate(createPath) : null} />
+            : <BentoGrid decks={decks} onDeckClick={handleClick} />
+        }
       </main>
     </div>
   );
 }
 
-function BentoGrid({ decks, navigate }) {
+function GenerateBtn({ onClick }) {
+  const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      style={{
+        padding: '8px 14px',
+        background: hov ? t.surface3 : t.surface2,
+        color: t.textSub,
+        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        borderRadius: t.r.lg,
+        fontSize: 13, fontWeight: 500, fontFamily: t.font,
+        cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
+        display: 'flex', alignItems: 'center', gap: 6,
+      }}
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M6 1L7 4.5L10.5 6L7 7L6 10.5L5 7L1.5 6L5 5L6 1Z" fill="currentColor"/>
+      </svg>
+      Generate with AI
+    </button>
+  );
+}
+
+function BentoGrid({ decks, onDeckClick }) {
   const [featured, ...rest] = decks;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Row 1 */}
       <div style={{ display: 'grid', gridTemplateColumns: rest[0] ? '2fr 1fr' : '1fr', gap: 10 }}>
-        <DeckCard deck={featured} featured delay={0} onClick={() => navigate(`/p/${featured.slug}`)} />
-        {rest[0] && <DeckCard deck={rest[0]} delay={80} onClick={() => navigate(`/p/${rest[0].slug}`)} />}
+        <DeckCard deck={featured} featured delay={0} onClick={() => onDeckClick(featured)} />
+        {rest[0] && <DeckCard deck={rest[0]} delay={80} onClick={() => onDeckClick(rest[0])} />}
       </div>
       {/* Remaining */}
       {rest.length > 1 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {rest.slice(1).map((deck, i) => (
-            <DeckCard key={deck.slug} deck={deck} delay={(i + 2) * 70} onClick={() => navigate(`/p/${deck.slug}`)} />
+            <DeckCard key={deck.slug} deck={deck} delay={(i + 2) * 70} onClick={() => onDeckClick(deck)} />
           ))}
         </div>
       )}
@@ -217,7 +325,7 @@ function SkeletonCard({ tall = false }) {
           <div style={{
             position: 'absolute', inset: 0,
             background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent)',
-            animation: `shimmer 1.8s ${i * 0.12}s ease-in-out infinite`,
+            animation: `shimmer 1.8s ${i * 0.12}s linear infinite`,
           }} />
         </div>
       ))}
@@ -225,11 +333,11 @@ function SkeletonCard({ tall = false }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({ onGenerate }) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: 'center', gap: 10,
+      justifyContent: 'center', gap: 14,
       padding: '72px 40px',
       border: `1px dashed ${t.border}`,
       borderRadius: t.r['2xl'],
@@ -244,8 +352,39 @@ function EmptyState() {
           <path d="M4 7h8M4 10h5" stroke={t.textMuted} strokeWidth="1.3" strokeLinecap="round"/>
         </svg>
       </div>
-      <p style={{ fontSize: 13, color: t.textMuted, margin: 0 }}>No decks in manifest.json</p>
+      <p style={{ fontSize: 13, color: t.textMuted, margin: 0 }}>No decks yet</p>
+      {onGenerate && (
+        <EmptyGenerateBtn onClick={onGenerate} />
+      )}
     </div>
   );
 }
 
+function EmptyGenerateBtn({ onClick }) {
+  const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      style={{
+        padding: '8px 16px',
+        background: hov ? t.accentHover : t.accent,
+        color: '#000', border: 'none', borderRadius: t.r.lg,
+        fontSize: 13, fontWeight: 600, fontFamily: t.font,
+        cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans,
+        display: 'flex', alignItems: 'center', gap: 6,
+      }}
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M6 1L7 4.5L10.5 6L7 7L6 10.5L5 7L1.5 6L5 5L6 1Z" fill="currentColor"/>
+      </svg>
+      Generate with AI
+    </button>
+  );
+}

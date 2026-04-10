@@ -51,5 +51,5 @@ export default function ProjectView() {
     );
   }
 
-  return <DeckList user={user} projectId={project.id} />;
+  return <DeckList user={user} projectId={project.id} createPath={`/app/${orgSlug}/${projectSlug}/create`} />;
 }

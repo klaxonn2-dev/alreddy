@@ -300,16 +300,21 @@ function SettingsInput({ value, onChange, onEnter }) {
 
 function SaveBtn({ children, onClick, busy, disabled }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const off = disabled || busy;
   return (
     <button onClick={onClick} disabled={off}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => { if (!off) setPressed(true); }}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '8px 16px',
         background: off ? t.surface3 : hov ? t.accentHover : t.accent,
         color: off ? t.textMuted : '#000', border: 'none',
         borderRadius: t.r.md, fontSize: 12, fontWeight: 600,
         fontFamily: t.font, cursor: off ? 'default' : 'pointer',
+        transform: pressed && !off ? 'scale(0.97)' : 'scale(1)',
         transition: t.trans, whiteSpace: 'nowrap',
       }}>
       {busy ? '…' : children}
@@ -319,16 +324,22 @@ function SaveBtn({ children, onClick, busy, disabled }) {
 
 function DangerBtn({ children, onClick }) {
   const [hov, setHov] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
       style={{
         padding: '7px 16px',
         background: hov ? '#f56565' : 'transparent',
         color: hov ? '#000' : '#f56565',
         border: '1px solid #f56565', borderRadius: t.r.md,
         fontSize: 12, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer', transition: t.trans, whiteSpace: 'nowrap',
+        cursor: 'pointer',
+        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        transition: t.trans, whiteSpace: 'nowrap',
       }}>
       {children}
     </button>

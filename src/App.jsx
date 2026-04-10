@@ -17,6 +17,8 @@ import OrgMembers    from './pages/OrgMembers';
 import InvitePage    from './pages/InvitePage';
 import OrgSettings     from './pages/OrgSettings';
 import ProjectSettings from './pages/ProjectSettings';
+import GeneratedViewer from './components/GeneratedViewer';
+import CreateDeckPage  from './pages/CreateDeckPage';
 
 // Redirects /viewer/:slug → /p/:slug for backward compatibility
 function ViewerRedirect() {
@@ -55,6 +57,7 @@ export default function App() {
           <Route path="/"             element={<LandingPage />} />
           <Route path="/login"        element={<AuthPage />} />
           <Route path="/p/:slug"      element={<ViewerPage />} />
+          <Route path="/g/:slug"      element={<GeneratedViewer />} />
           <Route path="/viewer/:slug" element={<ViewerRedirect />} />
           <Route path="/invite/:token" element={<InvitePage />} />
 
@@ -70,6 +73,7 @@ export default function App() {
                 <Route path=":projectSlug">
                   <Route index                      element={<ProjectView />} />
                   <Route path="settings"            element={<ProjectSettings />} />
+                  <Route path="create"              element={<CreateDeckPage />} />
                 </Route>
               </Route>
             </Route>

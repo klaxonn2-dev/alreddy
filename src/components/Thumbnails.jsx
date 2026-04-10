@@ -453,7 +453,7 @@ function SkeletonOverlay({ src }) {
         position:   'absolute',
         top: 0, bottom: 0, left: '-100%', width: '60%',
         background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.055) 50%, transparent 100%)',
-        animation:  'shimmer 1.5s ease-in-out infinite',
+        animation:  'shimmer 1.5s linear infinite',
       }} />
     </div>
   );
