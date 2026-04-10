@@ -24,6 +24,7 @@ export default function Viewer({ slug, user }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
+  const [drawMode,    setDrawMode]    = useState(false);
   const [thumbVersion, setThumbVersion] = useState(() => Number(localStorage.getItem('thumbV') || 2));
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
@@ -184,6 +185,7 @@ export default function Viewer({ slug, user }) {
       const fs = !!document.fullscreenElement;
       setIsFullscreen(fs);
       if (!fs) {
+        setDrawMode(false);
         if (isJoinedRef.current && !suppressLeaveDialogRef.current && !showLeaveConfirmRef.current) {
           // Co-presenter exited via Escape — ask if they want to leave
           showLeaveConfirmRef.current = true;
@@ -498,6 +500,10 @@ export default function Viewer({ slug, user }) {
   const active    = localSlide;
   const total     = slideCount;
   const userName  = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Anonymous';
+  const DRAW_PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
+  const drawColor = DRAW_PALETTE[(userName || 'Anonymous').charCodeAt(0) % DRAW_PALETTE.length];
+  const toggleDraw = useCallback(() => setDrawMode(d => !d), []);
+
   const navPrev = () => { if (!isParticipant) return; const p = Math.max(active - 1, 0); if (p !== active) goToSlide(p); };
   const navNext = () => { if (!isParticipant) return; const n = Math.min(active + 1, total - 1); if (n !== active) goToSlide(n); };
 
@@ -640,6 +646,9 @@ export default function Viewer({ slug, user }) {
               onPrev={navPrev}
               onNext={navNext}
               onExit={handleExitFS}
+              drawMode={drawMode}
+              onToggleDraw={toggleDraw}
+              drawColor={drawColor}
             />
           )}
           {showLeaveConfirm && (
@@ -791,7 +800,7 @@ function LiveDot() {
   return (
     <div style={{ position: 'relative', width: 6, height: 6, flexShrink: 0 }}>
       <style>{`@keyframes lb-pulse{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(2.2);opacity:0}}`}</style>
-      <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: t.accent, opacity: 0.4, animation: 'lb-pulse 1.8s linear infinite' }} />
+      <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: t.accent, opacity: 0.4, animation: 'lb-pulse 1.8s ease-in-out infinite' }} />
       <div style={{ position: 'absolute', inset: 1, borderRadius: '50%', background: t.accent }} />
     </div>
   );
@@ -1034,7 +1043,7 @@ function runConfetti() {
   requestAnimationFrame(frame);
 }
 
-function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExit }) {
+function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExit, drawMode, onToggleDraw, drawColor }) {
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef(null);
   const pillRef = useRef(null);
@@ -1120,6 +1129,14 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
         </svg>
       </FSButton>
 
+      <FSButton onClick={onToggleDraw} title={drawMode ? 'Stop drawing' : 'Draw'} active={drawMode} activeColor={drawColor}>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </FSButton>
+
+      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.07)', margin: '0 3px' }} />
+
       <FSButton onClick={onExit} title="Exit fullscreen (Esc)">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
           <path d="M1.5 4.5V1.5h3M7.5 1.5h3v3M10.5 7.5v3h-3M4.5 10.5h-3v-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
@@ -1167,7 +1184,7 @@ function ToastItem({ name, avatar, message, leaving }) {
       backdropFilter: 'blur(28px)',
       WebkitBackdropFilter: 'blur(28px)',
       boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.07), 0 12px 48px rgba(0,0,0,0.8)',
-      animation: leaving ? 'toastOut 250ms ease-out forwards' : 'toastIn 250ms cubic-bezier(0.32,0.72,0,1)',
+      animation: leaving ? 'toastOut 300ms ease forwards' : 'toastIn 250ms cubic-bezier(0.32,0.72,0,1)',
       whiteSpace: 'nowrap',
     }}>
       <div style={{
