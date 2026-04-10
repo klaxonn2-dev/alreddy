@@ -19,8 +19,12 @@ export default function AppRedirect() {
       .order('joined_at', { ascending: true })
       .limit(1)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!isMounted) return;
+        if (error) {
+          console.error('AppRedirect: failed to fetch org membership', error);
+          return;
+        }
         if (data?.organizations?.slug) {
           navigate(`/app/${data.organizations.slug}`, { replace: true });
         } else {
