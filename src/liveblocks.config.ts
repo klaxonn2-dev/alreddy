@@ -7,7 +7,6 @@ type Presence = {
   avatar: string;
   role: string;
   userId: string | null;
-  currentStroke: { points: { x: number; y: number }[]; color: string } | null;
 };
 
 type Storage = {
@@ -24,8 +23,7 @@ type UserMeta = {
 };
 
 type RoomEvent =
-  | { type: 'CONFETTI'; seed: number }
-  | { type: 'STROKE_DONE'; points: { x: number; y: number }[]; color: string };
+  | { type: 'CONFETTI'; seed: number };
 
 const client = createClient({
   publicApiKey: import.meta.env.VITE_LIVEBLOCKS_PUBLIC_KEY,

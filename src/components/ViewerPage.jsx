@@ -22,7 +22,6 @@ export default function ViewerPage() {
         avatar,
         role: '',
         userId,
-        currentStroke: null,
       }}
       initialStorage={{
         currentSlide: 0,

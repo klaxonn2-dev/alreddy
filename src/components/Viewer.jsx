@@ -7,7 +7,6 @@ import SlideFrame from './SlideFrame';
 import Thumbnails from './Thumbnails';
 import PresenceBar from './PresenceBar';
 import CursorOverlay from './CursorOverlay';
-import DrawingCanvas from './DrawingCanvas';
 import ConfirmDialog from './ConfirmDialog';
 
 function loadSavedOrder(slug) {
@@ -25,7 +24,6 @@ export default function Viewer({ slug, user }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
-  // draw mode is now managed inside DrawingCanvas
   const [thumbVersion, setThumbVersion] = useState(() => Number(localStorage.getItem('thumbV') || 2));
   const SIDEBAR_BP = 960;
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
@@ -631,11 +629,7 @@ export default function Viewer({ slug, user }) {
               setTimeout(() => setDeckReady(true), delay);
             }} initialOrder={slideOrder} />
             <CursorOverlay />
-            <DrawingCanvas
-              activeSlide={active}
-              isFullscreen={isFullscreen}
-              userName={userName}
-            />
+
           </div>
 
           {isFullscreen && (
