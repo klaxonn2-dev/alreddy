@@ -25,18 +25,20 @@ export default function OrgDashboard() {
       .select('id, slug, name, plan_limits')
       .eq('slug', orgSlug)
       .single()
-      .then(({ data }) => {
-        if (data) setOrg(data);
+      .then(({ data, error }) => {
+        if (error || !data) { setLoading(false); return Promise.reject(error); }
+        setOrg(data);
         return supabase
           .from('projects')
           .select('id, slug, name, description, created_at')
-          .eq('org_id', data?.id)
+          .eq('org_id', data.id)
           .order('created_at', { ascending: true });
       })
       .then(({ data }) => {
         if (data) setProjects(data);
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
   }, [orgSlug, user]);
 
   return (
@@ -136,7 +138,8 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
       .select('id, slug, name, description, created_at')
       .single();
     if (err) { setError(err.message); setBusy(false); return; }
-    await supabase.from('project_members').insert({ project_id: data.id, user_id: user.id, role: 'admin', invited_by: user.id });
+    const { error: pmErr } = await supabase.from('project_members').insert({ project_id: data.id, user_id: user.id, role: 'admin', invited_by: user.id });
+    if (pmErr) { setError(pmErr.message); setBusy(false); return; }
     onCreate(data);
   };
 
