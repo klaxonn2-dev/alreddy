@@ -1,45 +1,81 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
-import { useStorage, useMutation } from '../liveblocks.config';
+import { useRef, useEffect, useState } from 'react';
+import { useOthers, useUpdateMyPresence, useBroadcastEvent, useEventListener } from '../liveblocks.config';
 
-export default function DrawingCanvas({ activeSlide, isParticipant }) {
-  const canvasRef = useRef(null);
-  const isDrawingRef = useRef(false);
-  const currentPointsRef = useRef([]);
+const PALETTE = ['#9b8fff', '#ff8ac1', '#6eb5ff', '#b5e85a', '#ff7a5a', '#5ac8f5'];
+const FADE_DELAY    = 1000;  // ms opaque after stroke completes
+const FADE_DURATION = 2000;  // ms to fade out (total lifetime = 3s)
+
+function getUserColor(name) {
+  return PALETTE[(name || '').charCodeAt(0) % PALETTE.length];
+}
+
+function chaikin(pts, iterations = 2) {
+  if (pts.length < 3) return pts;
+  let result = pts;
+  for (let iter = 0; iter < iterations; iter++) {
+    const out = [result[0]];
+    for (let i = 0; i < result.length - 1; i++) {
+      const p0 = result[i], p1 = result[i + 1];
+      out.push({ x: 0.75 * p0.x + 0.25 * p1.x, y: 0.75 * p0.y + 0.25 * p1.y });
+      out.push({ x: 0.25 * p0.x + 0.75 * p1.x, y: 0.25 * p0.y + 0.75 * p1.y });
+    }
+    out.push(result[result.length - 1]);
+    result = out;
+  }
+  return result;
+}
+
+function drawStroke(ctx, pts, color, alpha, w, h) {
+  const smoothed = chaikin(pts);
+  if (smoothed.length < 2) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(smoothed[0].x * w, smoothed[0].y * h);
+  for (let i = 1; i < smoothed.length; i++) {
+    ctx.lineTo(smoothed[i].x * w, smoothed[i].y * h);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+export default function DrawingCanvas({ activeSlide, isFullscreen, userName }) {
+  const canvasRef          = useRef(null);
+  const isDrawingRef       = useRef(false);
+  const currentPointsRef   = useRef([]);
+  const fadingStrokesRef   = useRef([]); // [{ points, color, startedAt }]
+  const othersRef          = useRef([]);
+  const drawModeRef        = useRef(false);
   const [drawMode, setDrawMode] = useState(false);
 
-  const strokes = useStorage((root) => root.strokes);
+  const color            = getUserColor(userName);
+  const others           = useOthers();
+  const updateMyPresence = useUpdateMyPresence();
+  const broadcastEvent   = useBroadcastEvent();
 
-  const addStroke = useMutation(({ storage }, stroke) => {
-    storage.get('strokes').push(stroke);
-  }, []);
+  // Keep othersRef in sync for RAF loop
+  useEffect(() => { othersRef.current = others; }, [others]);
 
-  const clearStrokes = useMutation(({ storage }) => {
-    storage.get('strokes').clear();
-  }, []);
-
-  // Re-render all strokes when storage changes
+  // Clear on slide change
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !strokes) return;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    fadingStrokesRef.current = [];
+    currentPointsRef.current = [];
+    updateMyPresence({ currentStroke: null });
+  }, [activeSlide, updateMyPresence]);
 
-    strokes
-      .filter((s) => s.slideIndex === activeSlide)
-      .forEach((stroke) => {
-        if (stroke.points.length < 2) return;
-        ctx.beginPath();
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = stroke.width;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.moveTo(stroke.points[0].x * canvas.width, stroke.points[0].y * canvas.height);
-        for (let i = 1; i < stroke.points.length; i++) {
-          ctx.lineTo(stroke.points[i].x * canvas.width, stroke.points[i].y * canvas.height);
-        }
-        ctx.stroke();
-      });
-  }, [strokes, activeSlide]);
+  // Receive completed strokes from other clients
+  useEventListener(({ event }) => {
+    if (event.type !== 'STROKE_DONE') return;
+    fadingStrokesRef.current.push({
+      points: event.points,
+      color: event.color,
+      startedAt: Date.now(),
+    });
+  });
 
   // Resize canvas to fill container
   useEffect(() => {
@@ -56,6 +92,47 @@ export default function DrawingCanvas({ activeSlide, isParticipant }) {
     return () => ro.disconnect();
   }, []);
 
+  // RAF render loop — runs once, reads all state from refs
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let rafId;
+
+    const render = () => {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const now = Date.now();
+
+      // Others' in-progress strokes
+      for (const other of othersRef.current) {
+        const s = other.presence?.currentStroke;
+        if (!s?.points?.length) continue;
+        const otherColor = getUserColor(other.presence?.name || '');
+        drawStroke(ctx, s.points, otherColor, 1, w, h);
+      }
+
+      // Own in-progress stroke
+      if (currentPointsRef.current.length >= 2) {
+        drawStroke(ctx, currentPointsRef.current, color, 1, w, h);
+      }
+
+      // Fading completed strokes
+      fadingStrokesRef.current = fadingStrokesRef.current.filter(({ points, color: c, startedAt }) => {
+        const age = now - startedAt;
+        if (age >= FADE_DELAY + FADE_DURATION) return false;
+        const alpha = Math.max(0, 1 - Math.max(0, age - FADE_DELAY) / FADE_DURATION);
+        drawStroke(ctx, points, c, alpha, w, h);
+        return true;
+      });
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, [color]); // color is stable (derived from userName)
+
   const getPoint = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
     return {
@@ -64,86 +141,71 @@ export default function DrawingCanvas({ activeSlide, isParticipant }) {
     };
   };
 
-  const startDraw = useCallback((e) => {
-    if (!drawMode || !isParticipant) return;
+  const startDraw = (e) => {
+    if (!drawModeRef.current) return;
     isDrawingRef.current = true;
     currentPointsRef.current = [getPoint(e)];
-  }, [drawMode, isParticipant]);
+  };
 
-  const draw = useCallback((e) => {
+  const onMouseMove = (e) => {
     if (!isDrawingRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const point = getPoint(e);
-    const pts = currentPointsRef.current;
-    currentPointsRef.current.push(point);
-
-    if (pts.length >= 1) {
-      ctx.beginPath();
-      ctx.strokeStyle = '#FF6B9D';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.moveTo(pts[pts.length - 1].x * canvas.width, pts[pts.length - 1].y * canvas.height);
-      ctx.lineTo(point.x * canvas.width, point.y * canvas.height);
-      ctx.stroke();
+    currentPointsRef.current.push(getPoint(e));
+    // Throttle: update presence every 2nd point
+    if (currentPointsRef.current.length % 2 === 0) {
+      updateMyPresence({ currentStroke: { points: currentPointsRef.current, color } });
     }
-  }, []);
+  };
 
-  const endDraw = useCallback(() => {
+  const endDraw = () => {
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
     const pts = currentPointsRef.current;
-    if (pts.length > 1) {
-      addStroke({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        points: pts,
-        color: '#FF6B9D',
-        width: 3,
-        slideIndex: activeSlide,
-      });
+    if (pts.length >= 2) {
+      // Broadcast to others; add locally since Liveblocks does NOT deliver broadcasts back to sender
+      broadcastEvent({ type: 'STROKE_DONE', points: pts, color });
+      fadingStrokesRef.current.push({ points: pts, color, startedAt: Date.now() });
     }
     currentPointsRef.current = [];
-  }, [addStroke, activeSlide]);
+    updateMyPresence({ currentStroke: null });
+  };
+
+  const toggleDraw = () => {
+    const next = !drawModeRef.current;
+    drawModeRef.current = next;
+    setDrawMode(next);
+  };
 
   return (
     <>
       <canvas
         ref={canvasRef}
         onMouseDown={startDraw}
-        onMouseMove={draw}
+        onMouseMove={onMouseMove}
         onMouseUp={endDraw}
         onMouseLeave={endDraw}
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%',
-          pointerEvents: drawMode && isParticipant ? 'auto' : 'none',
-          cursor: drawMode && isParticipant ? 'crosshair' : 'default',
+          pointerEvents: drawMode ? 'auto' : 'none',
+          cursor: drawMode ? 'crosshair' : 'default',
         }}
       />
-      {isParticipant && (
-        <div style={{
-          position: 'absolute', bottom: 16, right: 16,
-          display: 'flex', gap: 8, zIndex: 10,
-        }}>
-          <button
-            onClick={() => setDrawMode((d) => !d)}
-            style={{
-              padding: '6px 14px', border: 'none', borderRadius: 6, fontSize: 13,
-              background: drawMode ? '#FF6B9D' : '#2a2a2a',
-              color: drawMode ? '#fff' : '#888', cursor: 'pointer',
-            }}
-          >
-            ✏️ {drawMode ? 'Drawing' : 'Draw'}
-          </button>
-          <button
-            onClick={clearStrokes}
-            style={{
-              padding: '6px 14px', border: 'none', borderRadius: 6,
-              background: '#2a2a2a', color: '#666', cursor: 'pointer', fontSize: 13,
-            }}
-          >
-            Clear
-          </button>
-        </div>
+      {isFullscreen && (
+        <button
+          onClick={toggleDraw}
+          title={drawMode ? 'Stop drawing' : 'Draw'}
+          style={{
+            position: 'absolute', bottom: 16, right: 16, zIndex: 10,
+            width: 36, height: 36, borderRadius: 8, border: 'none',
+            background: drawMode ? color : 'rgba(255,255,255,0.12)',
+            color: drawMode ? '#fff' : 'rgba(255,255,255,0.7)',
+            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            transition: 'background 150ms ease, color 150ms ease',
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
       )}
     </>
   );
