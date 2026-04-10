@@ -207,6 +207,13 @@ export default function Viewer({ slug, user }) {
     }
   }, [presenterId, presenterConnectionId, others, joined, self, isJoined, promote]);
 
+  // Exit fullscreen for everyone when session ends
+  useEffect(() => {
+    if (!sessionActive && isFullscreen) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, [sessionActive, isFullscreen]);
+
   // Auto-end: if all participants go offline, end the session after a grace period.
   // Covers: presenter closes tab with no co-presenters, everyone leaves simultaneously,
   // and zombie sessions found when joining an abandoned room.
