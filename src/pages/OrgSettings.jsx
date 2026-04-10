@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,7 @@ export default function OrgSettings() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const savedTimerRef = useRef(null);
 
   useEffect(() => {
     if (!orgSlug || !user) return;
@@ -41,8 +42,12 @@ export default function OrgSettings() {
     load();
   }, [orgSlug, user]);
 
+  useEffect(() => {
+    return () => { if (savedTimerRef.current) clearTimeout(savedTimerRef.current); };
+  }, []);
+
   const handleSaveName = async () => {
-    if (!name.trim() || name === org.name) return;
+    if (!org || !name.trim() || name === org.name) return;
     setSaving(true);
     setError('');
     const { error: err } = await supabase
@@ -52,7 +57,8 @@ export default function OrgSettings() {
     if (err) { setError(err.message); setSaving(false); return; }
     setOrg(prev => ({ ...prev, name: name.trim() }));
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     setSaving(false);
   };
 
@@ -64,6 +70,11 @@ export default function OrgSettings() {
   };
 
   if (loading) return <Spinner />;
+  if (!org) return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: t.textMuted, fontSize: 14, fontFamily: t.font }}>
+      Organization not found.
+    </div>
+  );
 
   const limits = org.plan_limits || { max_projects: 1, max_members: 5 };
 
