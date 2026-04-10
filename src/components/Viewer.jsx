@@ -408,14 +408,14 @@ export default function Viewer({ slug, user }) {
         </div>
       </div>
       {showResumeGate && (
-        <ResumeGate onResume={handleEnterFullscreen} />
+        <ResumeGate onResume={handleEnterFullscreen} onEnd={endPresentation} />
       )}
     </div>
   );
 }
 
 /* ── Resume gate (shown after reload when presenter not in fullscreen) ── */
-function ResumeGate({ onResume }) {
+function ResumeGate({ onResume, onEnd }) {
   return (
     <div
       onClick={onResume}
@@ -437,6 +437,19 @@ function ResumeGate({ onResume }) {
       <span style={{ fontSize: 15, fontWeight: 600, color: '#fff', fontFamily: t.font }}>
         Click to resume presentation
       </span>
+      <button
+        onClick={(e) => { e.stopPropagation(); onEnd(); }}
+        style={{
+          marginTop: 4, background: 'none', border: 'none', cursor: 'pointer',
+          fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.35)',
+          fontFamily: t.font, padding: '4px 8px',
+          transition: 'color 150ms ease',
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; }}
+      >
+        End presentation
+      </button>
     </div>
   );
 }
