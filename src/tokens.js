@@ -8,6 +8,7 @@ export const t = {
   border:      '#252525',   // solid borders — no rgba
   borderHover: '#2e2e2e',
   accent:      '#f06840',   // single accent — coral
+  accentHover: '#d45830',   // darkened hover shade
   accentDim:   'rgba(240,104,64,0.12)',
   text:        '#f2f2f2',
   textSub:     '#888888',

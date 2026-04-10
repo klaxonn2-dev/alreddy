@@ -50,6 +50,7 @@ export default function OnboardingPage() {
       navigate(`/app/${org.slug}/${project.slug}`, { replace: true });
     } catch (err) {
       setError(err.message || 'Something went wrong.');
+    } finally {
       setBusy(false);
     }
   };
@@ -93,7 +94,7 @@ export default function OnboardingPage() {
             />
             {orgName && (
               <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-                URL: alreddy.vercel.app/app/<strong style={{ color: t.textSub }}>{orgSlug || '…'}</strong>
+                URL: {window.location.host}/app/<strong style={{ color: t.textSub }}>{orgSlug || '…'}</strong>
               </p>
             )}
           </div>
@@ -176,7 +177,7 @@ function PrimaryBtn({ children, onClick, disabled }) {
       onMouseLeave={() => setHov(false)}
       style={{
         padding: '9px 20px',
-        background: disabled ? t.surface3 : hov ? '#d45830' : t.accent,
+        background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
         color: disabled ? t.textMuted : '#000',
         border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
