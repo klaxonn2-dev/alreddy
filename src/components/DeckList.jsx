@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
 
 function formatDate(iso) {
@@ -136,7 +135,6 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
 export default function DeckList({ user, projectId }) {
   const [decks, setDecks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [signingOut, setSigningOut] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -155,52 +153,10 @@ export default function DeckList({ user, projectId }) {
       .catch(() => { setDecks([]); setLoading(false); });
   }, []);
 
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    await supabase.auth.signOut();
-  };
-
-  const firstName = user.user_metadata?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'there';
-
   return (
-    <div style={{ minHeight: '100dvh', background: t.bg, fontFamily: t.font, color: t.text }}>
-      {/* Header — solid, no blur */}
-      <header style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 32px',
-        height: 52,
-        background: t.bg,
-        borderBottom: `1px solid ${t.border}`,
-      }}>
-        <img src="/logo.png" alt="Hily" style={{ height: 22 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 12, color: t.textMuted }}>{user.email}</span>
-          <GhostButton onClick={handleSignOut} disabled={signingOut}>
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </GhostButton>
-        </div>
-      </header>
-
+    <div style={{ flex: 1, background: t.bg, fontFamily: t.font, color: t.text }}>
       {/* Main */}
       <main style={{ maxWidth: 1160, margin: '0 auto', padding: '48px 32px 80px' }}>
-        {/* Page header */}
-        <div style={{ marginBottom: 40 }}>
-          <p style={{
-            fontSize: 11, fontWeight: 600, color: t.textMuted,
-            textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8,
-          }}>
-            Presentation library
-          </p>
-          <h1 style={{
-            fontSize: 28, fontWeight: 700,
-            letterSpacing: '-0.03em', lineHeight: 1.15,
-            color: t.text, margin: 0,
-          }}>
-            Hi, {firstName}.
-          </h1>
-        </div>
-
         {/* Grid */}
         {loading ? <SkeletonGrid /> : decks.length === 0 ? <EmptyState /> : <BentoGrid decks={decks} navigate={navigate} />}
       </main>
@@ -293,25 +249,3 @@ function EmptyState() {
   );
 }
 
-function GhostButton({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        padding: '4px 12px',
-        background: hov ? t.surface2 : 'transparent',
-        color: hov ? t.textSub : t.textMuted,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.md,
-        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
-        transition: t.trans, opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
