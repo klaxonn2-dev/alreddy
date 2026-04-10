@@ -24,6 +24,8 @@ export default function Viewer({ slug, user }) {
   const [localSlide,  setLocalSlide]  = useState(0); // tracks current slide from iframe events
   const [userRole,    setUserRole]    = useState('viewer');
   const [drawMode,    setDrawMode]    = useState(false);
+  const SIDEBAR_BP = 960;
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= SIDEBAR_BP);
   const containerRef  = useRef(null);
   const frameRef      = useRef(null);
   const endTimerRef   = useRef(null);
@@ -153,6 +155,13 @@ export default function Viewer({ slug, user }) {
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // Auto-collapse sidebar below breakpoint
+  useEffect(() => {
+    const handler = () => setSidebarOpen(window.innerWidth >= SIDEBAR_BP);
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
   }, []);
 
   useEffect(() => {
@@ -323,7 +332,8 @@ export default function Viewer({ slug, user }) {
           padding: '0 16px', flexShrink: 0, gap: 12, zIndex: 10,
         }}>
           {/* Left */}
-          <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+            <SidebarToggle open={sidebarOpen} onClick={() => setSidebarOpen(o => !o)} />
             <MenuButton />
           </div>
 
@@ -378,7 +388,7 @@ export default function Viewer({ slug, user }) {
 
       {/* Main */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {!isFullscreen && (
+        {!isFullscreen && sidebarOpen && (
           <Thumbnails
             slug={slug}
             slideCount={slideCount}
@@ -627,6 +637,36 @@ function MenuItem({ label, isLast, onClick }) {
         {label}
       </button>
     </>
+  );
+}
+
+function SidebarToggle({ open, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      title={open ? 'Hide sidebar' : 'Show sidebar'}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 32, borderRadius: t.r.md, flexShrink: 0,
+        background: open ? t.surface3 : hov ? t.surface3 : t.surface2,
+        border: `1px solid ${t.border}`,
+        color: open ? t.textSub : hov ? t.textSub : t.textMuted,
+        cursor: 'pointer', transition: t.trans,
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+        <rect x="0.75" y="0.75" width="13.5" height="13.5" rx="2.25" stroke="currentColor" strokeWidth="1.25"/>
+        <line x1="4.75" y1="0.75" x2="4.75" y2="14.25" stroke="currentColor" strokeWidth="1.25"/>
+        {open && <>
+          <line x1="6.75" y1="4.5"  x2="13" y2="4.5"  stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.45"/>
+          <line x1="6.75" y1="7.5"  x2="13" y2="7.5"  stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.45"/>
+          <line x1="6.75" y1="10.5" x2="11" y2="10.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.45"/>
+        </>}
+      </svg>
+    </button>
   );
 }
 
