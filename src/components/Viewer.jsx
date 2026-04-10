@@ -73,6 +73,7 @@ export default function Viewer({ slug, user }) {
   const startPresentation = useMutation(({ storage, self: me }) => {
     storage.set('presenterId', user.id);
     storage.set('presenterConnectionId', me.connectionId);
+    storage.set('currentSlide', 0);
     storage.get('joined').clear();
   }, [user.id]);
 
@@ -298,6 +299,8 @@ export default function Viewer({ slug, user }) {
   const handleStartPresentation = () => {
     // Call fullscreen FIRST — must stay within the user-gesture call stack
     containerRef.current?.requestFullscreen?.().catch(() => {});
+    frameRef.current?.goTo(0);
+    setLocalSlide(0);
     startPresentation();
   };
 
