@@ -64,11 +64,12 @@ export default function OrgMembers() {
 
   async function handleRoleChange(userId, newRole) {
     if (!canEdit) return;
-    await supabase
+    const { error } = await supabase
       .from('org_members')
       .update({ role: newRole })
       .eq('org_id', org.id)
       .eq('user_id', userId);
+    if (error) { console.error('Failed to update role:', error); return; }
     setMembers(prev => prev.map(m =>
       m.user_id === userId ? { ...m, role: newRole } : m
     ));
@@ -77,11 +78,12 @@ export default function OrgMembers() {
   async function handleRemove(userId) {
     if (!canEdit) return;
     if (!confirm('Remove this member from the organization?')) return;
-    await supabase
+    const { error } = await supabase
       .from('org_members')
       .delete()
       .eq('org_id', org.id)
       .eq('user_id', userId);
+    if (error) { console.error('Failed to remove member:', error); return; }
     setMembers(prev => prev.filter(m => m.user_id !== userId));
   }
 
@@ -349,9 +351,10 @@ function InviteModal({ org, projects, user, onClose }) {
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    navigator.clipboard.writeText(link).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
   };
 
   return (
