@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useStorage, useMutation, useSelf, useOthers, useUpdateMyPresence, useBroadcastEvent, useEventListener } from '../liveblocks.config';
 import { t } from '../tokens';
@@ -705,8 +706,9 @@ function LiveDot() {
 
 /* ── Shared buttons ─────────────────────────────────────── */
 function MenuButton({ onClearThumbCache }) {
-  const [open, setOpen] = useState(false);
-  const [hov,  setHov]  = useState(false);
+  const [open,       setOpen]       = useState(false);
+  const [hov,        setHov]        = useState(false);
+  const [showLogout, setShowLogout] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -716,10 +718,15 @@ function MenuButton({ onClearThumbCache }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    window.location.href = '/';
+  };
+
   const mainItems = [
     { label: 'Home',    action: () => { window.location.href = '/'; } },
     { label: 'Admin',   action: () => { window.location.href = '/admin.html'; } },
-    { label: 'Log out', action: async () => { await supabase.auth.signOut(); window.location.href = '/'; } },
+    { label: 'Log out', action: () => { setShowLogout(true); } },
   ];
 
   const devItems = [
@@ -754,6 +761,86 @@ function MenuButton({ onClearThumbCache }) {
           <MenuItemFlyout label="Development" items={devItems} onSelect={(action) => { setOpen(false); action(); }} />
         </div>
       )}
+      {showLogout && createPortal(
+        <ConfirmLogoutDialog onConfirm={handleLogout} onCancel={() => setShowLogout(false)} />,
+        document.body
+      )}
+    </div>
+  );
+}
+
+function ConfirmLogoutDialog({ onConfirm, onCancel }) {
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      onClick={onCancel}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 9999,
+        background: 'rgba(0,0,0,0.6)',
+        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: t.surface1, border: `1px solid ${t.border}`,
+          borderRadius: 16, padding: '28px 28px 24px',
+          width: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+          display: 'flex', flexDirection: 'column', gap: 20,
+        }}
+      >
+        <div style={{
+          width: 44, height: 44, borderRadius: '50%',
+          background: 'rgba(255,107,107,0.12)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M7 3H3.5A.5.5 0 0 0 3 3.5v13a.5.5 0 0 0 .5.5H7M13 6l4 4-4 4M7 10h10" stroke="#ff6b6b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 16, fontWeight: 600, color: t.text, fontFamily: t.font }}>Log out?</span>
+          <span style={{ fontSize: 13, color: t.textMuted, fontFamily: t.font, lineHeight: 1.55 }}>
+            You will be signed out and redirected to the login page.
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button
+            onClick={onCancel}
+            style={{
+              padding: '8px 16px', borderRadius: t.r.md,
+              background: t.surface3, border: `1px solid ${t.border}`,
+              color: t.textSub, fontSize: 13, fontWeight: 500,
+              fontFamily: t.font, cursor: 'pointer', transition: t.trans,
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => { setLoading(true); await onConfirm(); }}
+            disabled={loading}
+            style={{
+              padding: '8px 18px', borderRadius: t.r.md,
+              background: '#e05454', border: 'none',
+              color: '#fff', fontSize: 13, fontWeight: 600,
+              fontFamily: t.font, cursor: loading ? 'default' : 'pointer',
+              opacity: loading ? 0.7 : 1, transition: t.trans,
+            }}
+          >
+            {loading ? 'Logging out…' : 'Log out'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
