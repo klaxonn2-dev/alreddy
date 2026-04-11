@@ -22,7 +22,6 @@ export default function ProjectLayout() {
           active={!onSettings}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
         />
-        <div style={{ margin: '8px 12px', height: 1, background: t.border }} />
         <SidebarItem
           label="Project settings"
           active={onSettings}
