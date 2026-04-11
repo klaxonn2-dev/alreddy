@@ -7,7 +7,18 @@ export default function ProjectLayout() {
   const navigate  = useNavigate();
   const location  = useLocation();
 
-  const onSettings = location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
+  const onSettings  = location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
+  const onTemplate  = location.pathname.includes('/templates/');
+
+  if (onTemplate) {
+    return (
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        <main style={{ flex: 1, overflow: 'auto' }}>
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
