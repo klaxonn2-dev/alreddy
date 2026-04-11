@@ -24,7 +24,6 @@ export default function OrgLayout() {
           active={!onMembers && !onBilling && !onOrgSettings}
           onClick={() => navigate(`/app/${orgSlug}`)}
         />
-        <div style={{ margin: '10px 16px', height: 1, background: t.border }} />
         <SidebarItem
           label="Team"
           active={onMembers}
