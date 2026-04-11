@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import ImageUploader from '../components/ImageUploader';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 export default function OrgSettings() {
   const { orgSlug } = useParams();
@@ -17,6 +18,8 @@ export default function OrgSettings() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const savedTimerRef = useRef(null);
 
   useEffect(() => {
@@ -64,9 +67,9 @@ export default function OrgSettings() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete organization "${org.name}"? All projects and decks will be permanently deleted.`)) return;
+    setDeleting(true);
     const { error: err } = await supabase.from('organizations').delete().eq('id', org.id);
-    if (err) { setError(err.message); return; }
+    if (err) { setError(err.message); setDeleting(false); setShowDeleteModal(false); return; }
     navigate('/app', { replace: true });
   };
 
@@ -139,9 +142,20 @@ export default function OrgSettings() {
               Permanently deletes all projects, decks, and members.
             </p>
           </div>
-          <DangerBtn onClick={handleDelete}>Delete</DangerBtn>
+          <DangerBtn onClick={() => setShowDeleteModal(true)}>Delete</DangerBtn>
         </div>
       </Section>
+
+      {showDeleteModal && (
+        <ConfirmDeleteModal
+          title="Delete organization"
+          name={org.name}
+          description={`This will permanently delete "${org.name}", all its projects, decks, and remove all members. This action cannot be undone.`}
+          busy={deleting}
+          onConfirm={handleDelete}
+          onClose={() => setShowDeleteModal(false)}
+        />
+      )}
     </div>
   );
 }

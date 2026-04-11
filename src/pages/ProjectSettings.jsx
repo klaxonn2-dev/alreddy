@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import ImageUploader from '../components/ImageUploader';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 export default function ProjectSettings() {
   const { orgSlug, projectSlug } = useParams();
@@ -23,6 +24,8 @@ export default function ProjectSettings() {
   const [domainInput, setDomainInput] = useState('');
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const savedTimerRef = useRef(null);
 
   useEffect(() => {
@@ -101,9 +104,9 @@ export default function ProjectSettings() {
 
   const handleDelete = async () => {
     if (!project) return;
-    if (!confirm(`Delete project "${project.name}"? All decks will be permanently deleted.`)) return;
+    setDeleting(true);
     const { error: err } = await supabase.from('projects').delete().eq('id', project.id);
-    if (err) { setError(err.message); return; }
+    if (err) { setError(err.message); setDeleting(false); setShowDeleteModal(false); return; }
     navigate(`/app/${orgSlug}`, { replace: true });
   };
 
@@ -223,9 +226,20 @@ export default function ProjectSettings() {
               Permanently deletes all decks in this project.
             </p>
           </div>
-          <DangerBtn onClick={handleDelete}>Delete</DangerBtn>
+          <DangerBtn onClick={() => setShowDeleteModal(true)}>Delete</DangerBtn>
         </div>
       </Section>
+
+      {showDeleteModal && (
+        <ConfirmDeleteModal
+          title="Delete project"
+          name={project.name}
+          description={`This will permanently delete "${project.name}" and all its decks. This action cannot be undone.`}
+          busy={deleting}
+          onConfirm={handleDelete}
+          onClose={() => setShowDeleteModal(false)}
+        />
+      )}
     </div>
   );
 }
