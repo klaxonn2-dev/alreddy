@@ -204,9 +204,9 @@ function CropModal({ file, shape, onConfirm, onCancel }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 13, color: t.textMuted }}>–</span>
           <input
-            type="range" min="100" max="400" value={Math.round(scale * 100)}
+            type="range" min="10" max="400" value={Math.round(scale * 100)}
             onChange={e => setScale(clampScale(e.target.value / 100))}
-            style={{ flex: 1, accentColor: t.accent, cursor: 'pointer' }}
+            style={{ flex: 1, accentColor: t.accent, cursor: 'pointer', outline: 'none', border: 'none', background: 'transparent' }}
           />
           <span style={{ fontSize: 13, color: t.textMuted }}>+</span>
         </div>
@@ -221,12 +221,14 @@ function CropModal({ file, shape, onConfirm, onCancel }) {
 }
 
 /* ─── Helpers ────────────────────────────────────────────────── */
-function clampScale(s) { return Math.max(1, Math.min(4, s)); }
+function clampScale(s) { return Math.max(0.1, Math.min(4, s)); }
 
 function drawToCanvas(canvas, img, scale, offset, shape, displaySize, outputSize) {
   const ctx = canvas.getContext('2d');
   const W = outputSize;
   ctx.clearRect(0, 0, W, W);
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(0, 0, W, W);
   ctx.save();
 
   if (shape === 'circle') {
