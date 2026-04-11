@@ -1,32 +1,15 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react';
 import { t } from '../tokens';
 
 export default function OrgLayout() {
-  const { orgSlug, projectSlug } = useParams();
-  const { user } = useAuth();
+  const { orgSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const [projects, setProjects] = useState([]);
 
-  useEffect(() => {
-    if (!orgSlug || !user) return;
-    supabase
-      .from('projects')
-      .select('id, slug, name, organizations!inner(slug)')
-      .eq('organizations.slug', orgSlug)
-      .order('created_at', { ascending: true })
-      .then(({ data }) => { if (data) setProjects(data); });
-  }, [orgSlug, user]);
-
-  const onMembers        = location.pathname === `/app/${orgSlug}/members`;
-  const onBilling        = location.pathname === `/app/${orgSlug}/billing`;
-  const onOrgSettings    = location.pathname === `/app/${orgSlug}/settings`;
-  const onProjSettings   = projectSlug && location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
-
-  const projActive = (slug) => slug === projectSlug && !onMembers && !onOrgSettings;
+  const onMembers     = location.pathname === `/app/${orgSlug}/members`;
+  const onBilling     = location.pathname === `/app/${orgSlug}/billing`;
+  const onOrgSettings = location.pathname === `/app/${orgSlug}/settings`;
 
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -36,34 +19,12 @@ export default function OrgLayout() {
         display: 'flex', flexDirection: 'column',
         padding: '16px 0', overflowY: 'auto',
       }}>
-        <div style={{
-          padding: '0 12px 8px',
-          fontSize: 10, fontWeight: 600, color: t.textMuted,
-          textTransform: 'uppercase', letterSpacing: '0.08em',
-        }}>
-          Projects
-        </div>
-
-        {projects.map(p => (
-          <div key={p.id}>
-            <SidebarItem
-              label={p.name}
-              active={projActive(p.slug) && !onProjSettings}
-              onClick={() => navigate(`/app/${orgSlug}/${p.slug}`)}
-            />
-            {p.slug === projectSlug && (
-              <SidebarItem
-                label="Settings"
-                active={!!onProjSettings}
-                onClick={() => navigate(`/app/${orgSlug}/${p.slug}/settings`)}
-                icon="⚙"
-                indent
-              />
-            )}
-          </div>
-        ))}
-
-        <div style={{ margin: '12px 12px', height: 1, background: t.border }} />
+        <SidebarItem
+          label="Projects"
+          active={!onMembers && !onBilling && !onOrgSettings}
+          onClick={() => navigate(`/app/${orgSlug}`)}
+        />
+        <div style={{ margin: '8px 12px', height: 1, background: t.border }} />
         <SidebarItem
           label="Team"
           active={onMembers}
