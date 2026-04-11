@@ -1,6 +1,7 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { t } from '../tokens';
+import { FolderKanban, Users, CreditCard, Building2 } from 'lucide-react';
 
 export default function OrgLayout() {
   const { orgSlug } = useParams();
@@ -21,21 +22,25 @@ export default function OrgLayout() {
       }}>
         <SidebarItem
           label="Projects"
+          icon={<FolderKanban size={15} />}
           active={!onMembers && !onBilling && !onOrgSettings}
           onClick={() => navigate(`/app/${orgSlug}`)}
         />
         <SidebarItem
           label="Team"
+          icon={<Users size={15} />}
           active={onMembers}
           onClick={() => navigate(`/app/${orgSlug}/members`)}
         />
         <SidebarItem
           label="Billing"
+          icon={<CreditCard size={15} />}
           active={onBilling}
           onClick={() => navigate(`/app/${orgSlug}/billing`)}
         />
         <SidebarItem
           label="Organization settings"
+          icon={<Building2 size={15} />}
           active={onOrgSettings}
           onClick={() => navigate(`/app/${orgSlug}/settings`)}
         />
@@ -70,7 +75,7 @@ function SidebarItem({ label, active, onClick, icon, indent }) {
         transition: t.trans,
       }}
     >
-      {icon && <span style={{ fontSize: 12, opacity: 0.6 }}>{icon}</span>}
+      {icon && <span style={{ display: 'flex', opacity: active ? 1 : 0.6 }}>{icon}</span>}
       {label}
     </button>
   );

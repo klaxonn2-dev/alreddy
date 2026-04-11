@@ -1,6 +1,7 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { t } from '../tokens';
+import { Layers, Settings } from 'lucide-react';
 
 export default function ProjectLayout() {
   const { orgSlug, projectSlug } = useParams();
@@ -30,11 +31,13 @@ export default function ProjectLayout() {
       }}>
         <SidebarItem
           label="Decks"
+          icon={<Layers size={15} />}
           active={!onSettings}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
         />
         <SidebarItem
           label="Project settings"
+          icon={<Settings size={15} />}
           active={onSettings}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/settings`)}
         />
@@ -47,7 +50,7 @@ export default function ProjectLayout() {
   );
 }
 
-function SidebarItem({ label, active, onClick }) {
+function SidebarItem({ label, icon, active, onClick }) {
   const [hov, setHov] = useState(false);
   return (
     <button
@@ -55,12 +58,11 @@ function SidebarItem({ label, active, onClick }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
-        display: 'flex', alignItems: 'center',
+        display: 'flex', alignItems: 'center', gap: 8,
         width: 'calc(100% - 16px)', margin: '1px 8px',
         padding: '8px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
-        borderLeft: '2px solid transparent',
         borderRadius: t.r.lg,
         color: active ? t.text : t.textSub,
         fontSize: 14,
@@ -69,6 +71,7 @@ function SidebarItem({ label, active, onClick }) {
         transition: t.trans,
       }}
     >
+      {icon && <span style={{ display: 'flex', opacity: active ? 1 : 0.6 }}>{icon}</span>}
       {label}
     </button>
   );
