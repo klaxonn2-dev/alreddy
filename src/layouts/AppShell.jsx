@@ -11,6 +11,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const [org, setOrg] = useState(null);
   const [projectName, setProjectName] = useState('');
+  const [projectAvatarUrl, setProjectAvatarUrl] = useState('');
 
   useEffect(() => {
     if (!orgSlug) return;
@@ -23,14 +24,14 @@ export default function AppShell() {
   }, [orgSlug]);
 
   useEffect(() => {
-    if (!projectSlug || !org) { setProjectName(''); return; }
+    if (!projectSlug || !org) { setProjectName(''); setProjectAvatarUrl(''); return; }
     supabase
       .from('projects')
-      .select('name')
+      .select('name, avatar_url')
       .eq('org_id', org.id)
       .eq('slug', projectSlug)
       .single()
-      .then(({ data }) => { if (data) setProjectName(data.name); });
+      .then(({ data }) => { if (data) { setProjectName(data.name); setProjectAvatarUrl(data.avatar_url || ''); } });
   }, [projectSlug, org]);
 
   const name    = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
@@ -89,7 +90,16 @@ export default function AppShell() {
           {projectName && (
             <>
               <span style={{ fontSize: 13, color: t.border }}>/</span>
-              <span style={{ fontSize: 13, fontWeight: 500, color: t.text }}>{projectName}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {projectAvatarUrl && (
+                  <div style={{
+                    width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0,
+                  }}>
+                    <img src={projectAvatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
+                <span style={{ fontSize: 13, fontWeight: 500, color: t.text }}>{projectName}</span>
+              </div>
             </>
           )}
         </div>

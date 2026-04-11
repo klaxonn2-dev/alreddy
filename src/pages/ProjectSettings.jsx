@@ -199,7 +199,7 @@ export default function ProjectSettings() {
           <ImageUploader
             currentUrl={project.avatar_url}
             storagePath={`projects/${project.id}/avatar`}
-            shape="circle"
+            shape="rect"
             size={72}
             onSave={async (url) => {
               await supabase.from('projects').update({ avatar_url: url }).eq('id', project.id);

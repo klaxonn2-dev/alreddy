@@ -99,7 +99,7 @@ export default function OrgSettings() {
           <ImageUploader
             currentUrl={org.logo_url}
             storagePath={`orgs/${org.id}/logo`}
-            shape="circle"
+            shape="rect"
             size={72}
             onSave={async (url) => {
               await supabase.from('organizations').update({ logo_url: url }).eq('id', org.id);
