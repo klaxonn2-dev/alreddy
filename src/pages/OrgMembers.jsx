@@ -10,6 +10,7 @@ export default function OrgMembers() {
   const [org, setOrg] = useState(null);
   const [members, setMembers] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [pendingInvites, setPendingInvites] = useState([]);
   const [myRole, setMyRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -25,13 +26,13 @@ export default function OrgMembers() {
 
     const { data: orgData } = await supabase
       .from('organizations')
-      .select('id, name, slug')
+      .select('id, name, slug, plan_limits')
       .eq('slug', orgSlug)
       .single();
     if (!orgData) { setLoading(false); return; }
     setOrg(orgData);
 
-    const [{ data: memberData }, { data: projectData }] = await Promise.all([
+    const [{ data: memberData }, { data: projectData }, { data: inviteData }] = await Promise.all([
       supabase
         .from('org_members')
         .select('user_id, role, joined_at, presentation_users!inner(full_name, email, avatar_url)')
@@ -42,6 +43,13 @@ export default function OrgMembers() {
         .select('id, name, slug')
         .eq('org_id', orgData.id)
         .order('created_at', { ascending: true }),
+      supabase
+        .from('invitations')
+        .select('id, email, role, expires_at, created_at, project_id, projects(name)')
+        .eq('org_id', orgData.id)
+        .is('accepted_at', null)
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false }),
     ]);
 
     if (memberData) {
@@ -50,10 +58,13 @@ export default function OrgMembers() {
       setMyRole(me?.role ?? null);
     }
     if (projectData) setProjects(projectData);
+    if (inviteData) setPendingInvites(inviteData);
     setLoading(false);
   }
 
-  const canEdit = myRole === 'owner' || myRole === 'admin';
+  const canEdit   = myRole === 'owner' || myRole === 'admin';
+  const maxMembers = org?.plan_limits?.max_members ?? -1;
+  const atLimit    = maxMembers !== -1 && members.length >= maxMembers;
 
   const filtered = members.filter(m => {
     const q = search.toLowerCase();
@@ -73,6 +84,13 @@ export default function OrgMembers() {
     setMembers(prev => prev.map(m =>
       m.user_id === userId ? { ...m, role: newRole } : m
     ));
+  }
+
+  async function handleCancelInvite(inviteId) {
+    if (!canEdit) return;
+    const { error } = await supabase.from('invitations').delete().eq('id', inviteId);
+    if (error) { console.error('Failed to cancel invite:', error); return; }
+    setPendingInvites(prev => prev.filter(i => i.id !== inviteId));
   }
 
   async function handleRemove(userId) {
@@ -108,14 +126,25 @@ export default function OrgMembers() {
           <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
             Members
           </p>
-          <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: '6px 0 0' }}>
-            {org?.name}
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+            <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: 0 }}>
+              Team
+            </h1>
+            <span style={{
+              fontSize: 12, fontWeight: 600,
+              color: atLimit ? '#f56565' : t.textMuted,
+              background: atLimit ? '#f5656522' : t.surface2,
+              border: `1px solid ${atLimit ? '#f5656544' : t.border}`,
+              borderRadius: 20, padding: '2px 10px',
+            }}>
+              {members.length}{maxMembers !== -1 ? ` / ${maxMembers}` : ''} member{members.length !== 1 ? 's' : ''}
+            </span>
+          </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <SearchInput value={search} onChange={setSearch} />
           {canEdit && (
-            <InviteBtn onClick={() => setShowInvite(true)} />
+            <InviteBtn onClick={() => setShowInvite(true)} atLimit={atLimit} />
           )}
         </div>
       </div>
@@ -193,13 +222,51 @@ export default function OrgMembers() {
         })}
       </div>
 
+      {/* Pending invitations */}
+      {canEdit && pendingInvites.length > 0 && (
+        <div style={{ marginTop: 28 }}>
+          <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 12px' }}>
+            Pending invitations
+          </p>
+          <div style={{
+            background: t.surface1, border: `1px solid ${t.border}`,
+            borderRadius: t.r['2xl'], overflow: 'hidden',
+          }}>
+            {pendingInvites.map((inv, i) => (
+              <div key={inv.id} style={{
+                display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto',
+                padding: '12px 20px', alignItems: 'center', gap: 12,
+                borderBottom: i < pendingInvites.length - 1 ? `1px solid ${t.border}` : 'none',
+              }}>
+                <div>
+                  <span style={{ fontSize: 13, color: t.text }}>{inv.email}</span>
+                  {inv.projects && (
+                    <span style={{ fontSize: 11, color: t.textMuted, marginLeft: 8 }}>
+                      + {inv.projects.name}
+                    </span>
+                  )}
+                </div>
+                <RoleBadge role={inv.role} />
+                <span style={{ fontSize: 11, color: t.textMuted }}>
+                  Expires {new Date(inv.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </span>
+                <RemoveBtn onClick={() => handleCancelInvite(inv.id)} title="Cancel invite" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Invite modal */}
       {showInvite && org && (
         <InviteModal
           org={org}
           projects={projects}
           user={user}
+          memberCount={members.length}
+          maxMembers={maxMembers}
           onClose={() => setShowInvite(false)}
+          onInviteSent={(inv) => setPendingInvites(prev => [inv, ...prev])}
         />
       )}
     </div>
@@ -301,7 +368,7 @@ function SearchInput({ value, onChange }) {
   );
 }
 
-function InviteBtn({ onClick }) {
+function InviteBtn({ onClick, atLimit }) {
   const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
   return (
@@ -313,8 +380,10 @@ function InviteBtn({ onClick }) {
       onMouseUp={() => setPressed(false)}
       style={{
         padding: '8px 16px',
-        background: hov ? t.accentHover : t.accent,
-        color: '#000', border: 'none', borderRadius: t.r.lg,
+        background: atLimit ? t.surface2 : hov ? t.accentHover : t.accent,
+        color: atLimit ? t.textMuted : '#000',
+        border: atLimit ? `1px solid ${t.border}` : 'none',
+        borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: 'pointer',
         transform: pressed ? 'scale(0.97)' : 'scale(1)',
@@ -326,17 +395,20 @@ function InviteBtn({ onClick }) {
   );
 }
 
-function InviteModal({ org, projects, user, onClose }) {
+function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, onInviteSent }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('member');
   const [projectId, setProjectId] = useState('');
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
+  const [pendingInv, setPendingInv] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const atLimit = maxMembers !== -1 && memberCount >= maxMembers;
+
   const handleInvite = async () => {
-    if (!email.trim() || busy) return;
+    if (!email.trim() || busy || atLimit) return;
     setBusy(true);
     setError('');
 
@@ -360,19 +432,25 @@ function InviteModal({ org, projects, user, onClose }) {
 
     const token = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { error: err } = await supabase.from('invitations').insert({
-      token,
-      email: email.trim().toLowerCase(),
-      org_id: org.id,
-      project_id: projectId || null,
-      role,
-      expires_at: expiresAt,
-      created_by: user.id,
-    });
+    const { data: invData, error: err } = await supabase
+      .from('invitations')
+      .insert({
+        token,
+        email: email.trim().toLowerCase(),
+        org_id: org.id,
+        project_id: projectId || null,
+        role,
+        expires_at: expiresAt,
+        created_by: user.id,
+      })
+      .select('id, email, role, expires_at, created_at, project_id, projects(name)')
+      .single();
     if (err) { setError(err.message); setBusy(false); return; }
-    setLink(`${window.location.origin}/invite/${token}`);
+    const invLink = `${window.location.origin}/invite/${token}`;
+    setLink(invLink);
+    setPendingInv(invData);
+    onInviteSent?.(invData);
     setBusy(false);
-    return;
   };
 
   const handleCopy = () => {
@@ -397,7 +475,26 @@ function InviteModal({ org, projects, user, onClose }) {
           Invite to {org.name}
         </h3>
 
-        {!link ? (
+        {atLimit ? (
+          <>
+            <div style={{
+              background: '#f5656511', border: '1px solid #f5656533',
+              borderRadius: t.r.lg, padding: '14px 16px',
+            }}>
+              <p style={{ fontSize: 13, fontWeight: 600, color: '#f56565', margin: '0 0 4px' }}>
+                Member limit reached
+              </p>
+              <p style={{ fontSize: 12, color: t.textSub, margin: 0, lineHeight: 1.5 }}>
+                Your plan allows {maxMembers} member{maxMembers !== 1 ? 's' : ''}.
+                Upgrade to Pro for unlimited team members.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <ModalGhostBtn onClick={onClose}>Close</ModalGhostBtn>
+              <ModalPrimaryBtn onClick={onClose} disabled={false}>Upgrade plan</ModalPrimaryBtn>
+            </div>
+          </>
+        ) : !link ? (
           <>
             <ModalField label="Email address">
               <input
@@ -462,6 +559,7 @@ function InviteModal({ org, projects, user, onClose }) {
     </>
   );
 }
+
 
 const inputStyle = {
   background: t.surface2, border: `1px solid ${t.border}`,
