@@ -12,10 +12,10 @@ export default function ProjectLayout() {
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
       <aside style={{
-        width: 220, flexShrink: 0,
+        width: 240, flexShrink: 0,
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
-        padding: '16px 0', overflowY: 'auto',
+        padding: '20px 0', overflowY: 'auto',
       }}>
         <SidebarItem
           label="Decks"
@@ -45,12 +45,12 @@ function SidebarItem({ label, active, onClick }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display: 'flex', alignItems: 'center',
-        width: '100%', padding: '7px 12px',
+        width: '100%', padding: '10px 16px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
         borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
         color: active ? t.text : t.textSub,
-        fontSize: 13,
+        fontSize: 15,
         fontWeight: active ? 600 : 400,
         fontFamily: t.font, cursor: 'pointer', textAlign: 'left',
         transition: t.trans,

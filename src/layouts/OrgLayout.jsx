@@ -14,17 +14,17 @@ export default function OrgLayout() {
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
       <aside style={{
-        width: 220, flexShrink: 0,
+        width: 240, flexShrink: 0,
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
-        padding: '16px 0', overflowY: 'auto',
+        padding: '20px 0', overflowY: 'auto',
       }}>
         <SidebarItem
           label="Projects"
           active={!onMembers && !onBilling && !onOrgSettings}
           onClick={() => navigate(`/app/${orgSlug}`)}
         />
-        <div style={{ margin: '8px 12px', height: 1, background: t.border }} />
+        <div style={{ margin: '10px 16px', height: 1, background: t.border }} />
         <SidebarItem
           label="Team"
           active={onMembers}
@@ -58,18 +58,18 @@ function SidebarItem({ label, active, onClick, icon, indent }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        width: '100%', padding: indent ? '5px 12px 5px 28px' : '7px 12px',
+        width: '100%', padding: indent ? '7px 16px 7px 32px' : '10px 16px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
         borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
         color: active ? t.text : indent ? t.textMuted : t.textSub,
-        fontSize: indent ? 12 : 13,
+        fontSize: indent ? 13 : 15,
         fontWeight: active ? 600 : 400,
         fontFamily: t.font, cursor: 'pointer', textAlign: 'left',
         transition: t.trans,
       }}
     >
-      {icon && <span style={{ fontSize: 11, opacity: 0.6 }}>{icon}</span>}
+      {icon && <span style={{ fontSize: 12, opacity: 0.6 }}>{icon}</span>}
       {label}
     </button>
   );
