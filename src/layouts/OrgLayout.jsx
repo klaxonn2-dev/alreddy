@@ -61,7 +61,7 @@ function SidebarItem({ label, active, onClick, icon, indent }) {
         padding: indent ? '7px 10px 7px 24px' : '10px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
-        borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
+        borderLeft: '2px solid transparent',
         borderRadius: t.r.lg,
         color: active ? t.text : indent ? t.textMuted : t.textSub,
         fontSize: indent ? 13 : 15,

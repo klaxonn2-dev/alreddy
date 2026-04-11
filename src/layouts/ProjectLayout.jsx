@@ -49,7 +49,7 @@ function SidebarItem({ label, active, onClick }) {
         padding: '10px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
-        borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
+        borderLeft: '2px solid transparent',
         borderRadius: t.r.lg,
         color: active ? t.text : t.textSub,
         fontSize: 15,
