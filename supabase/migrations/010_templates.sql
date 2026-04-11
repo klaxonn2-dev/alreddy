@@ -23,7 +23,8 @@ ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies (drop-then-create pattern for idempotency, since Postgres lacks CREATE POLICY IF NOT EXISTS)
 DROP POLICY IF EXISTS "templates_select" ON templates;
-CREATE POLICY "templates_select" ON templates FOR SELECT
+CREATE POLICY "templates_select" ON templates
+  FOR SELECT TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM project_members pm
@@ -33,7 +34,8 @@ CREATE POLICY "templates_select" ON templates FOR SELECT
   );
 
 DROP POLICY IF EXISTS "templates_insert" ON templates;
-CREATE POLICY "templates_insert" ON templates FOR INSERT
+CREATE POLICY "templates_insert" ON templates
+  FOR INSERT TO authenticated
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM project_members pm
@@ -44,8 +46,17 @@ CREATE POLICY "templates_insert" ON templates FOR INSERT
   );
 
 DROP POLICY IF EXISTS "templates_update" ON templates;
-CREATE POLICY "templates_update" ON templates FOR UPDATE
+CREATE POLICY "templates_update" ON templates
+  FOR UPDATE TO authenticated
   USING (
+    EXISTS (
+      SELECT 1 FROM project_members pm
+      WHERE pm.project_id = templates.project_id
+        AND pm.user_id = auth.uid()
+        AND pm.role IN ('admin', 'copresenter')
+    )
+  )
+  WITH CHECK (
     EXISTS (
       SELECT 1 FROM project_members pm
       WHERE pm.project_id = templates.project_id
@@ -55,7 +66,8 @@ CREATE POLICY "templates_update" ON templates FOR UPDATE
   );
 
 DROP POLICY IF EXISTS "templates_delete" ON templates;
-CREATE POLICY "templates_delete" ON templates FOR DELETE
+CREATE POLICY "templates_delete" ON templates
+  FOR DELETE TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM project_members pm
