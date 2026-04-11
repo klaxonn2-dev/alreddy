@@ -30,7 +30,7 @@ export default function OrgDashboard() {
         setOrg(data);
         return supabase
           .from('projects')
-          .select('id, slug, name, description, cover_url, created_at')
+          .select('id, slug, name, description, avatar_url, created_at')
           .eq('org_id', data.id)
           .order('created_at', { ascending: true });
       })
@@ -270,40 +270,40 @@ function ProjectCard({ project, delay, onClick }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
-        display: 'flex', flexDirection: 'column',
-        textAlign: 'left', padding: 0, minHeight: 130,
+        display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+        textAlign: 'left', padding: '20px', minHeight: 130,
         background: hov ? t.surface2 : t.surface1,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font,
-        overflow: 'hidden',
         opacity: revealed ? 1 : 0,
         transform: `translateY(${revealed ? 0 : 10}px)`,
         transition: `opacity 500ms ${t.ease}, transform 500ms ${t.ease}, background 200ms ${t.ease}`,
       }}
     >
-      {/* Cover image or accent strip */}
+      {/* Avatar */}
       <div style={{
-        width: '100%', height: 90, flexShrink: 0,
-        background: project.cover_url
-          ? 'transparent'
-          : `linear-gradient(135deg, ${t.accent}22 0%, ${t.surface3} 100%)`,
-        overflow: 'hidden',
+        width: 36, height: 36, borderRadius: t.r.lg,
+        background: t.accentDim, border: `1px solid ${t.accent}33`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 15, fontWeight: 700, color: t.accent,
+        overflow: 'hidden', flexShrink: 0, marginBottom: 14,
       }}>
-        {project.cover_url && (
-          <img
-            src={project.cover_url}
-            alt=""
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
-        )}
+        {project.avatar_url
+          ? <img src={project.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          : project.name[0].toUpperCase()
+        }
       </div>
 
-      {/* Text content */}
-      <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-        <h3 style={{ fontSize: 14, fontWeight: 600, color: t.text, margin: 0 }}>
+      <div>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: t.text, margin: 0 }}>
           {project.name}
         </h3>
+        {project.description && (
+          <p style={{ fontSize: 12, color: t.textSub, margin: '6px 0 0', lineHeight: 1.5 }}>
+            {project.description}
+          </p>
+        )}
         <p style={{ fontSize: 11, color: t.textMuted, margin: '10px 0 0' }}>
           {new Date(project.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </p>

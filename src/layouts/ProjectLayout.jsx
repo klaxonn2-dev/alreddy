@@ -18,7 +18,7 @@ export default function ProjectLayout() {
         padding: '16px 0', overflowY: 'auto',
       }}>
         <SidebarItem
-          label="Projects"
+          label="Decks"
           active={!onSettings}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
         />

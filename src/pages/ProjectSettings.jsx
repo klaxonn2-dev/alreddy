@@ -35,7 +35,7 @@ export default function ProjectSettings() {
       setLoading(true);
       const { data: proj } = await supabase
         .from('projects')
-        .select('id, slug, name, org_id, cover_url, organizations!inner(slug)')
+        .select('id, slug, name, org_id, avatar_url, organizations!inner(slug)')
         .eq('organizations.slug', orgSlug)
         .eq('slug', projectSlug)
         .single();
@@ -192,15 +192,15 @@ export default function ProjectSettings() {
 
       <Section title="General">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Cover image</span>
+          <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Avatar</span>
           <ImageUploader
-            currentUrl={project.cover_url}
-            storagePath={`projects/${project.id}/cover`}
-            shape="rect"
-            size={[320, 160]}
+            currentUrl={project.avatar_url}
+            storagePath={`projects/${project.id}/avatar`}
+            shape="circle"
+            size={72}
             onSave={async (url) => {
-              await supabase.from('projects').update({ cover_url: url }).eq('id', project.id);
-              setProject(prev => ({ ...prev, cover_url: url }));
+              await supabase.from('projects').update({ avatar_url: url }).eq('id', project.id);
+              setProject(prev => ({ ...prev, avatar_url: url }));
             }}
           />
         </div>
