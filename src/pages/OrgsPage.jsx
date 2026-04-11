@@ -19,13 +19,7 @@ export default function OrgsPage() {
       .eq('user_id', user.id)
       .order('joined_at', { ascending: true })
       .then(({ data }) => {
-        if (!data) { setLoading(false); return; }
-        const list = data.map(r => ({ ...r.organizations, role: r.role }));
-        if (list.length === 1) {
-          navigate(`/app/${list[0].slug}`, { replace: true });
-          return;
-        }
-        setOrgs(list);
+        if (data) setOrgs(data.map(r => ({ ...r.organizations, role: r.role })));
         setLoading(false);
       });
   }, [user, navigate]);

@@ -7,22 +7,35 @@ import LogoMark from '../components/LogoMark';
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
-  const { orgSlug } = useParams();
+  const { orgSlug, projectSlug } = useParams();
   const navigate = useNavigate();
-  const [orgName, setOrgName] = useState('');
+  const [org, setOrg] = useState(null);
+  const [projectName, setProjectName] = useState('');
 
   useEffect(() => {
     if (!orgSlug) return;
     supabase
       .from('organizations')
-      .select('name')
+      .select('name, plan_limits')
       .eq('slug', orgSlug)
       .single()
-      .then(({ data }) => { if (data) setOrgName(data.name); });
+      .then(({ data }) => { if (data) setOrg(data); });
   }, [orgSlug]);
+
+  useEffect(() => {
+    if (!projectSlug || !org) { setProjectName(''); return; }
+    supabase
+      .from('projects')
+      .select('name')
+      .eq('org_id', org.id)
+      .eq('slug', projectSlug)
+      .single()
+      .then(({ data }) => { if (data) setProjectName(data.name); });
+  }, [projectSlug, org]);
 
   const name    = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
   const initial = (name[0] || '?').toUpperCase();
+  const plan    = org?.plan_limits?.plan ?? 'free';
 
   const handleSignOut = async () => {
     await signOut();
@@ -41,13 +54,35 @@ export default function AppShell() {
         borderBottom: `1px solid ${t.border}`,
         flexShrink: 0,
       }}>
-        {/* Left: logo + org name */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {/* Left: logo + breadcrumbs */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LogoMark size={18} onClick={() => navigate('/app')} />
-          {orgName && (
+          {org && (
             <>
               <span style={{ fontSize: 13, color: t.border }}>/</span>
-              <span style={{ fontSize: 13, fontWeight: 500, color: t.textSub }}>{orgName}</span>
+              <button
+                onClick={() => navigate(`/app/${orgSlug}`)}
+                style={{
+                  background: 'none', border: 'none', padding: 0,
+                  cursor: 'pointer', fontFamily: t.font,
+                  display: 'flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                <span style={{ fontSize: 13, fontWeight: 500, color: t.textSub }}>{org.name}</span>
+                <span style={{
+                  fontSize: 10, fontWeight: 700, color: t.accent,
+                  textTransform: 'uppercase', letterSpacing: '0.06em',
+                  background: t.accentDim, borderRadius: 4, padding: '1px 5px',
+                }}>
+                  {plan}
+                </span>
+              </button>
+            </>
+          )}
+          {projectName && (
+            <>
+              <span style={{ fontSize: 13, color: t.border }}>/</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: t.text }}>{projectName}</span>
             </>
           )}
         </div>
