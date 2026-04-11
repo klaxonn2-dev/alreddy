@@ -16,7 +16,7 @@ export default function AppShell() {
     if (!orgSlug) return;
     supabase
       .from('organizations')
-      .select('name, plan_limits')
+      .select('id, name, plan_limits, logo_url')
       .eq('slug', orgSlug)
       .single()
       .then(({ data }) => { if (data) setOrg(data); });
@@ -68,6 +68,13 @@ export default function AppShell() {
                   display: 'flex', alignItems: 'center', gap: 6,
                 }}
               >
+                {org.logo_url && (
+                  <div style={{
+                    width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0,
+                  }}>
+                    <img src={org.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
                 <span style={{ fontSize: 13, fontWeight: 500, color: t.textSub }}>{org.name}</span>
                 <span style={{
                   fontSize: 10, fontWeight: 700, color: t.accent,

@@ -15,7 +15,7 @@ export default function OrgsPage() {
     if (!user) return;
     supabase
       .from('org_members')
-      .select('org_id, role, joined_at, organizations(id, slug, name)')
+      .select('org_id, role, joined_at, organizations(id, slug, name, logo_url)')
       .eq('user_id', user.id)
       .order('joined_at', { ascending: true })
       .then(({ data }) => {
@@ -125,8 +125,12 @@ function OrgRow({ org, delay, onClick }) {
           background: t.accentDim, border: `1px solid ${t.accent}33`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 15, fontWeight: 700, color: t.accent, flexShrink: 0,
+          overflow: 'hidden',
         }}>
-          {org.name[0].toUpperCase()}
+          {org.logo_url
+            ? <img src={org.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : org.name[0].toUpperCase()
+          }
         </div>
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{org.name}</div>

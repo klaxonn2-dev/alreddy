@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import ImageUploader from '../components/ImageUploader';
 
 export default function ProjectSettings() {
   const { orgSlug, projectSlug } = useParams();
@@ -34,7 +35,7 @@ export default function ProjectSettings() {
       setLoading(true);
       const { data: proj } = await supabase
         .from('projects')
-        .select('id, slug, name, org_id, organizations!inner(slug)')
+        .select('id, slug, name, org_id, cover_url, organizations!inner(slug)')
         .eq('organizations.slug', orgSlug)
         .eq('slug', projectSlug)
         .single();
@@ -190,6 +191,19 @@ export default function ProjectSettings() {
       </Section>
 
       <Section title="General">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Cover image</span>
+          <ImageUploader
+            currentUrl={project.cover_url}
+            storagePath={`projects/${project.id}/cover`}
+            shape="rect"
+            size={[320, 160]}
+            onSave={async (url) => {
+              await supabase.from('projects').update({ cover_url: url }).eq('id', project.id);
+              setProject(prev => ({ ...prev, cover_url: url }));
+            }}
+          />
+        </div>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Project name</span>
           <div style={{ display: 'flex', gap: 8 }}>

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import ImageUploader from '../components/ImageUploader';
 
 export default function OrgSettings() {
   const { orgSlug } = useParams();
@@ -24,7 +25,7 @@ export default function OrgSettings() {
       setLoading(true);
       const { data: orgData } = await supabase
         .from('organizations')
-        .select('id, name, slug, plan, plan_limits')
+        .select('id, name, slug, plan, plan_limits, logo_url')
         .eq('slug', orgSlug)
         .single();
       if (!orgData) { setLoading(false); return; }
@@ -90,6 +91,19 @@ export default function OrgSettings() {
       </div>
 
       <Section title="General">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Logo</span>
+          <ImageUploader
+            currentUrl={org.logo_url}
+            storagePath={`orgs/${org.id}/logo`}
+            shape="circle"
+            size={72}
+            onSave={async (url) => {
+              await supabase.from('organizations').update({ logo_url: url }).eq('id', org.id);
+              setOrg(prev => ({ ...prev, logo_url: url }));
+            }}
+          />
+        </div>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Organization name</span>
           <div style={{ display: 'flex', gap: 8 }}>
