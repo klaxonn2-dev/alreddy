@@ -284,7 +284,8 @@ function ProjectCard({ project, delay, onClick }) {
       {/* Avatar */}
       <div style={{
         width: 36, height: 36, borderRadius: t.r.lg,
-        background: t.accentDim, border: `1px solid ${t.accent}33`,
+        background: project.avatar_url ? 'transparent' : t.accentDim,
+        border: `1px solid ${project.avatar_url ? t.border : `${t.accent}33`}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 15, fontWeight: 700, color: t.accent,
         overflow: 'hidden', flexShrink: 0, marginBottom: 14,

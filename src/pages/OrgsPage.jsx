@@ -122,7 +122,8 @@ function OrgRow({ org, delay, onClick }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <div style={{
           width: 36, height: 36, borderRadius: t.r.lg,
-          background: t.accentDim, border: `1px solid ${t.accent}33`,
+          background: org.logo_url ? 'transparent' : t.accentDim,
+          border: `1px solid ${org.logo_url ? t.border : `${t.accent}33`}`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 15, fontWeight: 700, color: t.accent, flexShrink: 0,
           overflow: 'hidden',
