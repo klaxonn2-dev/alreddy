@@ -343,7 +343,7 @@ function SortableSection({ section, expanded, onToggle, onSave, onDelete }) {
                 <Field label="Input fields">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {localSection.fields_definition.map((field, i) => (
-                      <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <div key={field.key} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <Input
                           value={field.label}
                           onChange={v => updateField(i, { label: v })}
