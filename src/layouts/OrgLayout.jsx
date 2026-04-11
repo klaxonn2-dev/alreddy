@@ -57,10 +57,12 @@ function SidebarItem({ label, active, onClick, icon, indent }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        width: '100%', padding: indent ? '7px 16px 7px 32px' : '10px 16px',
+        width: 'calc(100% - 16px)', margin: '1px 8px',
+        padding: indent ? '7px 10px 7px 24px' : '10px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
         borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
+        borderRadius: t.r.lg,
         color: active ? t.text : indent ? t.textMuted : t.textSub,
         fontSize: indent ? 13 : 15,
         fontWeight: active ? 600 : 400,

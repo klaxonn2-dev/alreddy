@@ -45,10 +45,12 @@ function SidebarItem({ label, active, onClick }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display: 'flex', alignItems: 'center',
-        width: '100%', padding: '10px 16px',
+        width: 'calc(100% - 16px)', margin: '1px 8px',
+        padding: '10px 12px',
         background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
         border: 'none',
         borderLeft: `2px solid ${active ? t.accent : 'transparent'}`,
+        borderRadius: t.r.lg,
         color: active ? t.text : t.textSub,
         fontSize: 15,
         fontWeight: active ? 600 : 400,
