@@ -56,7 +56,7 @@ export default function OrgDashboard() {
             fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em',
             color: t.text, margin: '6px 0 0',
           }}>
-            Your workspace
+            Projects
           </h1>
         </div>
         <NewProjectBtn onClick={() => setShowModal(true)} />

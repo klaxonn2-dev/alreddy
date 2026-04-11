@@ -22,6 +22,7 @@ export default function OrgLayout() {
   }, [orgSlug, user]);
 
   const onMembers        = location.pathname === `/app/${orgSlug}/members`;
+  const onBilling        = location.pathname === `/app/${orgSlug}/billing`;
   const onOrgSettings    = location.pathname === `/app/${orgSlug}/settings`;
   const onProjSettings   = projectSlug && location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
 
@@ -64,16 +65,19 @@ export default function OrgLayout() {
 
         <div style={{ margin: '12px 12px', height: 1, background: t.border }} />
         <SidebarItem
-          label="Members"
+          label="Team"
           active={onMembers}
           onClick={() => navigate(`/app/${orgSlug}/members`)}
-          icon="👥"
         />
         <SidebarItem
-          label="Settings"
+          label="Billing"
+          active={onBilling}
+          onClick={() => navigate(`/app/${orgSlug}/billing`)}
+        />
+        <SidebarItem
+          label="Organization settings"
           active={onOrgSettings}
           onClick={() => navigate(`/app/${orgSlug}/settings`)}
-          icon="⚙"
         />
       </aside>
 

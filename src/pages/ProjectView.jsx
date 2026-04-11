@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
-import DeckList from '../components/DeckList';
+import ProjectContent from '../components/ProjectContent';
 
 export default function ProjectView() {
   const { orgSlug, projectSlug } = useParams();
@@ -51,5 +51,12 @@ export default function ProjectView() {
     );
   }
 
-  return <DeckList user={user} projectId={project.id} createPath={`/app/${orgSlug}/${projectSlug}/create`} />;
+  return (
+    <ProjectContent
+      projectId={project.id}
+      projectName={project.name}
+      orgSlug={orgSlug}
+      projectSlug={projectSlug}
+    />
+  );
 }
