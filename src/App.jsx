@@ -17,6 +17,7 @@ import OrgMembers    from './pages/OrgMembers';
 import InvitePage    from './pages/InvitePage';
 import OrgSettings     from './pages/OrgSettings';
 import ProjectSettings from './pages/ProjectSettings';
+import ProjectLayout   from './layouts/ProjectLayout';
 import GeneratedViewer      from './components/GeneratedViewer';
 import CreateDeckPage       from './pages/CreateDeckPage';
 import CreateTemplatePage   from './pages/CreateTemplatePage';
@@ -69,16 +70,16 @@ export default function App() {
             <Route path="/app/new" element={<OnboardingPage />} />
             <Route element={<AppShell />}>
               <Route path="/app/:orgSlug" element={<OrgLayout />}>
-                <Route index                        element={<OrgDashboard />} />
-                <Route path="members"               element={<OrgMembers />} />
-                <Route path="billing"               element={<BillingPage />} />
-                <Route path="settings"              element={<OrgSettings />} />
-                <Route path=":projectSlug">
-                  <Route index                      element={<ProjectView />} />
-                  <Route path="settings"            element={<ProjectSettings />} />
-                  <Route path="create"              element={<CreateDeckPage />} />
-                  <Route path="create-template"     element={<CreateTemplatePage />} />
-                </Route>
+                <Route index           element={<OrgDashboard />} />
+                <Route path="members"  element={<OrgMembers />} />
+                <Route path="billing"  element={<BillingPage />} />
+                <Route path="settings" element={<OrgSettings />} />
+              </Route>
+              <Route path="/app/:orgSlug/:projectSlug" element={<ProjectLayout />}>
+                <Route index           element={<ProjectView />} />
+                <Route path="settings" element={<ProjectSettings />} />
+                <Route path="create"   element={<CreateDeckPage />} />
+                <Route path="create-template" element={<CreateTemplatePage />} />
               </Route>
             </Route>
           </Route>
