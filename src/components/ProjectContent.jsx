@@ -387,7 +387,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
                   key={tmpl.id}
                   template={tmpl}
                   delay={i * 60}
-                  onClick={() => {/* template viewer — future step */}}
+                  onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/templates/${tmpl.slug}`)}
                 />
               ))}
             </div>

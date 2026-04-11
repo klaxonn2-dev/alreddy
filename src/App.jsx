@@ -22,6 +22,9 @@ import GeneratedViewer      from './components/GeneratedViewer';
 import CreateDeckPage       from './pages/CreateDeckPage';
 import CreateTemplatePage   from './pages/CreateTemplatePage';
 import BillingPage          from './pages/BillingPage';
+import TemplateBuilder     from './pages/TemplateBuilder';
+import TemplateFillPage    from './pages/TemplateFillPage';
+import TemplatePreviewPage from './pages/TemplatePreviewPage';
 
 // Redirects /viewer/:slug → /p/:slug for backward compatibility
 function ViewerRedirect() {
@@ -80,6 +83,9 @@ export default function App() {
                 <Route path="settings" element={<ProjectSettings />} />
                 <Route path="create"   element={<CreateDeckPage />} />
                 <Route path="create-template" element={<CreateTemplatePage />} />
+                <Route path="templates/:templateSlug"          element={<TemplateBuilder />} />
+                <Route path="templates/:templateSlug/fill"     element={<TemplateFillPage />} />
+                <Route path="templates/:templateSlug/preview"  element={<TemplatePreviewPage />} />
               </Route>
             </Route>
           </Route>

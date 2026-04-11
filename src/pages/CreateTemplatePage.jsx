@@ -58,7 +58,7 @@ export default function CreateTemplatePage() {
       return;
     }
 
-    navigate(`/app/${orgSlug}/${projectSlug}`);
+    navigate(`/app/${orgSlug}/${projectSlug}/templates/${slug}`);
   };
 
   return (
