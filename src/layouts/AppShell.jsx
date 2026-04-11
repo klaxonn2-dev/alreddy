@@ -43,7 +43,7 @@ export default function AppShell() {
       }}>
         {/* Left: logo + org name */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <LogoMark size={18} onClick={() => navigate(orgSlug ? `/app/${orgSlug}` : '/app')} />
+          <LogoMark size={18} onClick={() => navigate('/app')} />
           {orgName && (
             <>
               <span style={{ fontSize: 13, color: t.border }}>/</span>

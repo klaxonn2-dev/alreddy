@@ -6,7 +6,7 @@ import { t } from './tokens';
 // Pages & layouts
 import LandingPage  from './pages/LandingPage';
 import AuthPage     from './pages/AuthPage';
-import AppRedirect  from './pages/AppRedirect';
+import OrgsPage     from './pages/OrgsPage';
 import AppShell     from './layouts/AppShell';
 import OrgLayout    from './layouts/OrgLayout';
 import OrgDashboard from './pages/OrgDashboard';
@@ -65,7 +65,7 @@ export default function App() {
 
           {/* Protected /app/* */}
           <Route element={<AppRoute />}>
-            <Route path="/app"     element={<AppRedirect />} />
+            <Route path="/app"     element={<OrgsPage />} />
             <Route path="/app/new" element={<OnboardingPage />} />
             <Route element={<AppShell />}>
               <Route path="/app/:orgSlug" element={<OrgLayout />}>
