@@ -50,7 +50,7 @@ CREATE POLICY "section_fills_insert" ON section_fills FOR INSERT TO authenticate
 DROP POLICY IF EXISTS "section_fills_update" ON section_fills;
 CREATE POLICY "section_fills_update" ON section_fills FOR UPDATE TO authenticated
   USING (
-    section_fills.created_by = auth.uid()
+    section_fills.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM template_sections ts
       JOIN templates t ON t.id = ts.template_id
@@ -61,7 +61,7 @@ CREATE POLICY "section_fills_update" ON section_fills FOR UPDATE TO authenticate
     )
   )
   WITH CHECK (
-    section_fills.created_by = auth.uid()
+    section_fills.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM template_sections ts
       JOIN templates t ON t.id = ts.template_id
@@ -76,7 +76,7 @@ CREATE POLICY "section_fills_update" ON section_fills FOR UPDATE TO authenticate
 DROP POLICY IF EXISTS "section_fills_delete" ON section_fills;
 CREATE POLICY "section_fills_delete" ON section_fills FOR DELETE TO authenticated
   USING (
-    section_fills.created_by = auth.uid()
+    section_fills.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM template_sections ts
       JOIN templates t ON t.id = ts.template_id
