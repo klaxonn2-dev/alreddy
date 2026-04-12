@@ -45,11 +45,11 @@ export default function OrgMembers() {
         .order('created_at', { ascending: true }),
       supabase
         .from('invitations')
-        .select('id, email, role, expires_at, created_at, project_id, projects(name)')
+        .select('id, email, role, expires_at, project_id, projects(name)')
         .eq('org_id', orgData.id)
         .is('accepted_at', null)
         .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false }),
+        .order('expires_at', { ascending: false }),
     ]);
 
     if (memberData) {
@@ -121,11 +121,10 @@ export default function OrgMembers() {
   return (
     <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
       <style>{`
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes memberIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       {/* Header */}
-      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both' }}>
+      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
             Members
@@ -147,9 +146,7 @@ export default function OrgMembers() {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <SearchInput value={search} onChange={setSearch} />
-          {canEdit && (
-            <InviteBtn onClick={() => setShowInvite(true)} atLimit={atLimit} />
-          )}
+          <InviteBtn onClick={() => setShowInvite(true)} atLimit={atLimit} />
         </div>
       </div>
 
@@ -284,7 +281,7 @@ function Avatar({ name, url }) {
   return (
     <div style={{
       width: 28, height: 28, borderRadius: '50%',
-      background: t.accent + '33', border: `1.5px solid ${t.accent}66`,
+      background: t.accentAlpha20, border: '1.5px solid var(--accent-alpha-40)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 11, fontWeight: 700, color: t.accent, overflow: 'hidden', flexShrink: 0,
     }}>
@@ -297,7 +294,7 @@ function Avatar({ name, url }) {
 
 function RoleBadge({ role }) {
   const colors = {
-    owner:       { bg: t.accent + '22', color: t.accent },
+    owner:       { bg: t.accentAlpha20, color: t.accent },
     admin:       { bg: '#5aa8f533', color: '#5aa8f5' },
     member:      { bg: t.surface3, color: t.textSub },
     copresenter: { bg: '#a8d94e22', color: '#a8d94e' },
@@ -424,18 +421,18 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
     setBusy(true);
     setError('');
 
-    // Check domain restriction if a project is selected
-    if (projectId) {
+    // Check org-level domain restriction
+    {
       const { data: authSettings } = await supabase
-        .from('project_auth_settings')
+        .from('org_auth_settings')
         .select('domain_restriction')
-        .eq('project_id', projectId)
+        .eq('org_id', org.id)
         .maybeSingle();
       const domains = authSettings?.domain_restriction;
       if (domains && domains.length > 0) {
         const emailDomain = email.trim().toLowerCase().split('@')[1];
         if (!emailDomain || !domains.includes(emailDomain)) {
-          setError(`This project only allows invites from: ${domains.map(d => '@' + d).join(', ')}`);
+          setError(`This organization only allows invites from: ${domains.map(d => '@' + d).join(', ')}`);
           setBusy(false);
           return;
         }

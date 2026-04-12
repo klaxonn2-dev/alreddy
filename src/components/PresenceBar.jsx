@@ -57,7 +57,7 @@ function Avatar({ name, avatar, role, isYou, zIndex, leaving }) {
           width: 28, height: 28, borderRadius: '50%',
           background: color,
           border: `2px solid ${isYou ? t.accent : t.surface1}`,
-          boxShadow: isYou ? `0 0 0 1px ${t.accent}40` : 'none',
+          boxShadow: isYou ? '0 0 0 1px var(--accent-alpha-40)' : 'none',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 11, fontWeight: 700, color: '#fff', fontFamily: t.font,
           overflow: 'hidden', position: 'relative', transition: t.trans,

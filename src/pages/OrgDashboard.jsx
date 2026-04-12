@@ -3,10 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
-import { useImageColor } from '../hooks/useImageColor';
 
-function toSlug(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+function generateSlug(name) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'project';
+  const rand = Math.random().toString(36).slice(2, 7);
+  return `${base}-${rand}`;
 }
 
 export default function OrgDashboard() {
@@ -42,16 +43,21 @@ export default function OrgDashboard() {
       .catch(() => setLoading(false));
   }, [orgSlug, user]);
 
+  if (loading) return (
+    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <div style={{
+        width: 18, height: 18, borderRadius: '50%',
+        border: `1.5px solid ${t.border}`, borderTopColor: t.accent,
+        animation: 'spin 0.7s linear infinite',
+      }} />
+    </div>
+  );
+
   return (
     <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
-      <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(6px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
       {/* Header */}
-      <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both' }}>
+      <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
           <p style={{
             fontSize: 11, fontWeight: 600, color: t.textMuted,
@@ -69,9 +75,7 @@ export default function OrgDashboard() {
         <NewProjectBtn onClick={() => setShowModal(true)} />
       </div>
 
-      {loading ? (
-        <ProjectSkeletonGrid />
-      ) : projects.length === 0 ? (
+      {projects.length === 0 ? (
         <div style={{ color: t.textMuted, fontSize: 14 }}>No projects yet.</div>
       ) : (
         <div style={{
@@ -137,8 +141,6 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [mounted, setMounted] = useState(false);
-  const slug = toSlug(name);
-
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
@@ -147,9 +149,10 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
   const atLimit = existingCount >= limit;
 
   const handleCreate = async () => {
-    if (!slug || busy || atLimit) return;
+    if (!name.trim() || busy || atLimit) return;
     setBusy(true);
     setError('');
+    const slug = generateSlug(name.trim());
     const { data, error: err } = await supabase
       .from('projects')
       .insert({ slug, org_id: org.id, name: name.trim(), created_by: user.id })
@@ -209,7 +212,6 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
               onFocus={e => { e.target.style.borderColor = t.accent; }}
               onBlur={e => { e.target.style.borderColor = t.border; }}
             />
-            {name && <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>slug: {slug}</p>}
           </label>
         )}
 
@@ -218,7 +220,7 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <ModalGhostBtn onClick={onClose}>Cancel</ModalGhostBtn>
           {!atLimit && (
-            <ModalPrimaryBtn onClick={handleCreate} disabled={!slug || busy}>
+            <ModalPrimaryBtn onClick={handleCreate} disabled={!name.trim() || busy}>
               {busy ? 'Creating…' : 'Create'}
             </ModalPrimaryBtn>
           )}
@@ -275,16 +277,12 @@ function ModalGhostBtn({ children, onClick }) {
 function ProjectCard({ project, delay, onClick }) {
   const [hov, setHov] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const accentColor = useImageColor(project.avatar_url);
-
   useEffect(() => {
     const id = setTimeout(() => setRevealed(true), delay);
     return () => clearTimeout(id);
   }, [delay]);
 
-  const bg = accentColor
-    ? `linear-gradient(135deg, rgba(${accentColor},${hov ? 0.18 : 0.13}) 0%, ${hov ? t.surface2 : t.surface1} 65%)`
-    : (hov ? t.surface2 : t.surface1);
+  const bg = hov ? t.surface2 : t.surface1;
 
   return (
     <button
@@ -307,7 +305,7 @@ function ProjectCard({ project, delay, onClick }) {
       <div style={{
         width: 36, height: 36, borderRadius: t.r.lg,
         background: project.avatar_url ? 'transparent' : t.accentDim,
-        border: `1px solid ${project.avatar_url ? t.border : `${t.accent}33`}`,
+        border: `1px solid ${project.avatar_url ? t.border : 'var(--accent-alpha-20)'}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 15, fontWeight: 700, color: t.accent,
         overflow: 'hidden', flexShrink: 0, marginBottom: 14,
@@ -332,39 +330,5 @@ function ProjectCard({ project, delay, onClick }) {
         </p>
       </div>
     </button>
-  );
-}
-
-function ProjectSkeletonGrid() {
-  return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-      gap: 12,
-    }}>
-      <style>{`@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(200%)} }`}</style>
-      {[0, 1, 2].map(i => (
-        <div key={i} style={{
-          background: t.surface1, border: `1px solid ${t.border}`,
-          borderRadius: t.r['2xl'], padding: 20, minHeight: 130,
-          display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden',
-        }}>
-          {['60%', '90%', '40%'].map((w, j) => (
-            <div key={j} style={{
-              width: w, height: j === 0 ? 15 : 12,
-              borderRadius: t.r.sm, background: t.surface3,
-              position: 'relative', overflow: 'hidden',
-              marginTop: j === 2 ? 'auto' : 0,
-            }}>
-              <div style={{
-                position: 'absolute', inset: 0,
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent)',
-                animation: `shimmer 1.8s ${j * 0.15}s linear infinite`,
-              }} />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
   );
 }

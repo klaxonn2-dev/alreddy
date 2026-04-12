@@ -19,7 +19,7 @@ const KEYFRAMES = `
   }
   @keyframes tile-land {
     0%   { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 6px ${t.accent}; }
-    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px ${t.accent}60; }
+    70%  { box-shadow: 0 0 0 3px ${t.surface1}, 0 0 0 4px var(--accent-alpha-40); }
     100% { box-shadow: none; }
   }
   body.thumbnails-dragging iframe { pointer-events: none !important; }

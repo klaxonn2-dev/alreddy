@@ -745,7 +745,7 @@ function SessionControl({ sessionActive, isPresenter, isJoined, canJoin, isFulls
   if (isPresenter) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 10px', background: `${t.accent}18`, border: `1px solid ${t.accent}30`, borderRadius: t.r.md }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 10px', background: t.accentAlpha20, border: '1px solid var(--accent-alpha-20)', borderRadius: t.r.md }}>
           <LiveDot />
           <span style={{ fontSize: 11, fontWeight: 600, color: t.accent, letterSpacing: '0.04em' }}>Presenting</span>
         </div>
@@ -990,7 +990,7 @@ function TopBarButton({ children, onClick, accent = false, title }) {
   const [pressed, setPressed] = useState(false);
   return (
     <button onClick={onClick} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => { setHov(false); setPressed(false); }} onMouseDown={() => setPressed(true)} onMouseUp={() => setPressed(false)}
-      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', background:accent?(hov?t.accent:`${t.accent}18`):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.text, border:`1px solid ${accent?(hov?t.accent:`${t.accent}30`):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:13, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
+      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', background:accent?(hov?t.accent:t.accentAlpha20):(hov?t.surface3:t.surface2), color:accent?(hov?'#fff':t.accent):t.text, border:`1px solid ${accent?(hov?t.accent:'var(--accent-alpha-20)'):t.border}`, borderRadius:t.r.md, cursor:'pointer', fontSize:13, fontFamily:t.font, fontWeight:500, transform:pressed?'scale(0.96)':'scale(1)', transition:t.trans, whiteSpace:'nowrap' }}>
       {children}
     </button>
   );
@@ -1125,8 +1125,8 @@ function FullscreenOverlay({ active, total, isParticipant, onPrev, onNext, onExi
 
       <FSButton onClick={fireConfetti} title="Confetti 🎉">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-          <path d="M6.5 1.5v1.5M6.5 10v1.5M1.5 6.5H3M10 6.5h1.5M3.2 3.2l1.06 1.06M8.74 8.74l1.06 1.06M3.2 9.8l1.06-1.06M8.74 4.26l1.06-1.06" stroke={t.accent} strokeWidth="1.35" strokeLinecap="round"/>
-          <circle cx="6.5" cy="6.5" r="2" stroke={t.accent} strokeWidth="1.35"/>
+          <path d="M6.5 1.5v1.5M6.5 10v1.5M1.5 6.5H3M10 6.5h1.5M3.2 3.2l1.06 1.06M8.74 8.74l1.06 1.06M3.2 9.8l1.06-1.06M8.74 4.26l1.06-1.06" stroke="var(--accent)" strokeWidth="1.35" strokeLinecap="round"/>
+          <circle cx="6.5" cy="6.5" r="2" stroke="var(--accent)" strokeWidth="1.35"/>
         </svg>
       </FSButton>
 

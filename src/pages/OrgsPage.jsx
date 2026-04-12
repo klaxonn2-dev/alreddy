@@ -4,7 +4,6 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
-import { useImageColor } from '../hooks/useImageColor';
 
 export default function OrgsPage() {
   const { user, signOut } = useAuth();
@@ -35,16 +34,6 @@ export default function OrgsPage() {
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: t.bg }}>
-      <style>{`
-        @keyframes headerFadeIn {
-          from { opacity: 0; transform: translateY(-4px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(6px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
       {/* Navbar */}
       <header style={{
         position: 'sticky', top: 0, zIndex: 50,
@@ -53,11 +42,11 @@ export default function OrgsPage() {
         background: t.bg, borderBottom: `1px solid ${t.border}`,
         flexShrink: 0,
       }}>
-        <LogoMark size={18} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 80ms both' }}>
+        <LogoMark size={18} onClick={() => navigate('/')} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
-            background: t.accent + '33', border: `1.5px solid ${t.accent}66`,
+            background: t.accentAlpha20, border: '1.5px solid var(--accent-alpha-40)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 11, fontWeight: 700, color: t.accent, fontFamily: t.font,
             overflow: 'hidden',
@@ -72,35 +61,43 @@ export default function OrgsPage() {
       </header>
 
       {/* Content */}
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '60px 24px 80px' }}>
-        <div style={{ width: '100%', maxWidth: 560, fontFamily: t.font }}>
-          <p style={{
-            fontSize: 11, fontWeight: 600, color: t.textMuted,
-            textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px',
-            animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both',
-          }}>
-            Organizations
-          </p>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32, animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) 40ms both' }}>
-            <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: 0 }}>
-              Your organizations
-            </h1>
-            <NewOrgBtn onClick={() => navigate('/app/new')} />
-          </div>
-
-          {loading ? (
-            <OrgSkeletons />
-          ) : orgs.length === 0 ? (
-            <div style={{ color: t.textMuted, fontSize: 14 }}>No organizations yet.</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {orgs.map((org, i) => (
-                <OrgRow key={org.id} org={org} delay={i * 50} onClick={() => navigate(`/app/${org.slug}`)} />
-              ))}
-            </div>
-          )}
+      {loading ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+          <div style={{
+            width: 18, height: 18, borderRadius: '50%',
+            border: `1.5px solid ${t.border}`, borderTopColor: t.accent,
+            animation: 'spin 0.7s linear infinite',
+          }} />
         </div>
-      </div>
+      ) : (
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '60px 24px 80px' }}>
+          <div style={{ width: '100%', maxWidth: 560, fontFamily: t.font }}>
+            <p style={{
+              fontSize: 11, fontWeight: 600, color: t.textMuted,
+              textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px',
+            }}>
+              Organizations
+            </p>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32 }}>
+              <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: 0 }}>
+                Your organizations
+              </h1>
+              <NewOrgBtn onClick={() => navigate('/app/new')} />
+            </div>
+
+            {orgs.length === 0 ? (
+              <div style={{ color: t.textMuted, fontSize: 14 }}>No organizations yet.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {orgs.map((org, i) => (
+                  <OrgRow key={org.id} org={org} delay={i * 50} onClick={() => navigate(`/app/${org.slug}`)} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -108,16 +105,13 @@ export default function OrgsPage() {
 function OrgRow({ org, delay, onClick }) {
   const [hov, setHov] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const accentColor = useImageColor(org.logo_url);
 
   useEffect(() => {
     const id = setTimeout(() => setRevealed(true), delay);
     return () => clearTimeout(id);
   }, [delay]);
 
-  const bg = accentColor
-    ? `linear-gradient(90deg, rgba(${accentColor},${hov ? 0.16 : 0.11}) 0%, ${hov ? t.surface2 : t.surface1} 55%)`
-    : (hov ? t.surface2 : t.surface1);
+  const bg = hov ? t.surface2 : t.surface1;
 
   return (
     <button
@@ -140,7 +134,7 @@ function OrgRow({ org, delay, onClick }) {
         <div style={{
           width: 36, height: 36, borderRadius: t.r.lg,
           background: org.logo_url ? 'transparent' : t.accentDim,
-          border: `1px solid ${org.logo_url ? t.border : `${t.accent}33`}`,
+          border: `1px solid ${org.logo_url ? t.border : 'var(--accent-alpha-20)'}`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 15, fontWeight: 700, color: t.accent, flexShrink: 0,
           overflow: 'hidden',
@@ -211,44 +205,3 @@ function SignOutBtn({ onClick }) {
   );
 }
 
-function OrgSkeletons() {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <style>{`@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(200%)} }`}</style>
-      {[0, 1].map(i => (
-        <div key={i} style={{
-          background: t.surface1, border: `1px solid ${t.border}`,
-          borderRadius: t.r['2xl'], padding: '16px 20px',
-          display: 'flex', alignItems: 'center', gap: 14,
-        }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: t.r.lg,
-            background: t.surface3, flexShrink: 0,
-            position: 'relative', overflow: 'hidden',
-          }}>
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent)',
-              animation: `shimmer 1.8s ${i * 0.2}s linear infinite`,
-            }} />
-          </div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {['50%', '30%'].map((w, j) => (
-              <div key={j} style={{
-                width: w, height: j === 0 ? 14 : 11,
-                borderRadius: t.r.sm, background: t.surface3,
-                position: 'relative', overflow: 'hidden',
-              }}>
-                <div style={{
-                  position: 'absolute', inset: 0,
-                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent)',
-                  animation: `shimmer 1.8s ${i * 0.2 + j * 0.1}s linear infinite`,
-                }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
