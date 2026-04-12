@@ -57,12 +57,16 @@ export default function PresentationFillPage() {
   }, [presentationId]);
 
   const saveTimer = useRef(null);
+  const fillsRef = useRef(fills);
+  useEffect(() => { fillsRef.current = fills; }, [fills]);
+
+  useEffect(() => () => clearTimeout(saveTimer.current), []);
 
   const saveInputs = useCallback(async (sectionId, inputs) => {
     clearTimeout(saveTimer.current);
     setSaveStatus('saving');
     saveTimer.current = setTimeout(async () => {
-      const fill = fills[sectionId];
+      const fill = fillsRef.current[sectionId];
       if (fill?.id) {
         await supabase
           .from('section_fills')
@@ -87,13 +91,14 @@ export default function PresentationFillPage() {
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus(''), 2000);
     }, 800);
-  }, [fills, presentationId, user]);
+  }, [presentationId, user]);
 
   const handleFieldChange = useCallback((sectionId, fieldKey, value) => {
+    const currentInputs = fillsRef.current[sectionId]?.inputs || {};
+    const newInputs = { ...currentInputs, [fieldKey]: value };
+    saveInputs(sectionId, newInputs);
     setFills(prev => {
       const fill = prev[sectionId];
-      const newInputs = { ...(fill?.inputs || {}), [fieldKey]: value };
-      saveInputs(sectionId, newInputs);
       return {
         ...prev,
         [sectionId]: fill
@@ -187,7 +192,7 @@ export default function PresentationFillPage() {
         {/* Center — slide canvas */}
         <div style={{
           flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: t.bg, padding: 32, overflow: 'hidden',
+          background: t.bg, padding: 32, overflow: 'visible',
         }}>
           {activeSection ? (
             <SlideCanvas
