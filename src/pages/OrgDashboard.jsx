@@ -43,8 +43,14 @@ export default function OrgDashboard() {
 
   return (
     <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
+      <style>{`
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
       {/* Header */}
-      <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both' }}>
         <div>
           <p style={{
             fontSize: 11, fontWeight: 600, color: t.textMuted,
@@ -129,7 +135,13 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mounted, setMounted] = useState(false);
   const slug = toSlug(name);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const limit = org.plan_limits?.max_projects ?? 1;
   const atLimit = existingCount >= limit;
 
@@ -156,12 +168,16 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
         style={{
           position: 'fixed', inset: 0, zIndex: 100,
           background: 'rgba(0,0,0,0.6)',
+          opacity: mounted ? 1 : 0,
+          transition: 'opacity 200ms cubic-bezier(0.23,1,0.32,1)',
         }}
       />
       {/* Modal */}
       <div style={{
         position: 'fixed', top: '50%', left: '50%',
-        transform: 'translate(-50%, -50%)',
+        transform: mounted ? 'translate(-50%, -50%) scale(1)' : 'translate(-50%, -50%) scale(0.97)',
+        opacity: mounted ? 1 : 0,
+        transition: 'opacity 200ms cubic-bezier(0.23,1,0.32,1), transform 200ms cubic-bezier(0.23,1,0.32,1)',
         zIndex: 101, width: 380,
         background: t.surface1, border: `1px solid ${t.border}`,
         borderRadius: t.r['2xl'], padding: '28px 24px 24px',

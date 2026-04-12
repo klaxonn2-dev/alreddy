@@ -120,8 +120,12 @@ export default function OrgMembers() {
 
   return (
     <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
+      <style>{`
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes memberIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
       {/* Header */}
-      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both' }}>
         <div>
           <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
             Members
@@ -186,6 +190,7 @@ export default function OrgMembers() {
                 display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 40px',
                 padding: '12px 20px', alignItems: 'center',
                 borderBottom: i < filtered.length - 1 ? `1px solid ${t.border}` : 'none',
+                animation: `memberIn 280ms cubic-bezier(0.23,1,0.32,1) ${Math.min(i, 7) * 35}ms both`,
               }}
             >
               {/* Avatar + name */}
@@ -237,6 +242,7 @@ export default function OrgMembers() {
                 display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto',
                 padding: '12px 20px', alignItems: 'center', gap: 12,
                 borderBottom: i < pendingInvites.length - 1 ? `1px solid ${t.border}` : 'none',
+                animation: `memberIn 280ms cubic-bezier(0.23,1,0.32,1) ${Math.min(i, 5) * 35}ms both`,
               }}>
                 <div>
                   <span style={{ fontSize: 13, color: t.text }}>{inv.email}</span>
@@ -404,6 +410,12 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
   const [pendingInv, setPendingInv] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const atLimit = maxMembers !== -1 && memberCount >= maxMembers;
 
@@ -462,10 +474,16 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
 
   return (
     <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.6)' }} />
+      <div onClick={onClose} style={{
+        position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.6)',
+        opacity: mounted ? 1 : 0,
+        transition: 'opacity 200ms cubic-bezier(0.23,1,0.32,1)',
+      }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%',
-        transform: 'translate(-50%, -50%)',
+        transform: mounted ? 'translate(-50%, -50%) scale(1)' : 'translate(-50%, -50%) scale(0.97)',
+        opacity: mounted ? 1 : 0,
+        transition: 'opacity 200ms cubic-bezier(0.23,1,0.32,1), transform 200ms cubic-bezier(0.23,1,0.32,1)',
         zIndex: 101, width: 420,
         background: t.surface1, border: `1px solid ${t.border}`,
         borderRadius: t.r['2xl'], padding: '28px 24px 24px',

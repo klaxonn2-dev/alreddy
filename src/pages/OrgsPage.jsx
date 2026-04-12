@@ -34,6 +34,16 @@ export default function OrgsPage() {
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: t.bg }}>
+      <style>{`
+        @keyframes headerFadeIn {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
       {/* Navbar */}
       <header style={{
         position: 'sticky', top: 0, zIndex: 50,
@@ -42,8 +52,10 @@ export default function OrgsPage() {
         background: t.bg, borderBottom: `1px solid ${t.border}`,
         flexShrink: 0,
       }}>
-        <LogoMark size={18} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ display: 'flex', animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both' }}>
+          <LogoMark size={18} />
+        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 80ms both' }}>
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
             background: t.accent + '33', border: `1.5px solid ${t.accent}66`,
@@ -66,10 +78,11 @@ export default function OrgsPage() {
           <p style={{
             fontSize: 11, fontWeight: 600, color: t.textMuted,
             textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px',
+            animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) both',
           }}>
             Organizations
           </p>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32, animation: 'fadeUp 250ms cubic-bezier(0.23,1,0.32,1) 40ms both' }}>
             <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: 0 }}>
               Your organizations
             </h1>
