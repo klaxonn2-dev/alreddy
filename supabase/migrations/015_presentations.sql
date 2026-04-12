@@ -55,7 +55,7 @@ DROP POLICY IF EXISTS "presentations_update" ON presentations;
 CREATE POLICY "presentations_update" ON presentations
   FOR UPDATE TO authenticated
   USING (
-    presentations.created_by = auth.uid()
+    presentations.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM project_members pm
       WHERE pm.project_id = presentations.project_id
@@ -64,7 +64,7 @@ CREATE POLICY "presentations_update" ON presentations
     )
   )
   WITH CHECK (
-    presentations.created_by = auth.uid()
+    presentations.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM project_members pm
       WHERE pm.project_id = presentations.project_id
@@ -78,7 +78,7 @@ DROP POLICY IF EXISTS "presentations_delete" ON presentations;
 CREATE POLICY "presentations_delete" ON presentations
   FOR DELETE TO authenticated
   USING (
-    presentations.created_by = auth.uid()
+    presentations.created_by IS NOT DISTINCT FROM auth.uid()
     OR EXISTS (
       SELECT 1 FROM project_members pm
       WHERE pm.project_id = presentations.project_id
