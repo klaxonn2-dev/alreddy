@@ -46,6 +46,12 @@ export default function AppShell() {
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: t.bg }}>
       {/* Navbar */}
+      <style>{`
+        @keyframes headerFadeIn {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
       <header style={{
         position: 'sticky', top: 0, zIndex: 50,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -57,16 +63,22 @@ export default function AppShell() {
       }}>
         {/* Left: logo + breadcrumbs */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LogoMark size={18} onClick={() => navigate('/app')} />
+          <span style={{ display: 'flex', animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both' }}>
+            <LogoMark size={18} onClick={() => navigate('/app')} />
+          </span>
           {org && (
             <>
-              <span style={{ fontSize: 13, color: t.border }}>/</span>
+              <span style={{
+                fontSize: 13, color: t.border,
+                animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both',
+              }}>/</span>
               <button
                 onClick={() => navigate(`/app/${orgSlug}`)}
                 style={{
                   background: 'none', border: 'none', padding: 0,
                   cursor: 'pointer', fontFamily: t.font,
                   display: 'flex', alignItems: 'center', gap: 6,
+                  animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 30ms both',
                 }}
               >
                 {org.logo_url && (
@@ -89,8 +101,14 @@ export default function AppShell() {
           )}
           {projectName && (
             <>
-              <span style={{ fontSize: 13, color: t.border }}>/</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{
+                fontSize: 13, color: t.border,
+                animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both',
+              }}>/</span>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 30ms both',
+              }}>
                 {projectAvatarUrl && (
                   <div style={{
                     width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0,
@@ -105,7 +123,10 @@ export default function AppShell() {
         </div>
 
         {/* Right: avatar + sign out */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 80ms both',
+        }}>
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
             background: t.accent + '33',
