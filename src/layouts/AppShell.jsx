@@ -79,7 +79,7 @@ export default function AppShell() {
           to   { opacity: 1; transform: translateY(0); }
         }
         @keyframes breadcrumbIn {
-          from { opacity: 0; transform: translateX(8px); }
+          from { opacity: 0; transform: translateX(-8px); }
           to   { opacity: 1; transform: translateX(0); }
         }
         @keyframes pageIn {
