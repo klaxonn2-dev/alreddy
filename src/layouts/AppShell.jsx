@@ -317,7 +317,7 @@ function SwitcherItem({ item, isActive, onSelect }) {
       <span style={{
         fontSize: 13, flex: 1,
         color: (hov || isActive) ? t.text : t.textSub,
-        fontWeight: isActive ? 600 : 400,
+        fontWeight: isActive ? 600 : 500,
         transition: 'color 150ms',
       }}>
         {item.name}

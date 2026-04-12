@@ -42,19 +42,34 @@ export default function UserMenu({ user, initial, onSignOut }) {
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
         style={{
-          width: 28, height: 28, borderRadius: '50%',
-          background: hov ? t.surface2 : t.surface1,
-          border: `1px solid ${hov ? t.borderHover : t.border}`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 11, fontWeight: 700, color: t.textMuted, fontFamily: t.font,
-          overflow: 'hidden', cursor: 'pointer', padding: 0, flexShrink: 0,
-          transition: 'background 150ms, border-color 150ms',
+          display: 'flex', alignItems: 'center', gap: 6,
+          background: 'none', border: 'none', padding: '2px 0',
+          cursor: 'pointer', flexShrink: 0,
         }}
       >
-        {user?.user_metadata?.avatar_url
-          ? <img src={user.user_metadata.avatar_url} alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-          : initial}
+        <svg
+          width="10" height="10" viewBox="0 0 10 10" fill="none"
+          style={{
+            color: hov ? t.textSub : t.textMuted,
+            transition: 'color 150ms, transform 150ms cubic-bezier(0.23,1,0.32,1)',
+            transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+            flexShrink: 0,
+          }}
+        >
+          <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <div style={{
+          width: 22, height: 22, borderRadius: '50%',
+          background: user?.user_metadata?.avatar_url ? 'transparent' : t.surface3,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 10, fontWeight: 700, color: t.textMuted, fontFamily: t.font,
+          overflow: 'hidden', flexShrink: 0,
+        }}>
+          {user?.user_metadata?.avatar_url
+            ? <img src={user.user_metadata.avatar_url} alt=""
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+            : initial}
+        </div>
       </button>
 
       {open && (
@@ -211,7 +226,7 @@ function ThemeMenuItem() {
   };
 
   const options = [
-    { value: 'auto',  label: 'Auto' },
+    { value: 'auto',  label: 'System' },
     { value: 'dark',  label: 'Dark' },
     { value: 'light', label: 'Light' },
   ];
@@ -229,7 +244,7 @@ function ThemeMenuItem() {
           background: subOpen ? t.surface2 : 'transparent',
           border: 'none', borderRadius: t.r.lg,
           cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-          fontSize: 13, color: (hov || subOpen) ? t.text : t.textSub,
+          fontSize: 13, fontWeight: 500, color: (hov || subOpen) ? t.text : t.textSub,
           transition: 'color 150ms, background 150ms',
         }}
       >
@@ -266,21 +281,20 @@ function ThemeMenuItem() {
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 width: '100%', padding: '7px 10px',
-                background: 'transparent',
+                background: hovOpt === opt.value ? t.surface2 : 'transparent',
                 border: 'none', borderRadius: t.r.md,
                 cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
                 fontSize: 13,
                 color: (hovOpt === opt.value || theme === opt.value) ? t.text : t.textSub,
-                fontWeight: theme === opt.value ? 600 : 400,
-                transition: 'color 150ms',
+                fontWeight: theme === opt.value ? 600 : 500,
+                transition: 'color 150ms, background 150ms',
               }}
             >
               {opt.label}
               {theme === opt.value && (
-                <div style={{
-                  width: 5, height: 5, borderRadius: '50%',
-                  background: t.accent, flexShrink: 0,
-                }} />
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6L4.5 8.5L10 3" stroke={t.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
               )}
             </button>
           ))}
@@ -300,10 +314,10 @@ function UserMenuItem({ children, onClick, danger }) {
       style={{
         display: 'flex', alignItems: 'center', width: '100%',
         padding: '7px 10px',
-        background: (hov && danger) ? 'rgba(245,101,101,0.06)' : 'transparent',
+        background: hov ? (danger ? 'rgba(245,101,101,0.08)' : t.surface2) : 'transparent',
         border: 'none', borderRadius: t.r.lg,
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-        fontSize: 13, color: danger ? '#f56565' : (hov ? t.text : t.textSub),
+        fontSize: 13, fontWeight: 500, color: danger ? '#f56565' : (hov ? t.text : t.textSub),
         transition: 'color 150ms, background 150ms',
       }}
     >
