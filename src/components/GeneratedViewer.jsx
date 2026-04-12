@@ -207,7 +207,7 @@ export default function GeneratedViewer() {
               Back
             </button>
             <div style={{ width: 1, height: 16, background: t.border }} />
-            <LogoMark size={16} onClick={() => navigate('/')} />
+            <LogoMark size={22} onClick={() => navigate('/')} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>

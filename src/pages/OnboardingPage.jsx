@@ -74,17 +74,18 @@ export default function OnboardingPage() {
       <div style={{
         position: 'absolute', top: 0, left: 0, right: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 24px', height: 52,
+        padding: '0 16px', height: 52,
       }}>
-        <LogoMark size={18} onClick={() => navigate('/')} />
+        <LogoMark size={22} onClick={() => navigate('/')} />
         <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
       </div>
 
-      <div style={{
+<div style={{
         width: 400, background: t.surface1,
         border: `1px solid ${t.border}`, borderRadius: t.r['2xl'],
         padding: '36px 32px 32px',
         display: 'flex', flexDirection: 'column', gap: 28,
+        animation: 'contentIn 180ms ease both',
       }}>
         {/* Header */}
         <div>
@@ -183,7 +184,7 @@ function PrimaryBtn({ children, onClick, disabled }) {
       style={{
         padding: '9px 20px',
         background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
-        color: disabled ? t.textMuted : '#000',
+        color: disabled ? t.textMuted : t.btnPrimaryText,
         border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: disabled ? 'default' : 'pointer',

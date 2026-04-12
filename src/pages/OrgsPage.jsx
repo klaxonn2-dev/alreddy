@@ -39,11 +39,11 @@ export default function OrgsPage() {
       <header style={{
         position: 'sticky', top: 0, zIndex: 50,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 24px', height: 52,
+        padding: '0 16px', height: 52,
         background: t.bg, borderBottom: `1px solid ${t.border}`,
         flexShrink: 0,
       }}>
-        <LogoMark size={18} onClick={() => navigate('/')} />
+        <LogoMark size={22} onClick={() => navigate('/')} />
         <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
       </header>
 
@@ -59,7 +59,7 @@ export default function OrgsPage() {
         </div>
       ) : (
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '60px 24px 80px' }}>
-          <div style={{ width: '100%', maxWidth: 560, fontFamily: t.font }}>
+<div style={{ width: '100%', maxWidth: 560, fontFamily: t.font, animation: 'contentIn 180ms ease both' }}>
             <p style={{
               fontSize: 11, fontWeight: 600, color: t.textMuted,
               textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px',
@@ -98,8 +98,6 @@ function OrgRow({ org, delay, onClick }) {
     return () => clearTimeout(id);
   }, [delay]);
 
-  const bg = hov ? t.surface2 : t.surface1;
-
   return (
     <button
       onClick={onClick}
@@ -108,13 +106,13 @@ function OrgRow({ org, delay, onClick }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         width: '100%', padding: '16px 20px',
-        background: bg,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        background: hov ? t.surface2 : t.surface1,
+        border: `1px solid ${t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
         opacity: revealed ? 1 : 0,
         transform: `translateY(${revealed ? 0 : 8}px)`,
-        transition: `opacity 400ms ${t.ease}, transform 400ms ${t.ease}, background 200ms ${t.ease}`,
+        transition: `opacity 400ms ${t.ease}, transform 400ms ${t.ease}, background 150ms ease`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -154,7 +152,7 @@ function NewOrgBtn({ onClick }) {
       style={{
         padding: '8px 16px',
         background: hov ? t.accentHover : t.accent,
-        color: '#000', border: 'none', borderRadius: t.r.lg,
+        color: t.btnPrimaryText, border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: 'pointer',
         transform: pressed ? 'scale(0.97)' : 'scale(1)',

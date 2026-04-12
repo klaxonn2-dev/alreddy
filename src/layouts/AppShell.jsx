@@ -97,7 +97,7 @@ export default function AppShell() {
       }}>
         {/* Left: logo + breadcrumbs */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LogoMark size={18} onClick={() => navigate('/app')} />
+          <LogoMark size={22} onClick={() => navigate('/app')} />
 
           <BreadcrumbSlot show={!!org}>
             <span style={{ fontSize: 13, color: t.border }}>/</span>
