@@ -92,7 +92,7 @@ export default function GeneratedViewer() {
     async function load() {
       const { data: deckData, error: de } = await supabase
         .from('decks')
-        .select('id, slug, title, tagline, accent, date')
+        .select('id, slug, title, tagline, accent, date, project_id, projects(slug, organizations(slug))')
         .eq('slug', slug)
         .single();
 
@@ -175,7 +175,7 @@ export default function GeneratedViewer() {
     <div
       ref={containerRef}
       style={{
-        minHeight: '100dvh', background: '#0d0d0d',
+        minHeight: '100dvh', background: t.viewerBg,
         display: 'flex', flexDirection: 'column', fontFamily: t.font,
       }}
     >
@@ -189,7 +189,12 @@ export default function GeneratedViewer() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => {
+                const orgSlug     = deck?.projects?.organizations?.slug;
+                const projectSlug = deck?.projects?.slug;
+                if (orgSlug && projectSlug) navigate(`/app/${orgSlug}/${projectSlug}`);
+                else navigate(-1);
+              }}
               style={{
                 background: 'none', border: 'none', cursor: 'pointer',
                 color: t.textMuted, fontSize: 13, fontFamily: t.font,
@@ -202,7 +207,7 @@ export default function GeneratedViewer() {
               Back
             </button>
             <div style={{ width: 1, height: 16, background: t.border }} />
-            <LogoMark size={16} />
+            <LogoMark size={16} onClick={() => navigate('/')} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
@@ -354,7 +359,7 @@ function LoadingScreen() {
   return (
     <div style={{
       minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: '#0d0d0d', fontFamily: t.font,
+      background: t.viewerBg, fontFamily: t.font,
     }}>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       <div style={{
@@ -370,7 +375,7 @@ function ErrorScreen({ message, onBack }) {
   return (
     <div style={{
       minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      flexDirection: 'column', gap: 16, background: '#0d0d0d', fontFamily: t.font,
+      flexDirection: 'column', gap: 16, background: t.viewerBg, fontFamily: t.font,
     }}>
       <p style={{ color: t.textMuted, fontSize: 14 }}>{message}</p>
       <button

@@ -34,6 +34,8 @@
         --text-sub: #888888;
         --text-muted: #555555;
         --btn-primary-text: #000;
+        --card-hover: #1d1d1d;
+        --viewer-bg: #0d0d0d;
       }
 
       [data-theme="light"] {
@@ -53,6 +55,8 @@
         --text-sub: #6b6965;
         --text-muted: #9e9b97;
         --btn-primary-text: #fff;
+        --card-hover: #f7f6f4;
+        --viewer-bg: #e2e0dc;
       }
 
       body {
@@ -83,6 +87,26 @@
       ::selection {
         background: rgba(155, 143, 255, 0.25);
         color: var(--text);
+      }
+      @keyframes contentIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes sidebarIn {
+        from { opacity: 0; transform: translateX(-12px); }
+        to   { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes headerFadeIn {
+        from { opacity: 0; transform: translateY(-4px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes breadcrumbIn {
+        from { opacity: 0; transform: translateX(-8px); }
+        to   { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes breadcrumbOut {
+        from { opacity: 1; transform: translateX(0); }
+        to   { opacity: 0; transform: translateX(-8px); }
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {

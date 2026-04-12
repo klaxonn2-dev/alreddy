@@ -12,6 +12,7 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
   const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const cardRef = useRef(null);
   const color = accentColors[deck.accent] || t.accent;
   const bg = accentBg[deck.accent] || t.accentDim;
@@ -28,9 +29,12 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
   }, []);
 
   return (
-    <button
+    <div
       ref={cardRef}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => { setHov(false); setPressed(false); }}
       onMouseDown={() => setPressed(true)}
@@ -62,58 +66,40 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
         gap: 16,
       }}
     >
-      {/* Top row */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        {/* Accent tag */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 5,
-            padding: '3px 8px',
-            background: hov ? bg.replace('0.1)', '0.15)') : bg,
-            borderRadius: t.r.sm,
-            border: `1px solid ${color}1a`,
+      {/* Top row — accent tags */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 5,
+          padding: '3px 8px',
+          background: hov ? bg.replace('0.1)', '0.15)') : bg,
+          borderRadius: t.r.sm,
+          border: `1px solid ${color}1a`,
+        }}>
+          <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
+          <span style={{
+            fontSize: 10, fontWeight: 600, color,
+            textTransform: 'uppercase', letterSpacing: '0.07em',
           }}>
-            <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
-            <span style={{
-              fontSize: 10, fontWeight: 600, color,
-              textTransform: 'uppercase', letterSpacing: '0.07em',
-            }}>
-              {deck.accent}
+            {deck.accent}
+          </span>
+        </div>
+
+        {deck.source === 'ai' && (
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4,
+            padding: '3px 7px',
+            background: 'rgba(139,127,255,0.08)',
+            borderRadius: t.r.sm,
+            border: '1px solid rgba(139,127,255,0.18)',
+          }}>
+            <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+              <path d="M4 0.5L4.8 3.2L7.5 4L4.8 4.8L4 7.5L3.2 4.8L0.5 4L3.2 3.2L4 0.5Z" fill="#8b7fff"/>
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 600, color: '#8b7fff', letterSpacing: '0.07em' }}>
+              AI
             </span>
           </div>
-
-          {deck.source === 'ai' && (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 4,
-              padding: '3px 7px',
-              background: 'rgba(139,127,255,0.08)',
-              borderRadius: t.r.sm,
-              border: '1px solid rgba(139,127,255,0.18)',
-            }}>
-              <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                <path d="M4 0.5L4.8 3.2L7.5 4L4.8 4.8L4 7.5L3.2 4.8L0.5 4L3.2 3.2L4 0.5Z" fill="#8b7fff"/>
-              </svg>
-              <span style={{ fontSize: 10, fontWeight: 600, color: '#8b7fff', letterSpacing: '0.07em' }}>
-                AI
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Arrow — appears on hover */}
-        <div style={{
-          width: 22, height: 22,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          borderRadius: t.r.sm,
-          background: hov ? t.surface3 : 'transparent',
-          opacity: hov ? 1 : 0,
-          transform: hov ? 'translate(0,0)' : 'translate(-3px, 3px)',
-          transition: t.trans,
-        }}>
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M2 8L8 2M8 2H3.5M8 2V6.5" stroke={t.textSub} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
+        )}
       </div>
 
       {/* Content */}
@@ -144,11 +130,21 @@ function DeckCard({ deck, featured = false, onClick, delay = 0 }) {
           </p>
         )}
 
-        <p style={{ fontSize: 11, color: t.textMuted, margin: 0, marginTop: 2 }}>
-          {formatDate(deck.date)}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+          <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+            {formatDate(deck.date)}
+          </p>
+          <div style={{ position: 'relative' }}>
+            <DeckMenuTrigger
+              visible={hov || menuOpen}
+              active={menuOpen}
+              onClick={(e) => { e.stopPropagation(); setMenuOpen(v => !v); }}
+            />
+            {menuOpen && <DeckDropdown deck={deck} onClose={() => setMenuOpen(false)} />}
+          </div>
+        </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -238,6 +234,123 @@ export default function DeckList({ user, projectId, createPath }) {
         }
       </main>
     </div>
+  );
+}
+
+function DeckMenuTrigger({ visible, active, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseDown={(e) => e.stopPropagation()}
+      onMouseEnter={(e) => { e.stopPropagation(); setHov(true); }}
+      onMouseLeave={(e) => { e.stopPropagation(); setHov(false); }}
+      style={{
+        width: 22, height: 22,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        borderRadius: t.r.sm,
+        background: (hov || active) ? t.surface3 : 'transparent',
+        border: 'none', cursor: 'pointer', padding: 0,
+        color: (hov || active) ? t.textSub : t.textMuted,
+        opacity: visible ? 1 : 0,
+        transition: t.trans,
+      }}
+    >
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <circle cx="2.5" cy="6.5" r="1.1" fill="currentColor"/>
+        <circle cx="6.5" cy="6.5" r="1.1" fill="currentColor"/>
+        <circle cx="10.5" cy="6.5" r="1.1" fill="currentColor"/>
+      </svg>
+    </button>
+  );
+}
+
+function DeckDropdown({ deck, onClose }) {
+  const ref = useRef(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  useEffect(() => {
+    function onPointerDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    }
+    function onKeyDown(e) { if (e.key === 'Escape') onClose(); }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  const url = deck.source === 'ai' ? `/g/${deck.slug}` : `/p/${deck.slug}`;
+
+  return (
+    <div
+      ref={ref}
+      style={{
+        position: 'absolute', bottom: 'calc(100% + 4px)', right: 0,
+        zIndex: 100,
+        background: t.surface1,
+        border: `1px solid ${t.border}`,
+        borderRadius: t.r.xl,
+        padding: 4,
+        minWidth: 172,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+        opacity: mounted ? 1 : 0,
+        transform: mounted ? 'scale(1)' : 'scale(0.95)',
+        transformOrigin: 'bottom right',
+        transition: 'opacity 150ms cubic-bezier(0.23,1,0.32,1), transform 150ms cubic-bezier(0.23,1,0.32,1)',
+        fontFamily: t.font,
+      }}
+    >
+      <DropItem onClick={() => { window.open(url, '_blank'); onClose(); }}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M5 2H2a1 1 0 00-1 1v7a1 1 0 001 1h7a1 1 0 001-1V7M8 1h3m0 0v3m0-3L5 7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        Open in new tab
+      </DropItem>
+      <DropItem onClick={onClose}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M8.5 1.5l2 2L3 11H1v-2L8.5 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        Rename
+      </DropItem>
+      <div style={{ height: 1, background: t.border, margin: '3px 4px' }} />
+      <DropItem danger onClick={onClose}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M1 3h10M4 3V2h4v1M5 5.5v4M7 5.5v4M2 3l.7 7A1 1 0 003.7 11h4.6a1 1 0 001-.93L10 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        Delete
+      </DropItem>
+    </div>
+  );
+}
+
+function DropItem({ children, onClick, danger }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        width: '100%', padding: '7px 10px',
+        background: hov ? (danger ? 'rgba(245,101,101,0.08)' : t.surface2) : 'transparent',
+        border: 'none', borderRadius: t.r.lg,
+        cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+        fontSize: 13,
+        color: danger ? (hov ? '#f56565' : t.textSub) : (hov ? t.text : t.textSub),
+        transition: 'background 150ms ease, color 150ms ease',
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -373,7 +486,7 @@ function EmptyGenerateBtn({ onClick }) {
       style={{
         padding: '8px 16px',
         background: hov ? t.accentHover : t.accent,
-        color: '#000', border: 'none', borderRadius: t.r.lg,
+        color: t.btnPrimaryText, border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: 'pointer',
         transform: pressed ? 'scale(0.97)' : 'scale(1)',

@@ -13,6 +13,18 @@ export default function OrgLayout() {
   const [memberCount, setMemberCount] = useState(null);
   const [orgId, setOrgId] = useState(null);
 
+  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+
+  const [sidebarIn, setSidebarIn] = useState(isReload);
+  useEffect(() => {
+    if (isReload) return;
+    const r1 = requestAnimationFrame(() => {
+      const r2 = requestAnimationFrame(() => setSidebarIn(true));
+      return () => cancelAnimationFrame(r2);
+    });
+    return () => cancelAnimationFrame(r1);
+  }, []);
+
   const onMembers     = location.pathname === `/app/${orgSlug}/members`;
   const onBilling     = location.pathname === `/app/${orgSlug}/billing`;
   const onOrgSettings = location.pathname === `/app/${orgSlug}/settings`;
@@ -35,7 +47,7 @@ export default function OrgLayout() {
       });
   }, [orgSlug]);
 
-  const showInviteCta = memberCount !== null && memberCount < 5;
+  const showInviteCta = memberCount === null || memberCount < 5;
 
   return (
     <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -44,6 +56,9 @@ export default function OrgLayout() {
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
         padding: '7px 0', overflowY: 'auto',
+        opacity: sidebarIn ? 1 : 0,
+        transform: sidebarIn ? 'translateX(0)' : 'translateX(-12px)',
+        transition: sidebarIn ? 'opacity 220ms cubic-bezier(0.23,1,0.32,1), transform 220ms cubic-bezier(0.23,1,0.32,1)' : 'none',
       }}>
         <div style={{ flex: 1 }}>
           <SidebarItem
@@ -72,13 +87,15 @@ export default function OrgLayout() {
           />
         </div>
 
-        {showInviteCta && (
+        <div style={{ opacity: showInviteCta ? 1 : 0, transition: 'opacity 150ms ease', pointerEvents: memberCount !== null && memberCount >= 5 ? 'none' : 'auto' }}>
           <InviteTeamCta orgSlug={orgSlug} orgId={orgId} user={user} />
-        )}
+        </div>
       </aside>
 
       <main style={{ flex: 1, overflow: 'auto' }}>
-        <Outlet />
+        <PageTransition locationKey={location.pathname}>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );
@@ -178,6 +195,27 @@ function CopyLinkBtn({ onClick, copied, busy }) {
   );
 }
 
+function PageTransition({ locationKey, children }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    const r1 = requestAnimationFrame(() => {
+      const r2 = requestAnimationFrame(() => setReady(true));
+      return () => cancelAnimationFrame(r2);
+    });
+    return () => cancelAnimationFrame(r1);
+  }, [locationKey]);
+  return (
+    <div style={{
+      opacity: ready ? 1 : 0,
+      transform: ready ? 'translateY(0)' : 'translateY(8px)',
+      transition: ready ? 'opacity 250ms cubic-bezier(0.23,1,0.32,1), transform 250ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+    }}>
+      {children}
+    </div>
+  );
+}
+
 function SidebarItem({ label, active, onClick, icon, indent }) {
   const [hov, setHov] = useState(false);
   return (
@@ -189,18 +227,17 @@ function SidebarItem({ label, active, onClick, icon, indent }) {
         display: 'flex', alignItems: 'center', gap: 8,
         width: 'calc(100% - 16px)', margin: '1px 8px',
         padding: indent ? '6px 10px 6px 24px' : '8px 12px',
-        background: active ? t.surface2 : hov ? t.surface1 : 'transparent',
+        background: active ? t.surface3 : hov ? t.surface2 : 'transparent',
         border: 'none',
-        borderLeft: '2px solid transparent',
         borderRadius: t.r.lg,
-        color: active ? t.text : indent ? t.textMuted : t.textSub,
+        color: active ? t.text : hov ? t.textSub : (indent ? t.textMuted : t.textSub),
         fontSize: indent ? 12 : 14,
         fontWeight: active ? 600 : 400,
         fontFamily: t.font, cursor: 'pointer', textAlign: 'left',
-        transition: t.trans,
+        transition: 'background 150ms ease, color 150ms ease',
       }}
     >
-      {icon && <span style={{ display: 'flex', opacity: active ? 1 : 0.6 }}>{icon}</span>}
+      {icon && <span style={{ display: 'flex', opacity: active ? 1 : 0.6, transition: 'opacity 150ms ease' }}>{icon}</span>}
       {label}
     </button>
   );
