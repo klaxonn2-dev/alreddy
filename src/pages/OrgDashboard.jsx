@@ -17,7 +17,20 @@ export default function OrgDashboard() {
   const [projects, setProjects] = useState([]);
   const [org, setOrg] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [revealed, setRevealed] = useState(false);
   const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      const r1 = requestAnimationFrame(() => {
+        const r2 = requestAnimationFrame(() => setRevealed(true));
+        return () => cancelAnimationFrame(r2);
+      });
+      return () => cancelAnimationFrame(r1);
+    } else {
+      setRevealed(false);
+    }
+  }, [loading]);
 
   useEffect(() => {
     if (!orgSlug || !user) return;
@@ -55,7 +68,12 @@ export default function OrgDashboard() {
   );
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
+    <div style={{
+      padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto',
+      opacity: revealed ? 1 : 0,
+      transform: revealed ? 'translateY(0)' : 'translateY(6px)',
+      transition: revealed ? 'opacity 280ms cubic-bezier(0.23,1,0.32,1), transform 280ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+    }}>
       {/* Header */}
       <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
@@ -124,7 +142,7 @@ function NewProjectBtn({ onClick }) {
       style={{
         padding: '8px 16px',
         background: hov ? t.accentHover : t.accent,
-        color: '#000', border: 'none', borderRadius: t.r.lg,
+        color: t.btnPrimaryText, border: 'none', borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 600, fontFamily: t.font,
         cursor: 'pointer',
         transform: pressed ? 'scale(0.97)' : 'scale(1)',
@@ -282,8 +300,6 @@ function ProjectCard({ project, delay, onClick }) {
     return () => clearTimeout(id);
   }, [delay]);
 
-  const bg = hov ? t.surface2 : t.surface1;
-
   return (
     <button
       onClick={onClick}
@@ -292,13 +308,13 @@ function ProjectCard({ project, delay, onClick }) {
       style={{
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
         textAlign: 'left', padding: '20px', minHeight: 130,
-        background: bg,
+        background: hov ? t.surface2 : t.surface1,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font,
         opacity: revealed ? 1 : 0,
         transform: `translateY(${revealed ? 0 : 10}px)`,
-        transition: `opacity 500ms ${t.ease}, transform 500ms ${t.ease}, background 200ms ${t.ease}`,
+        transition: `opacity 500ms ${t.ease}, transform 500ms ${t.ease}, background 150ms ease, border-color 150ms ease`,
       }}
     >
       {/* Avatar */}
@@ -317,7 +333,7 @@ function ProjectCard({ project, delay, onClick }) {
       </div>
 
       <div>
-        <h3 style={{ fontSize: 15, fontWeight: 600, color: t.text, margin: 0 }}>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: hov ? t.text : t.textSub, margin: 0, transition: 'color 150ms ease' }}>
           {project.name}
         </h3>
         {project.description && (
