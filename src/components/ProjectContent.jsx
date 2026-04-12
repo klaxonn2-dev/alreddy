@@ -316,7 +316,7 @@ function CtaButton({ children, onClick, primary, disabled, title }) {
           : primary
             ? (hov ? t.accentHover : t.accent)
             : (hov ? t.surface3 : t.surface2),
-        color: disabled ? t.textMuted : primary ? '#000' : t.textSub,
+        color: disabled ? t.textMuted : primary ? t.btnPrimaryText : t.textSub,
         border: primary && !disabled ? 'none' : `1px solid ${hov && !disabled ? t.borderHover : t.border}`,
         borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 500, fontFamily: t.font,

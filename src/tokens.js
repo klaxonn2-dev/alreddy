@@ -16,6 +16,7 @@ export const t = {
   text:         'var(--text)',
   textSub:      'var(--text-sub)',
   textMuted:    'var(--text-muted)',
+  btnPrimaryText: 'var(--btn-primary-text)',
   font:         "'Outfit', system-ui, sans-serif",
   ease:         'cubic-bezier(0.32, 0.72, 0, 1)',
   trans:        'background 200ms cubic-bezier(0.32,0.72,0,1), color 200ms cubic-bezier(0.32,0.72,0,1), border-color 200ms cubic-bezier(0.32,0.72,0,1), filter 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms cubic-bezier(0.32,0.72,0,1), transform 160ms cubic-bezier(0.32,0.72,0,1)',

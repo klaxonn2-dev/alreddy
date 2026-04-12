@@ -318,10 +318,10 @@ function SwitcherItem({ item, isActive, onSelect }) {
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         width: '100%', padding: '7px 10px',
-        background: hov ? t.surface2 : 'transparent',
+        background: 'transparent',
         border: 'none', borderRadius: t.r.lg,
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-        transition: 'background 150ms',
+        transition: 'color 150ms',
       }}
     >
       <div style={{
@@ -338,8 +338,9 @@ function SwitcherItem({ item, isActive, onSelect }) {
       </div>
       <span style={{
         fontSize: 13, flex: 1,
-        color: isActive ? t.text : t.textSub,
+        color: (hov || isActive) ? t.text : t.textSub,
         fontWeight: isActive ? 600 : 400,
+        transition: 'color 150ms',
       }}>
         {item.name}
       </span>
@@ -576,11 +577,11 @@ function ThemeMenuItem() {
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           width: '100%', padding: '7px 10px',
-          background: hov || subOpen ? t.surface2 : 'transparent',
+          background: subOpen ? t.surface2 : 'transparent',
           border: 'none', borderRadius: t.r.lg,
           cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-          fontSize: 13, color: t.textSub,
-          transition: 'background 150ms',
+          fontSize: 13, color: (hov || subOpen) ? t.text : t.textSub,
+          transition: 'color 150ms, background 150ms',
         }}
       >
         Theme
@@ -616,13 +617,13 @@ function ThemeMenuItem() {
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 width: '100%', padding: '7px 10px',
-                background: hovOpt === opt.value ? t.surface2 : 'transparent',
+                background: 'transparent',
                 border: 'none', borderRadius: t.r.md,
                 cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
                 fontSize: 13,
-                color: theme === opt.value ? t.text : t.textSub,
+                color: (hovOpt === opt.value || theme === opt.value) ? t.text : t.textSub,
                 fontWeight: theme === opt.value ? 600 : 400,
-                transition: 'background 150ms',
+                transition: 'color 150ms',
               }}
             >
               {opt.label}
@@ -650,11 +651,11 @@ function UserMenuItem({ children, onClick, danger }) {
       style={{
         display: 'flex', alignItems: 'center', width: '100%',
         padding: '7px 10px',
-        background: hov ? (danger ? '#f5656518' : t.surface2) : 'transparent',
+        background: (hov && danger) ? 'rgba(245,101,101,0.06)' : 'transparent',
         border: 'none', borderRadius: t.r.lg,
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-        fontSize: 13, color: danger ? '#f56565' : t.textSub,
-        transition: 'background 150ms',
+        fontSize: 13, color: danger ? '#f56565' : (hov ? t.text : t.textSub),
+        transition: 'color 150ms, background 150ms',
       }}
     >
       {children}
