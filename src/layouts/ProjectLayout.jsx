@@ -27,7 +27,7 @@ export default function ProjectLayout() {
         width: 240, flexShrink: 0,
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
-        padding: '8px 0', overflowY: 'auto',
+        padding: '7px 0', overflowY: 'auto',
       }}>
         <SidebarItem
           label="Decks"
