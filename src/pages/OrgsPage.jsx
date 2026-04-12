@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
+import UserMenu from '../components/UserMenu';
 
 export default function OrgsPage() {
   const { user, signOut } = useAuth();
@@ -43,21 +44,7 @@ export default function OrgsPage() {
         flexShrink: 0,
       }}>
         <LogoMark size={18} onClick={() => navigate('/')} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 28, height: 28, borderRadius: '50%',
-            background: t.accentAlpha20, border: '1.5px solid var(--accent-alpha-40)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 11, fontWeight: 700, color: t.accent, fontFamily: t.font,
-            overflow: 'hidden',
-          }}>
-            {user?.user_metadata?.avatar_url
-              ? <img src={user.user_metadata.avatar_url} alt=""
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-              : initial}
-          </div>
-          <SignOutBtn onClick={handleSignOut} />
-        </div>
+        <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
       </header>
 
       {/* Content */}
@@ -179,29 +166,4 @@ function NewOrgBtn({ onClick }) {
   );
 }
 
-function SignOutBtn({ onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '4px 12px',
-        background: hov ? t.surface2 : 'transparent',
-        color: hov ? t.textSub : t.textMuted,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.md,
-        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      Sign out
-    </button>
-  );
-}
 

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
+import UserMenu from '../components/UserMenu';
 
 function generateSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
@@ -14,6 +15,8 @@ function generateSlug(name) {
 export default function OnboardingPage() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const name    = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
+  const initial = (name[0] || '?').toUpperCase();
 
   const handleSignOut = async () => {
     await signOut();
@@ -74,7 +77,7 @@ export default function OnboardingPage() {
         padding: '0 24px', height: 52,
       }}>
         <LogoMark size={18} onClick={() => navigate('/')} />
-        <SignOutBtn onClick={handleSignOut} />
+        <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
       </div>
 
       <div style={{
@@ -193,31 +196,6 @@ function PrimaryBtn({ children, onClick, disabled }) {
   );
 }
 
-function SignOutBtn({ onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '4px 12px',
-        background: hov ? t.surface2 : 'transparent',
-        color: hov ? t.textSub : t.textMuted,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.md,
-        cursor: 'pointer', fontSize: 12, fontFamily: t.font,
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      Sign out
-    </button>
-  );
-}
 
 
 function GhostBtn({ children, onClick, disabled }) {
