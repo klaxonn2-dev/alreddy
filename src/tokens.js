@@ -1,21 +1,24 @@
-// Design tokens — Framer dark aesthetic
-// Flat, solid, zero glass. Tight spacing. One accent.
+// Design tokens — CSS variable references.
+// Actual values defined in index.html :root (dark) and [data-theme="light"].
 export const t = {
-  bg:          '#111111',
-  surface1:    '#1a1a1a',   // card / panel
-  surface2:    '#1f1f1f',   // hover
-  surface3:    '#252525',   // active / pressed / selected
-  border:      '#252525',   // solid borders — no rgba
-  borderHover: '#2e2e2e',
-  accent:      '#f06840',   // single accent — coral
-  accentHover: '#d45830',   // darkened hover shade
-  accentDim:   'rgba(240,104,64,0.12)',
-  text:        '#f2f2f2',
-  textSub:     '#888888',
-  textMuted:   '#555555',
-  font:        "'Outfit', system-ui, sans-serif",
-  ease:        'cubic-bezier(0.32, 0.72, 0, 1)',
-  trans:       'background 200ms cubic-bezier(0.32,0.72,0,1), color 200ms cubic-bezier(0.32,0.72,0,1), border-color 200ms cubic-bezier(0.32,0.72,0,1), filter 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms cubic-bezier(0.32,0.72,0,1), transform 160ms cubic-bezier(0.32,0.72,0,1)',
+  bg:           'var(--bg)',
+  surface1:     'var(--surface1)',
+  surface2:     'var(--surface2)',
+  surface3:     'var(--surface3)',
+  border:       'var(--border)',
+  borderHover:  'var(--border-hover)',
+  accent:       'var(--accent)',
+  accentHover:  'var(--accent-hover)',
+  accentDim:    'var(--accent-dim)',
+  accentAlpha10: 'var(--accent-alpha-10)',
+  accentAlpha20: 'var(--accent-alpha-20)',
+  accentAlpha40: 'var(--accent-alpha-40)',
+  text:         'var(--text)',
+  textSub:      'var(--text-sub)',
+  textMuted:    'var(--text-muted)',
+  font:         "'Outfit', system-ui, sans-serif",
+  ease:         'cubic-bezier(0.32, 0.72, 0, 1)',
+  trans:        'background 200ms cubic-bezier(0.32,0.72,0,1), color 200ms cubic-bezier(0.32,0.72,0,1), border-color 200ms cubic-bezier(0.32,0.72,0,1), filter 200ms cubic-bezier(0.32,0.72,0,1), box-shadow 200ms cubic-bezier(0.32,0.72,0,1), transform 160ms cubic-bezier(0.32,0.72,0,1)',
   r: { sm: '5px', md: '8px', lg: '10px', xl: '12px', '2xl': '16px' },
 };
 
