@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { t } from '../tokens';
 
@@ -167,7 +168,7 @@ function CropModal({ file, shape, onConfirm, onCancel }) {
     out.toBlob(blob => onConfirm(blob), 'image/jpeg', 0.92);
   };
 
-  return (
+  return createPortal(
     <>
       <div onClick={onCancel} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.75)' }} />
       <div style={{
@@ -216,7 +217,8 @@ function CropModal({ file, shape, onConfirm, onCancel }) {
           <Btn onClick={handleConfirm} disabled={!loaded}>Apply</Btn>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 

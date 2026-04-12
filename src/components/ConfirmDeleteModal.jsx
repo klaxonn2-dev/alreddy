@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../tokens';
 
 /**
@@ -15,7 +16,7 @@ export default function ConfirmDeleteModal({ title, name, description, busy, onC
   const [typed, setTyped] = useState('');
   const matches = typed === name;
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -57,7 +58,8 @@ export default function ConfirmDeleteModal({ title, name, description, busy, onC
           </DeleteBtn>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 

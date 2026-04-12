@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -469,7 +470,7 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
     }).catch(() => {});
   };
 
-  return (
+  return createPortal(
     <>
       <div onClick={onClose} style={{
         position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.6)',
@@ -571,7 +572,8 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
           </>
         )}
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 

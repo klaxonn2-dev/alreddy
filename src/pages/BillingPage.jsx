@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -226,7 +227,7 @@ function PlanCard({ plan, price, billing, isCurrent, isUpgrade, onSelect }) {
       {isRecommended && !isCurrent && (
         <div style={{
           position: 'absolute', top: -1, left: '50%', transform: 'translateX(-50%)',
-          background: t.accent, color: '#000',
+          background: t.accent, color: t.btnPrimaryText,
           fontSize: 10, fontWeight: 700, padding: '2px 10px',
           borderRadius: '0 0 8px 8px', letterSpacing: '0.06em', textTransform: 'uppercase',
           whiteSpace: 'nowrap',
@@ -303,7 +304,7 @@ function UpgradeModal({ plan, billing, setBilling, onClose }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       style={{
@@ -408,7 +409,7 @@ function UpgradeModal({ plan, billing, setBilling, onClose }) {
               onClick={() => setShowComingSoon(true)}
               style={{
                 flex: 2, padding: '9px 0',
-                background: t.accent, color: '#000',
+                background: t.accent, color: t.btnPrimaryText,
                 border: 'none', borderRadius: t.r.md,
                 fontSize: 13, fontWeight: 600, fontFamily: t.font, cursor: 'pointer',
                 transition: t.trans,
@@ -419,7 +420,8 @@ function UpgradeModal({ plan, billing, setBilling, onClose }) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
