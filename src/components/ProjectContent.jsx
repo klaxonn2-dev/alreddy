@@ -11,12 +11,10 @@ function formatDate(iso) {
 
 /* ── Template card ─────────────────────────────────────────── */
 function TemplateCard({ template, onClick, delay = 0 }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const cardRef = useRef(null);
   const color = accentColors[template.accent] || t.accent;
-  const bg    = accentBg[template.accent]    || t.accentDim;
+  const bg    = accentBg[template.accent]    || null;
 
   useEffect(() => {
     const el = cardRef.current;
@@ -29,47 +27,140 @@ function TemplateCard({ template, onClick, delay = 0 }) {
     return () => io.disconnect();
   }, []);
 
+  const previewGrad = bg
+    ? `linear-gradient(160deg, ${bg.replace('0.1)', '0.22)')} 0%, ${t.surface2} 100%)`
+    : t.surface2;
+
   return (
-    <button
+    <div
       ref={cardRef}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
       style={{
         display: 'flex', flexDirection: 'column',
-        textAlign: 'left', padding: '16px 18px',
-        minHeight: 100,
-        background: hov ? t.surface2 : t.surface1,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        textAlign: 'left',
+        background: t.surface1,
+        border: `1px solid ${t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font,
-        transform: `translateY(${revealed ? 0 : 12}px) scale(${pressed ? 0.98 : 1})`,
+        transform: `translateY(${revealed ? 0 : 12}px)`,
         opacity: revealed ? 1 : 0,
-        transition: [
-          `opacity 600ms ${t.ease}`,
-          `transform 600ms ${t.ease}`,
-          `background 150ms ease`,
-          `border-color 150ms ease`,
-        ].join(', '),
+        transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}`,
         transitionDelay: revealed ? `${delay}ms` : '0ms',
-        gap: 12,
       }}
     >
-      {/* Name */}
-      <div>
-        <h3 style={{
-          fontSize: 13, fontWeight: 600, color: t.text,
-          margin: 0, letterSpacing: '-0.01em',
-        }}>
+      {/* Preview — 3D slide stack, top corners match card radius */}
+      <div style={{
+        height: 136,
+        background: previewGrad,
+        borderRadius: `${t.r['2xl']} ${t.r['2xl']} 0 0`,
+        overflow: 'hidden',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        flexShrink: 0,
+      }}>
+        <SlideStack color={color} />
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {template.accent && (
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              padding: '3px 8px',
+              background: bg || t.accentDim,
+              borderRadius: t.r.sm,
+              border: `1px solid ${color}1a`,
+            }}>
+              <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
+              <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                {template.accent}
+              </span>
+            </div>
+          )}
+        </div>
+        <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: 0, letterSpacing: '-0.01em' }}>
           {template.name}
         </h3>
-        <p style={{ fontSize: 11, color: t.textMuted, margin: '4px 0 0' }}>
+        <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
           {formatDate(template.created_at)}
         </p>
       </div>
-    </button>
+    </div>
+  );
+}
+
+/* Slide content variants for the 3D stack */
+function SlideInner({ variant, color }) {
+  const bar = (h, op) => (
+    <div style={{ width: 11, height: h, background: color, borderRadius: '2px 2px 0 0', opacity: op, flexShrink: 0 }} />
+  );
+  const line = (w, op) => (
+    <div style={{ height: 3, width: w, background: `rgba(255,255,255,${op})`, borderRadius: 2 }} />
+  );
+
+  if (variant === 0) return (
+    <div style={{ padding: '9px 11px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ height: 3, width: 24, background: color, borderRadius: 1, opacity: 0.8 }} />
+      <div style={{ height: 5, width: '72%', background: 'rgba(255,255,255,0.22)', borderRadius: 2 }} />
+      {line('88%', 0.07)}
+      {line('60%', 0.06)}
+      <div style={{ display: 'flex', gap: 3, alignItems: 'flex-end', marginTop: 5 }}>
+        {[18, 28, 14, 24, 20].map((h, i) => bar(h, i === 1 ? 0.85 : 0.45))}
+        <div style={{ flex: 1, paddingLeft: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {line('100%', 0.07)}{line('80%', 0.05)}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (variant === 1) return (
+    <div style={{ padding: '9px 11px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {line('52%', 0.18)}
+      <div style={{ display: 'flex', gap: 3, alignItems: 'flex-end', marginTop: 6 }}>
+        {[20, 32, 16, 26, 22, 12].map((h, i) => bar(h, i % 2 === 0 ? 0.5 : 0.75))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ padding: '9px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+      {line('62%', 0.16)}
+      {line('84%', 0.07)}
+      {line('70%', 0.06)}
+      {line('78%', 0.05)}
+    </div>
+  );
+}
+
+function SlideStack({ color }) {
+  const slides = [
+    { top: 14, left: 22, tz: -20, opacity: 0.3, blur: '0.5px', shadow: 'none' },
+    { top: 7,  left: 11, tz: -10, opacity: 0.6, blur: 'none',  shadow: 'none' },
+    { top: 0,  left: 0,  tz: 0,   opacity: 1,   blur: 'none',  shadow: '6px 10px 28px rgba(0,0,0,0.55)' },
+  ];
+  return (
+    <div style={{ position: 'relative', width: 186, height: 108 }}>
+      {slides.map((s, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          width: 148, height: 88,
+          top: s.top, left: s.left,
+          background: '#1c1c2e',
+          borderRadius: 4,
+          border: '1px solid rgba(255,255,255,0.1)',
+          overflow: 'hidden',
+          transform: `perspective(460px) rotateX(6deg) rotateY(-12deg) translateZ(${s.tz}px)`,
+          opacity: s.opacity,
+          filter: s.blur !== 'none' ? `blur(${s.blur})` : 'none',
+          boxShadow: s.shadow,
+        }}>
+          <SlideInner variant={i} color={color} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -497,7 +588,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
         <section style={{ marginBottom: 48 }}>
           <SectionHeader title="Templates" count={loading ? null : templates.length} />
           {loading ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
               {[0, 1].map(i => <SkeletonCard key={i} />)}
             </div>
           ) : templates.length === 0 ? (
@@ -513,7 +604,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
               onAction={() => navigate(`/app/${orgSlug}/${projectSlug}/create-template`)}
             />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
               {templates.map((tmpl, i) => (
                 <TemplateCard
                   key={tmpl.id}
