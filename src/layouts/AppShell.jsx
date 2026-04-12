@@ -2,6 +2,7 @@ import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
 
@@ -430,6 +431,7 @@ function UserMenu({ user, initial, onSignOut }) {
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>{user.email}</p>
           )}
+          <ThemeMenuItem />
           <UserMenuItem onClick={() => { setOpen(false); setConfirmingSignOut(true); }} danger>
             Sign out
           </UserMenuItem>
@@ -524,6 +526,114 @@ function ConfirmBtn({ children, onClick }) {
         transition: t.trans,
       }}
     >{children}</button>
+  );
+}
+
+function ThemeMenuItem() {
+  const { theme, setTheme } = useTheme();
+  const [subOpen, setSubOpen] = useState(false);
+  const [hov, setHov] = useState(false);
+  const closeTimer = useRef(null);
+
+  useEffect(() => {
+    return () => clearTimeout(closeTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (!subOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setSubOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [subOpen]);
+
+  const openSub = () => {
+    clearTimeout(closeTimer.current);
+    setSubOpen(true);
+  };
+  const closeSub = () => {
+    closeTimer.current = setTimeout(() => setSubOpen(false), 150);
+  };
+
+  const options = [
+    { value: 'auto',  label: 'Auto' },
+    { value: 'dark',  label: 'Dark' },
+    { value: 'light', label: 'Light' },
+  ];
+
+  return (
+    <div
+      style={{ position: 'relative' }}
+      onMouseEnter={() => { setHov(true); openSub(); }}
+      onMouseLeave={() => { setHov(false); closeSub(); }}
+    >
+      <button
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          width: '100%', padding: '7px 10px',
+          background: hov || subOpen ? t.surface2 : 'transparent',
+          border: 'none', borderRadius: t.r.lg,
+          cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+          fontSize: 13, color: t.textSub,
+          transition: 'background 150ms',
+        }}
+      >
+        Theme
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: t.textMuted }}>
+          <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
+      {subOpen && (
+        <div
+          onMouseEnter={openSub}
+          onMouseLeave={closeSub}
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 'calc(100% - 8px)',
+            left: 'unset',
+            zIndex: 300,
+            background: t.surface1,
+            border: `1px solid ${t.border}`,
+            borderRadius: t.r.xl,
+            padding: 4,
+            minWidth: 110,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+          }}
+        >
+          {options.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => { setTheme(opt.value); setSubOpen(false); }}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                width: '100%', padding: '7px 10px',
+                background: 'transparent',
+                border: 'none', borderRadius: t.r.md,
+                cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+                fontSize: 13,
+                color: theme === opt.value ? t.text : t.textSub,
+                fontWeight: theme === opt.value ? 600 : 400,
+                transition: 'background 150ms',
+              }}
+            >
+              {opt.label}
+              {theme === opt.value && (
+                <div style={{
+                  width: 5, height: 5, borderRadius: '50%',
+                  background: t.accent, flexShrink: 0,
+                }} />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
