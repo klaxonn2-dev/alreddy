@@ -5,8 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
 
-function toSlug(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+function generateSlug(name) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
+  const rand = Math.random().toString(36).slice(2, 7);
+  return `${base}-${rand}`;
 }
 
 export default function OnboardingPage() {
@@ -23,13 +25,12 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const orgSlug = toSlug(orgName);
-  const projectSlug = toSlug(projectName);
-
   const handleCreate = async () => {
     if (!orgName.trim() || !projectName.trim()) return;
     setBusy(true);
     setError('');
+    const orgSlug     = generateSlug(orgName.trim());
+    const projectSlug = generateSlug(projectName.trim());
     try {
       // 1. Create org via RPC (bypasses SECURITY DEFINER JWT context issue)
       const { data: orgRows, error: orgErr } = await supabase
@@ -72,7 +73,7 @@ export default function OnboardingPage() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 24px', height: 52,
       }}>
-        <LogoMark size={18} />
+        <LogoMark size={18} onClick={() => navigate('/')} />
         <SignOutBtn onClick={handleSignOut} />
       </div>
 
@@ -99,35 +100,21 @@ export default function OnboardingPage() {
 
         {/* Input */}
         {step === 1 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <OField
-              label="Organization name"
-              value={orgName}
-              onChange={setOrgName}
-              placeholder="Acme Inc."
-              autoFocus
-            />
-            {orgName && (
-              <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-                URL: {window.location.host}/app/<strong style={{ color: t.textSub }}>{orgSlug || '…'}</strong>
-              </p>
-            )}
-          </div>
+          <OField
+            label="Organization name"
+            value={orgName}
+            onChange={setOrgName}
+            placeholder="Acme Inc."
+            autoFocus
+          />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <OField
-              label="Project name"
-              value={projectName}
-              onChange={setProjectName}
-              placeholder="My first project"
-              autoFocus
-            />
-            {projectName && (
-              <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-                URL: …/<strong style={{ color: t.textSub }}>{projectSlug || '…'}</strong>
-              </p>
-            )}
-          </div>
+          <OField
+            label="Project name"
+            value={projectName}
+            onChange={setProjectName}
+            placeholder="My first project"
+            autoFocus
+          />
         )}
 
         {error && (
@@ -135,25 +122,22 @@ export default function OnboardingPage() {
         )}
 
         {/* Actions */}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          {step === 2 && (
-            <GhostBtn onClick={() => setStep(1)} disabled={busy}>Back</GhostBtn>
-          )}
-          {step === 1 ? (
-            <PrimaryBtn
-              onClick={() => setStep(2)}
-              disabled={!orgSlug}
-            >
-              Next →
-            </PrimaryBtn>
-          ) : (
-            <PrimaryBtn
-              onClick={handleCreate}
-              disabled={!projectSlug || busy}
-            >
-              {busy ? 'Creating…' : 'Create workspace'}
-            </PrimaryBtn>
-          )}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <GhostBtn onClick={() => navigate('/app')} disabled={busy}>Cancel</GhostBtn>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {step === 2 && (
+              <GhostBtn onClick={() => setStep(1)} disabled={busy}>Back</GhostBtn>
+            )}
+            {step === 1 ? (
+              <PrimaryBtn onClick={() => setStep(2)} disabled={!orgName.trim()}>
+                Next →
+              </PrimaryBtn>
+            ) : (
+              <PrimaryBtn onClick={handleCreate} disabled={!projectName.trim() || busy}>
+                {busy ? 'Creating…' : 'Create workspace'}
+              </PrimaryBtn>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -234,6 +218,7 @@ function SignOutBtn({ onClick }) {
     </button>
   );
 }
+
 
 function GhostBtn({ children, onClick, disabled }) {
   const [hov, setHov] = useState(false);
