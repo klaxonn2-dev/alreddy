@@ -1,6 +1,7 @@
 // src/App.jsx
 import { BrowserRouter, Routes, Route, Navigate, useParams, Outlet } from 'react-router-dom';
 import { AuthContextProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { t } from './tokens';
 
 // Pages & layouts
@@ -58,40 +59,42 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthContextProvider>
-        <Routes>
-          {/* Public */}
-          <Route path="/"             element={<LandingPage />} />
-          <Route path="/login"        element={<AuthPage />} />
-          <Route path="/p/:slug"      element={<ViewerPage />} />
-          <Route path="/g/:slug"      element={<GeneratedViewer />} />
-          <Route path="/viewer/:slug" element={<ViewerRedirect />} />
-          <Route path="/invite/:token" element={<InvitePage />} />
+        <ThemeProvider>
+          <Routes>
+            {/* Public */}
+            <Route path="/"             element={<LandingPage />} />
+            <Route path="/login"        element={<AuthPage />} />
+            <Route path="/p/:slug"      element={<ViewerPage />} />
+            <Route path="/g/:slug"      element={<GeneratedViewer />} />
+            <Route path="/viewer/:slug" element={<ViewerRedirect />} />
+            <Route path="/invite/:token" element={<InvitePage />} />
 
-          {/* Protected /app/* */}
-          <Route element={<AppRoute />}>
-            <Route path="/app"     element={<OrgsPage />} />
-            <Route path="/app/new" element={<OnboardingPage />} />
-            <Route element={<AppShell />}>
-              <Route path="/app/:orgSlug" element={<OrgLayout />}>
-                <Route index           element={<OrgDashboard />} />
-                <Route path="members"  element={<OrgMembers />} />
-                <Route path="billing"  element={<BillingPage />} />
-                <Route path="settings" element={<OrgSettings />} />
-              </Route>
-              <Route path="/app/:orgSlug/:projectSlug" element={<ProjectLayout />}>
-                <Route index           element={<ProjectView />} />
-                <Route path="settings" element={<ProjectSettings />} />
-                <Route path="create"   element={<CreateDeckPage />} />
-                <Route path="create-template" element={<CreateTemplatePage />} />
-                <Route path="templates/:templateSlug"          element={<TemplateBuilder />} />
-                <Route path="templates/:templateSlug/fill"     element={<TemplateFillPage />} />
-                <Route path="templates/:templateSlug/preview"  element={<TemplatePreviewPage />} />
+            {/* Protected /app/* */}
+            <Route element={<AppRoute />}>
+              <Route path="/app"     element={<OrgsPage />} />
+              <Route path="/app/new" element={<OnboardingPage />} />
+              <Route element={<AppShell />}>
+                <Route path="/app/:orgSlug" element={<OrgLayout />}>
+                  <Route index           element={<OrgDashboard />} />
+                  <Route path="members"  element={<OrgMembers />} />
+                  <Route path="billing"  element={<BillingPage />} />
+                  <Route path="settings" element={<OrgSettings />} />
+                </Route>
+                <Route path="/app/:orgSlug/:projectSlug" element={<ProjectLayout />}>
+                  <Route index           element={<ProjectView />} />
+                  <Route path="settings" element={<ProjectSettings />} />
+                  <Route path="create"   element={<CreateDeckPage />} />
+                  <Route path="create-template" element={<CreateTemplatePage />} />
+                  <Route path="templates/:templateSlug"          element={<TemplateBuilder />} />
+                  <Route path="templates/:templateSlug/fill"     element={<TemplateFillPage />} />
+                  <Route path="templates/:templateSlug/preview"  element={<TemplatePreviewPage />} />
+                </Route>
               </Route>
             </Route>
-          </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ThemeProvider>
       </AuthContextProvider>
     </BrowserRouter>
   );
