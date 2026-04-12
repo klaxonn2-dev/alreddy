@@ -11,11 +11,52 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
       html { scroll-behavior: smooth; }
+
+      :root {
+        --bg: #111111;
+        --surface1: #1a1a1a;
+        --surface2: #1f1f1f;
+        --surface3: #252525;
+        --border: #252525;
+        --border-hover: #2e2e2e;
+        --accent: #f06840;
+        --accent-hover: #d45830;
+        --accent-dim: rgba(240,104,64,0.12);
+        --accent-alpha-10: rgba(240,104,64,0.10);
+        --accent-alpha-20: rgba(240,104,64,0.20);
+        --accent-alpha-40: rgba(240,104,64,0.40);
+        --text: #f2f2f2;
+        --text-sub: #888888;
+        --text-muted: #555555;
+      }
+
+      [data-theme="light"] {
+        --bg: #f5f4f2;
+        --surface1: #ffffff;
+        --surface2: #eeede9;
+        --surface3: #e5e4e0;
+        --border: #e0deda;
+        --border-hover: #d0cfc9;
+        --accent: #f06840;
+        --accent-hover: #d45830;
+        --accent-dim: rgba(240,104,64,0.10);
+        --accent-alpha-10: rgba(240,104,64,0.10);
+        --accent-alpha-20: rgba(240,104,64,0.18);
+        --accent-alpha-40: rgba(240,104,64,0.32);
+        --text: #1a1918;
+        --text-sub: #6b6965;
+        --text-muted: #9e9b97;
+      }
+
       body {
-        background: #0d0d0d;
+        background: var(--bg);
         font-family: 'Outfit', system-ui, sans-serif;
-        color: #f0f0f0;
+        color: var(--text);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
@@ -31,6 +72,7 @@
         background-repeat: repeat;
         background-size: 128px;
       }
+      html[data-theme="light"] body::before { opacity: 0.015; }
       :focus-visible {
         outline: 2px solid rgba(155, 143, 255, 0.6);
         outline-offset: 2px;
@@ -38,7 +80,7 @@
       }
       ::selection {
         background: rgba(155, 143, 255, 0.25);
-        color: #f0f0f0;
+        color: var(--text);
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
