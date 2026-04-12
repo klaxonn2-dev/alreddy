@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import { useImageColor } from '../hooks/useImageColor';
 
 function toSlug(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -274,11 +275,16 @@ function ModalGhostBtn({ children, onClick }) {
 function ProjectCard({ project, delay, onClick }) {
   const [hov, setHov] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const accentColor = useImageColor(project.avatar_url);
 
   useEffect(() => {
     const id = setTimeout(() => setRevealed(true), delay);
     return () => clearTimeout(id);
   }, [delay]);
+
+  const bg = accentColor
+    ? `linear-gradient(135deg, rgba(${accentColor},${hov ? 0.18 : 0.13}) 0%, ${hov ? t.surface2 : t.surface1} 65%)`
+    : (hov ? t.surface2 : t.surface1);
 
   return (
     <button
@@ -288,7 +294,7 @@ function ProjectCard({ project, delay, onClick }) {
       style={{
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
         textAlign: 'left', padding: '20px', minHeight: 130,
-        background: hov ? t.surface2 : t.surface1,
+        background: bg,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font,

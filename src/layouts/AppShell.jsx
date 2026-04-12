@@ -63,9 +63,7 @@ export default function AppShell() {
       }}>
         {/* Left: logo + breadcrumbs */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ display: 'flex', animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both' }}>
-            <LogoMark size={18} onClick={() => navigate('/app')} />
-          </span>
+          <LogoMark size={18} onClick={() => navigate('/app')} />
           {org && (
             <>
               <span style={{

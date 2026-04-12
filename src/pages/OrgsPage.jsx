@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
+import { useImageColor } from '../hooks/useImageColor';
 
 export default function OrgsPage() {
   const { user, signOut } = useAuth();
@@ -52,9 +53,7 @@ export default function OrgsPage() {
         background: t.bg, borderBottom: `1px solid ${t.border}`,
         flexShrink: 0,
       }}>
-        <span style={{ display: 'flex', animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) both' }}>
-          <LogoMark size={18} />
-        </span>
+        <LogoMark size={18} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, animation: 'headerFadeIn 200ms cubic-bezier(0.23,1,0.32,1) 80ms both' }}>
           <div style={{
             width: 28, height: 28, borderRadius: '50%',
@@ -109,11 +108,16 @@ export default function OrgsPage() {
 function OrgRow({ org, delay, onClick }) {
   const [hov, setHov] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const accentColor = useImageColor(org.logo_url);
 
   useEffect(() => {
     const id = setTimeout(() => setRevealed(true), delay);
     return () => clearTimeout(id);
   }, [delay]);
+
+  const bg = accentColor
+    ? `linear-gradient(90deg, rgba(${accentColor},${hov ? 0.16 : 0.11}) 0%, ${hov ? t.surface2 : t.surface1} 55%)`
+    : (hov ? t.surface2 : t.surface1);
 
   return (
     <button
@@ -123,7 +127,7 @@ function OrgRow({ org, delay, onClick }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         width: '100%', padding: '16px 20px',
-        background: hov ? t.surface2 : t.surface1,
+        background: bg,
         border: `1px solid ${hov ? t.borderHover : t.border}`,
         borderRadius: t.r['2xl'],
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
