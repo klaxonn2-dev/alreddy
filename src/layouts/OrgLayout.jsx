@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
@@ -16,13 +16,10 @@ export default function OrgLayout() {
   const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
   const [sidebarIn, setSidebarIn] = useState(isReload);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isReload) return;
-    const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => setSidebarIn(true));
-      return () => cancelAnimationFrame(r2);
-    });
-    return () => cancelAnimationFrame(r1);
+    const id = requestAnimationFrame(() => setSidebarIn(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const onMembers     = location.pathname === `/app/${orgSlug}/members`;
@@ -197,13 +194,10 @@ function CopyLinkBtn({ onClick, copied, busy }) {
 
 function PageTransition({ locationKey, children }) {
   const [ready, setReady] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setReady(false);
-    const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => setReady(true));
-      return () => cancelAnimationFrame(r2);
-    });
-    return () => cancelAnimationFrame(r1);
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
   }, [locationKey]);
   return (
     <div style={{

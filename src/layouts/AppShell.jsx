@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
@@ -17,6 +17,19 @@ export default function AppShell() {
   const [orgs, setOrgs] = useState([]);
   const [projects, setProjects] = useState([]);
   const [openPicker, setOpenPicker] = useState(null); // null | 'org' | 'project'
+
+  // Crossfade when switching between org-level and project-level layouts
+  const sidebarType = projectSlug ? 'project' : 'org';
+  const prevSidebarTypeRef = useRef(sidebarType);
+  const [layoutVisible, setLayoutVisible] = useState(true);
+
+  useLayoutEffect(() => {
+    if (prevSidebarTypeRef.current === sidebarType) return;
+    prevSidebarTypeRef.current = sidebarType;
+    setLayoutVisible(false);
+    const id = requestAnimationFrame(() => setLayoutVisible(true));
+    return () => cancelAnimationFrame(id);
+  }, [sidebarType]);
 
   useEffect(() => {
     if (!orgSlug) return;
@@ -73,24 +86,10 @@ export default function AppShell() {
 
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: t.bg }}>
-      <style>{`
-        @keyframes headerFadeIn {
-          from { opacity: 0; transform: translateY(-4px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes breadcrumbIn {
-          from { opacity: 0; transform: translateX(-8px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes pageIn {
-          from { opacity: 0; }
-          to   { opacity: 1; }
-        }
-      `}</style>
       <header style={{
         position: 'sticky', top: 0, zIndex: 50,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 24px',
+        padding: '0 16px',
         height: 52,
         background: t.bg,
         borderBottom: `1px solid ${t.border}`,
@@ -100,86 +99,68 @@ export default function AppShell() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LogoMark size={18} onClick={() => navigate('/app')} />
 
-          {org && (
-            <>
-              <span style={{
-                fontSize: 13, color: t.border,
-                animation: 'breadcrumbIn 200ms cubic-bezier(0.23,1,0.32,1) 20ms both',
-              }}>/</span>
-              <div style={{
-                position: 'relative',
-                animation: 'breadcrumbIn 200ms cubic-bezier(0.23,1,0.32,1) 40ms both',
-                display: 'flex', alignItems: 'center', gap: 4,
-              }}>
-                <BreadcrumbBtn onClick={() => navigate(`/app/${orgSlug}`)}>
-                  {org.logo_url && (
-                    <div style={{ width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
-                      <img src={org.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                  )}
-                  {org.name}
-                  <span style={{
-                    fontSize: 10, fontWeight: 500, color: t.textMuted,
-                    textTransform: 'capitalize', letterSpacing: '0.03em',
-                    border: `1px solid ${t.border}`, borderRadius: 4, padding: '1px 6px',
-                  }}>
-                    {plan}
-                  </span>
-                </BreadcrumbBtn>
-                {orgs.length > 1 && (
-                  <ChevronBtn
-                    active={openPicker === 'org'}
-                    onClick={() => setOpenPicker(prev => prev === 'org' ? null : 'org')}
-                  />
+          <BreadcrumbSlot show={!!org}>
+            <span style={{ fontSize: 13, color: t.border }}>/</span>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <BreadcrumbBtn onClick={() => navigate(`/app/${orgSlug}`)}>
+                {org?.logo_url && (
+                  <div style={{ width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
+                    <img src={org.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
                 )}
-                {openPicker === 'org' && (
-                  <SwitcherDropdown
-                    items={orgs}
-                    currentSlug={orgSlug}
-                    onSelect={(slug) => { setOpenPicker(null); navigate(`/app/${slug}`); }}
-                    onClose={() => setOpenPicker(null)}
-                  />
-                )}
-              </div>
-            </>
-          )}
+                {org?.name}
+                <span style={{
+                  fontSize: 10, fontWeight: 500, color: t.textMuted,
+                  textTransform: 'uppercase', letterSpacing: '0.03em',
+                  border: `1px solid ${t.border}`, borderRadius: 4, padding: '1px 6px',
+                }}>
+                  {plan}
+                </span>
+              </BreadcrumbBtn>
+              {orgs.length > 1 && (
+                <ChevronBtn
+                  active={openPicker === 'org'}
+                  onClick={() => setOpenPicker(prev => prev === 'org' ? null : 'org')}
+                />
+              )}
+              {openPicker === 'org' && (
+                <SwitcherDropdown
+                  items={orgs}
+                  currentSlug={orgSlug}
+                  onSelect={(slug) => { setOpenPicker(null); navigate(`/app/${slug}`); }}
+                  onClose={() => setOpenPicker(null)}
+                />
+              )}
+            </div>
+          </BreadcrumbSlot>
 
-          {projectName && (
-            <>
-              <span style={{
-                fontSize: 13, color: t.border,
-                animation: 'breadcrumbIn 200ms cubic-bezier(0.23,1,0.32,1) 60ms both',
-              }}>/</span>
-              <div style={{
-                position: 'relative',
-                animation: 'breadcrumbIn 200ms cubic-bezier(0.23,1,0.32,1) 80ms both',
-                display: 'flex', alignItems: 'center', gap: 4,
-              }}>
-                <BreadcrumbBtn onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}>
-                  {projectAvatarUrl && (
-                    <div style={{ width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
-                      <img src={projectAvatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                  )}
-                  {projectName}
-                </BreadcrumbBtn>
-                {projects.length > 1 && (
-                  <ChevronBtn
-                    active={openPicker === 'project'}
-                    onClick={() => setOpenPicker(prev => prev === 'project' ? null : 'project')}
-                  />
+          <BreadcrumbSlot show={!!projectName}>
+            <span style={{ fontSize: 13, color: t.border }}>/</span>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <BreadcrumbBtn onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}>
+                {projectAvatarUrl && (
+                  <div style={{ width: 18, height: 18, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
+                    <img src={projectAvatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
                 )}
-                {openPicker === 'project' && (
-                  <SwitcherDropdown
-                    items={projects}
-                    currentSlug={projectSlug}
-                    onSelect={(slug) => { setOpenPicker(null); navigate(`/app/${orgSlug}/${slug}`); }}
-                    onClose={() => setOpenPicker(null)}
-                  />
-                )}
-              </div>
-            </>
-          )}
+                {projectName}
+              </BreadcrumbBtn>
+              {projects.length > 1 && (
+                <ChevronBtn
+                  active={openPicker === 'project'}
+                  onClick={() => setOpenPicker(prev => prev === 'project' ? null : 'project')}
+                />
+              )}
+              {openPicker === 'project' && (
+                <SwitcherDropdown
+                  items={projects}
+                  currentSlug={projectSlug}
+                  onSelect={(slug) => { setOpenPicker(null); navigate(`/app/${orgSlug}/${slug}`); }}
+                  onClose={() => setOpenPicker(null)}
+                />
+              )}
+            </div>
+          </BreadcrumbSlot>
         </div>
 
         {/* Right: avatar + sign out */}
@@ -187,13 +168,11 @@ export default function AppShell() {
       </header>
 
       {/* Page content */}
-      <div
-        key={location.pathname}
-        style={{
-          flex: 1, display: 'flex', overflow: 'hidden',
-          animation: 'pageIn 180ms cubic-bezier(0.23,1,0.32,1) both',
-        }}
-      >
+      <div style={{
+        flex: 1, display: 'flex', overflow: 'hidden',
+        opacity: layoutVisible ? 1 : 0,
+        transition: layoutVisible ? 'opacity 200ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+      }}>
         <Outlet />
       </div>
     </div>
@@ -245,8 +224,7 @@ function ChevronBtn({ active, onClick }) {
           transform: active ? 'rotate(180deg)' : 'rotate(0deg)',
         }}
       >
-        <path d="M2.5 4.5L6 2.5L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M2.5 7.5L6 9.5L9.5 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M2.5 4.5L6 7.5L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </button>
   );
@@ -318,10 +296,10 @@ function SwitcherItem({ item, isActive, onSelect }) {
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         width: '100%', padding: '7px 10px',
-        background: 'transparent',
+        background: hov ? t.surface2 : 'transparent',
         border: 'none', borderRadius: t.r.lg,
         cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
-        transition: 'color 150ms',
+        transition: 'color 150ms, background 150ms',
       }}
     >
       <div style={{
@@ -350,6 +328,35 @@ function SwitcherItem({ item, isActive, onSelect }) {
         </svg>
       )}
     </button>
+  );
+}
+
+function BreadcrumbSlot({ show, children }) {
+  const [mounted,  setMounted]  = useState(show);
+  const [exiting,  setExiting]  = useState(false);
+
+  useEffect(() => {
+    if (show) {
+      setMounted(true);
+      setExiting(false);
+    } else if (mounted) {
+      setExiting(true);
+      const id = setTimeout(() => { setMounted(false); setExiting(false); }, 180);
+      return () => clearTimeout(id);
+    }
+  }, [show]);
+
+  if (!mounted) return null;
+
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 10,
+      animation: exiting
+        ? 'breadcrumbOut 180ms cubic-bezier(0.23,1,0.32,1) forwards'
+        : 'breadcrumbIn 200ms cubic-bezier(0.23,1,0.32,1) both',
+    }}>
+      {children}
+    </div>
   );
 }
 

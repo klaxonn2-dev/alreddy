@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import { t } from '../tokens';
 import { Layers, Settings } from 'lucide-react';
 
@@ -14,13 +14,10 @@ export default function ProjectLayout() {
   const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
   const [sidebarIn, setSidebarIn] = useState(isReload);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isReload) return;
-    const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => setSidebarIn(true));
-      return () => cancelAnimationFrame(r2);
-    });
-    return () => cancelAnimationFrame(r1);
+    const id = requestAnimationFrame(() => setSidebarIn(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   if (onTemplate) {
@@ -69,13 +66,10 @@ export default function ProjectLayout() {
 
 function PageTransition({ locationKey, children }) {
   const [ready, setReady] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setReady(false);
-    const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => setReady(true));
-      return () => cancelAnimationFrame(r2);
-    });
-    return () => cancelAnimationFrame(r1);
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
   }, [locationKey]);
   return (
     <div style={{
