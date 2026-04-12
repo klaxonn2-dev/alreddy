@@ -567,7 +567,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
         project_id: projectId,
         name: name.trim(),
         source: 'manual',
-        created_by: user.id,
+        created_by: user?.id ?? null,
         template_version: 1,
       })
       .select('id, name, source, scheduled_for, created_at, template_id, templates(name, accent)')
@@ -644,11 +644,11 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
             disabled={!name.trim() || !selectedTemplateId || busy || loadingTemplates}
             style={{
               padding: '8px 18px',
-              background: (!name.trim() || busy) ? t.surface3 : t.accent,
-              color: (!name.trim() || busy) ? t.textMuted : t.btnPrimaryText,
+              background: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? t.surface3 : t.accent,
+              color: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? t.textMuted : t.btnPrimaryText,
               border: 'none', borderRadius: t.r.lg,
               fontSize: 13, fontWeight: 600, fontFamily: t.font,
-              cursor: (!name.trim() || busy) ? 'default' : 'pointer',
+              cursor: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? 'default' : 'pointer',
             }}
           >
             {busy ? 'Creating…' : 'Create'}
@@ -717,12 +717,11 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
       return true;
     });
 
-    setDecks(all);
-    setLoading(false);
-
     if (presentationsRes.status === 'fulfilled' && presentationsRes.value?.data) {
       setPresentations(presentationsRes.value.data);
     }
+    setDecks(all);
+    setLoading(false);
   }, [projectId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
