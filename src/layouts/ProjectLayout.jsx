@@ -11,15 +11,6 @@ export default function ProjectLayout() {
   const onSettings  = location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
   const onTemplate  = location.pathname.includes('/templates/');
 
-  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-
-  const [sidebarIn, setSidebarIn] = useState(isReload);
-  useLayoutEffect(() => {
-    if (isReload) return;
-    const id = requestAnimationFrame(() => setSidebarIn(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
   if (onTemplate) {
     return (
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -37,9 +28,7 @@ export default function ProjectLayout() {
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
         padding: '7px 0', overflowY: 'auto',
-        opacity: sidebarIn ? 1 : 0,
-        transform: sidebarIn ? 'translateX(0)' : 'translateX(-12px)',
-        transition: sidebarIn ? 'opacity 220ms cubic-bezier(0.23,1,0.32,1), transform 220ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+        animation: 'sidebarIn 220ms cubic-bezier(0.23,1,0.32,1) both',
       }}>
         <SidebarItem
           label="Decks"

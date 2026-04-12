@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -182,7 +183,7 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
     onCreate(data);
   };
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -244,7 +245,8 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
           )}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 
@@ -333,7 +335,7 @@ function ProjectCard({ project, delay, onClick }) {
       </div>
 
       <div>
-        <h3 style={{ fontSize: 15, fontWeight: 600, color: hov ? t.text : t.textSub, margin: 0, transition: 'color 150ms ease' }}>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: t.text, margin: 0 }}>
           {project.name}
         </h3>
         {project.description && (

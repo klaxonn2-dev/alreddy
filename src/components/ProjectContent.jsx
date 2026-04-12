@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
@@ -49,8 +50,8 @@ function TemplateCard({ template, onClick, delay = 0 }) {
         transition: [
           `opacity 600ms ${t.ease}`,
           `transform 600ms ${t.ease}`,
-          `background 200ms ${t.ease}`,
-          `border-color 200ms ${t.ease}`,
+          `background 150ms ease`,
+          `border-color 150ms ease`,
         ].join(', '),
         transitionDelay: revealed ? `${delay}ms` : '0ms',
         gap: 12,
@@ -221,7 +222,7 @@ function DeckContextMenu({ pos, onClose, onOpen, onDuplicate, onCopyLink, onDele
   const x = pos.x + menuWidth > window.innerWidth ? pos.x - menuWidth : pos.x;
   const y = pos.y + menuHeight > window.innerHeight ? pos.y - menuHeight : pos.y;
 
-  return (
+  return createPortal(
     <div
       ref={ref}
       onClick={e => e.stopPropagation()}
@@ -247,7 +248,8 @@ function DeckContextMenu({ pos, onClose, onOpen, onDuplicate, onCopyLink, onDele
           <ContextMenuItem onClick={onDelete} danger>Delete</ContextMenuItem>
         </>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -450,13 +452,21 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
       <main style={{ maxWidth: 1100, margin: '0 auto', padding: '40px 32px 80px' }}>
 
         {/* Page header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 40 }}>
-          <h1 style={{
-            fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em',
-            color: t.text, margin: 0,
-          }}>
-            {projectName}
-          </h1>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 40 }}>
+          <div>
+            <p style={{
+              fontSize: 11, fontWeight: 600, color: t.textMuted,
+              textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0,
+            }}>
+              Project
+            </p>
+            <h1 style={{
+              fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em',
+              color: t.text, margin: '6px 0 0',
+            }}>
+              {projectName}
+            </h1>
+          </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <CtaButton
               disabled={templatesFull}

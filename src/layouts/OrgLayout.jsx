@@ -13,14 +13,6 @@ export default function OrgLayout() {
   const [memberCount, setMemberCount] = useState(null);
   const [orgId, setOrgId] = useState(null);
 
-  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-
-  const [sidebarIn, setSidebarIn] = useState(isReload);
-  useLayoutEffect(() => {
-    if (isReload) return;
-    const id = requestAnimationFrame(() => setSidebarIn(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   const onMembers     = location.pathname === `/app/${orgSlug}/members`;
   const onBilling     = location.pathname === `/app/${orgSlug}/billing`;
@@ -53,9 +45,7 @@ export default function OrgLayout() {
         background: t.bg, borderRight: `1px solid ${t.border}`,
         display: 'flex', flexDirection: 'column',
         padding: '7px 0', overflowY: 'auto',
-        opacity: sidebarIn ? 1 : 0,
-        transform: sidebarIn ? 'translateX(0)' : 'translateX(-12px)',
-        transition: sidebarIn ? 'opacity 220ms cubic-bezier(0.23,1,0.32,1), transform 220ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+        animation: 'sidebarIn 220ms cubic-bezier(0.23,1,0.32,1) both',
       }}>
         <div style={{ flex: 1 }}>
           <SidebarItem

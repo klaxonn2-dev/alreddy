@@ -112,7 +112,7 @@ export default function AppShell() {
                 <span style={{
                   fontSize: 10, fontWeight: 500, color: t.textMuted,
                   textTransform: 'uppercase', letterSpacing: '0.03em',
-                  border: `1px solid ${t.border}`, borderRadius: 4, padding: '1px 6px',
+                  border: `1px solid ${t.border}`, borderRadius: 4, padding: '1px 4px',
                 }}>
                   {plan}
                 </span>
