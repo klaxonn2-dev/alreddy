@@ -112,7 +112,6 @@ export default function AuthPage() {
         transition: 'opacity 500ms cubic-bezier(0.32,0.72,0,1), transform 500ms cubic-bezier(0.32,0.72,0,1)',
       }}>
         <LogoMark size={28} onClick={() => navigate('/')} />
-        <div style={{ width: '100%', height: 1, background: t.border }} />
 
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
