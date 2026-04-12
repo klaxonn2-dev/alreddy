@@ -120,8 +120,6 @@ export default function AuthPage() {
           {step === 'buttons' && (
             <>
               <GoogleButton loading={busy} onClick={handleGoogle} />
-              <Divider />
-              <EmailButton onClick={() => setStep('email')} />
             </>
           )}
 
