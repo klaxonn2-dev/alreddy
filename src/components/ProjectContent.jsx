@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
+import { useAuth } from '../context/AuthContext';
 
 function formatDate(iso) {
   if (!iso) return '';
@@ -367,24 +368,27 @@ function ContextMenuItem({ children, onClick, danger }) {
 }
 
 /* ── Section header ────────────────────────────────────────── */
-function SectionHeader({ title, count }) {
+function SectionHeader({ title, count, action }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-      <h2 style={{
-        fontSize: 13, fontWeight: 600, color: t.text,
-        margin: 0, letterSpacing: '-0.01em',
-      }}>
-        {title}
-      </h2>
-      {count != null && (
-        <span style={{
-          fontSize: 11, fontWeight: 500, color: t.textMuted,
-          background: t.surface2, border: `1px solid ${t.border}`,
-          borderRadius: 20, padding: '1px 7px',
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h2 style={{
+          fontSize: 13, fontWeight: 600, color: t.text,
+          margin: 0, letterSpacing: '-0.01em',
         }}>
-          {count}
-        </span>
-      )}
+          {title}
+        </h2>
+        {count != null && (
+          <span style={{
+            fontSize: 11, fontWeight: 500, color: t.textMuted,
+            background: t.surface2, border: `1px solid ${t.border}`,
+            borderRadius: 20, padding: '1px 7px',
+          }}>
+            {count}
+          </span>
+        )}
+      </div>
+      {action && <div>{action}</div>}
     </div>
   );
 }
@@ -449,6 +453,213 @@ function SkeletonCard({ tall }) {
   );
 }
 
+/* ── Presentation card ─────────────────────────────────────── */
+function PresentationCard({ presentation, onClick, delay = 0 }) {
+  const [revealed, setRevealed] = useState(false);
+  const [hov, setHov] = useState(false);
+  const cardRef = useRef(null);
+  const color = accentColors[presentation.templates?.accent] || t.accent;
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setRevealed(true); io.disconnect(); } },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const isAuto = presentation.source === 'scheduled';
+
+  return (
+    <div
+      ref={cardRef}
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', flexDirection: 'column',
+        background: t.surface1,
+        border: `1px solid ${hov ? t.borderHover : t.border}`,
+        borderRadius: t.r['2xl'],
+        cursor: 'pointer', fontFamily: t.font,
+        transform: `translateY(${revealed ? 0 : 12}px)`,
+        opacity: revealed ? 1 : 0,
+        transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}, border-color 200ms ease`,
+        transitionDelay: revealed ? `${delay}ms` : '0ms',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Color strip */}
+      <div style={{
+        height: 4,
+        background: `linear-gradient(90deg, ${color}80, ${color}20)`,
+        flexShrink: 0,
+      }} />
+
+      <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* Header row */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ flex: 1 }}>
+            <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: '0 0 3px', letterSpacing: '-0.01em' }}>
+              {presentation.name}
+            </h3>
+            <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+              {presentation.templates?.name || 'Unknown template'}
+            </p>
+          </div>
+          <span style={{
+            fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em',
+            padding: '2px 6px', borderRadius: t.r.sm, flexShrink: 0,
+            background: isAuto ? 'rgba(72,187,120,0.12)' : 'rgba(99,179,237,0.12)',
+            border: `1px solid ${isAuto ? 'rgba(72,187,120,0.25)' : 'rgba(99,179,237,0.25)'}`,
+            color: isAuto ? '#9ae6b4' : '#90cdf4',
+          }}>
+            {isAuto ? 'auto' : 'manual'}
+          </span>
+        </div>
+
+        {/* Date */}
+        {presentation.scheduled_for && (
+          <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+            {new Date(presentation.scheduled_for).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── New Presentation Modal ────────────────────────────────── */
+function NewPresentationModal({ projectId, onClose, onCreated }) {
+  const { user } = useAuth();
+  const [templates, setTemplates] = useState([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loadingTemplates, setLoadingTemplates] = useState(true);
+
+  useEffect(() => {
+    supabase
+      .from('templates')
+      .select('id, name, accent, slug')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        setTemplates(data || []);
+        if (data?.length) setSelectedTemplateId(data[0].id);
+        setLoadingTemplates(false);
+      });
+  }, [projectId]);
+
+  const handleCreate = async () => {
+    if (!name.trim() || !selectedTemplateId) return;
+    setBusy(true);
+    const { data, error } = await supabase
+      .from('presentations')
+      .insert({
+        template_id: selectedTemplateId,
+        project_id: projectId,
+        name: name.trim(),
+        source: 'manual',
+        created_by: user.id,
+        template_version: 1,
+      })
+      .select('id, name, source, scheduled_for, created_at, template_id, templates(name, accent)')
+      .single();
+    setBusy(false);
+    if (!error && data) onCreated(data);
+  };
+
+  return createPortal(
+    <>
+      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.65)' }} />
+      <div style={{
+        position: 'fixed', top: '50%', left: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 101, width: 400,
+        background: t.surface1, border: `1px solid ${t.border}`,
+        borderRadius: t.r['2xl'], padding: '24px',
+        fontFamily: t.font, display: 'flex', flexDirection: 'column', gap: 20,
+      }}>
+        <h3 style={{ fontSize: 16, fontWeight: 700, color: t.text, margin: 0 }}>New presentation</h3>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 12, color: t.textSub }}>Template</span>
+          {loadingTemplates ? (
+            <div style={{ fontSize: 12, color: t.textMuted }}>Loading…</div>
+          ) : templates.length === 0 ? (
+            <div style={{ fontSize: 12, color: t.textMuted }}>No templates in this project yet.</div>
+          ) : (
+            <select
+              value={selectedTemplateId}
+              onChange={e => setSelectedTemplateId(e.target.value)}
+              style={{
+                background: t.surface2, border: `1px solid ${t.border}`,
+                borderRadius: t.r.md, padding: '9px 12px',
+                fontSize: 13, color: t.text, fontFamily: t.font, outline: 'none',
+              }}
+            >
+              {templates.map(tmpl => (
+                <option key={tmpl.id} value={tmpl.id}>{tmpl.name}</option>
+              ))}
+            </select>
+          )}
+        </label>
+
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 12, color: t.textSub }}>Name</span>
+          <input
+            autoFocus
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreate(); }}
+            placeholder="e.g. Weekly Update — Apr 14"
+            style={{
+              background: t.surface2, border: `1px solid ${t.border}`,
+              borderRadius: t.r.md, padding: '9px 12px',
+              fontSize: 13, color: t.text, fontFamily: t.font, outline: 'none',
+            }}
+          />
+        </label>
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: '8px 16px', background: 'transparent',
+              color: t.textSub, border: `1px solid ${t.border}`,
+              borderRadius: t.r.lg, fontSize: 13, fontFamily: t.font, cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={!name.trim() || !selectedTemplateId || busy || loadingTemplates}
+            style={{
+              padding: '8px 18px',
+              background: (!name.trim() || busy) ? t.surface3 : t.accent,
+              color: (!name.trim() || busy) ? t.textMuted : t.btnPrimaryText,
+              border: 'none', borderRadius: t.r.lg,
+              fontSize: 13, fontWeight: 600, fontFamily: t.font,
+              cursor: (!name.trim() || busy) ? 'default' : 'pointer',
+            }}
+          >
+            {busy ? 'Creating…' : 'Create'}
+          </button>
+        </div>
+      </div>
+    </>,
+    document.body
+  );
+}
+
 /* ── Main component ────────────────────────────────────────── */
 export default function ProjectContent({ projectId, projectName, orgSlug, projectSlug, planLimits }) {
   const navigate = useNavigate();
@@ -456,11 +667,13 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
   const [decks,      setDecks]      = useState([]);
   const [dbDeckCount, setDbDeckCount] = useState(0);
   const [loading,    setLoading]    = useState(true);
+  const [presentations, setPresentations] = useState([]);
+  const [showNewPresModal, setShowNewPresModal] = useState(false);
 
   const fetchAll = useCallback(async () => {
     if (!projectId) return;
 
-    const [templatesRes, manifestRes, dbDecksRes] = await Promise.allSettled([
+    const [templatesRes, manifestRes, dbDecksRes, presentationsRes] = await Promise.allSettled([
       supabase
         .from('templates')
         .select('id, slug, name, accent, created_at')
@@ -474,6 +687,12 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
         .select('id, slug, title, tagline, accent, date, status')
         .eq('project_id', projectId)
         .order('date', { ascending: false }),
+
+      supabase
+        .from('presentations')
+        .select('id, name, source, scheduled_for, created_at, template_id, templates(name, accent)')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false }),
     ]);
 
     if (templatesRes.status === 'fulfilled' && templatesRes.value?.data) {
@@ -500,6 +719,10 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
 
     setDecks(all);
     setLoading(false);
+
+    if (presentationsRes.status === 'fulfilled' && presentationsRes.value?.data) {
+      setPresentations(presentationsRes.value.data);
+    }
   }, [projectId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
@@ -616,6 +839,62 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
             </div>
           )}
         </section>
+
+        {/* Presentations section */}
+        <section style={{ marginBottom: 48 }}>
+          <SectionHeader
+            title="Presentations"
+            count={loading ? null : presentations.length}
+            action={
+              <CtaButton onClick={() => setShowNewPresModal(true)}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                New presentation
+              </CtaButton>
+            }
+          />
+          {loading ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>
+              {[0, 1].map(i => <SkeletonCard key={i} />)}
+            </div>
+          ) : presentations.length === 0 ? (
+            <EmptySection
+              icon={
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1" y="3" width="14" height="10" rx="1.5" stroke={t.textMuted} strokeWidth="1.3"/>
+                  <path d="M5 7h6M5 10h3" stroke={t.textMuted} strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+              }
+              label="No presentations yet"
+              action="New presentation"
+              onAction={() => setShowNewPresModal(true)}
+            />
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>
+              {presentations.map((pres, i) => (
+                <PresentationCard
+                  key={pres.id}
+                  presentation={pres}
+                  delay={i * 60}
+                  onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/presentations/${pres.id}`)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {showNewPresModal && (
+          <NewPresentationModal
+            projectId={projectId}
+            onClose={() => setShowNewPresModal(false)}
+            onCreated={(pres) => {
+              setPresentations(prev => [pres, ...prev]);
+              setShowNewPresModal(false);
+              navigate(`/app/${orgSlug}/${projectSlug}/presentations/${pres.id}`);
+            }}
+          />
+        )}
 
         {/* Decks section */}
         <section>
