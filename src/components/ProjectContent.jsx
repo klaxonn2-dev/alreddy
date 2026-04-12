@@ -56,25 +56,6 @@ function TemplateCard({ template, onClick, delay = 0 }) {
         gap: 12,
       }}
     >
-      {/* Accent tag */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 5,
-          padding: '3px 8px',
-          background: hov ? bg.replace('0.1)', '0.15)') : bg,
-          borderRadius: t.r.sm,
-          border: `1px solid ${color}1a`,
-        }}>
-          <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
-          <span style={{
-            fontSize: 10, fontWeight: 600, color,
-            textTransform: 'uppercase', letterSpacing: '0.07em',
-          }}>
-            {template.accent}
-          </span>
-        </div>
-      </div>
-
       {/* Name */}
       <div>
         <h3 style={{
@@ -92,13 +73,14 @@ function TemplateCard({ template, onClick, delay = 0 }) {
 }
 
 /* ── Deck card (with thumbnail placeholder) ────────────────── */
-function DeckCard({ deck, onClick, delay = 0 }) {
+function DeckCard({ deck, onClick, onDelete, onDuplicate, delay = 0 }) {
   const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
   const cardRef = useRef(null);
   const color = accentColors[deck.accent] || t.accent;
-  const bg    = accentBg[deck.accent]    || t.accentDim;
+  const isStatic = deck.source !== 'ai';
 
   useEffect(() => {
     const el = cardRef.current;
@@ -111,88 +93,182 @@ function DeckCard({ deck, onClick, delay = 0 }) {
     return () => io.disconnect();
   }, []);
 
+  const handleContextMenu = (e) => {
+    e.preventDefault();
+    setMenuPos({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleCopyLink = () => {
+    const path = isStatic ? `/p/${deck.slug}` : `/g/${deck.slug}`;
+    navigator.clipboard.writeText(window.location.origin + path);
+  };
+
   return (
-    <button
+    <div
       ref={cardRef}
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
       style={{
-        display: 'flex', flexDirection: 'column',
-        textAlign: 'left', padding: 0,
-        background: hov ? t.surface2 : t.surface1,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r['2xl'],
-        cursor: 'pointer', fontFamily: t.font, overflow: 'hidden',
-        transform: `translateY(${revealed ? 0 : 12}px) scale(${pressed ? 0.98 : 1})`,
+        position: 'relative',
         opacity: revealed ? 1 : 0,
-        transition: [
-          `opacity 600ms ${t.ease}`,
-          `transform 600ms ${t.ease}`,
-          `background 200ms ${t.ease}`,
-          `border-color 200ms ${t.ease}`,
-        ].join(', '),
+        transform: `translateY(${revealed ? 0 : 12}px)`,
+        transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}`,
         transitionDelay: revealed ? `${delay}ms` : '0ms',
       }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => { setHov(false); setPressed(false); }}
+      onContextMenu={handleContextMenu}
     >
-      {/* Thumbnail */}
-      <div style={{
-        width: '100%', aspectRatio: '16 / 9',
-        background: `linear-gradient(135deg, ${color}22 0%, ${color}08 100%)`,
-        borderBottom: `1px solid ${t.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0,
-      }}>
+      <button
+        onClick={onClick}
+        onMouseDown={() => setPressed(true)}
+        onMouseUp={() => setPressed(false)}
+        style={{
+          display: 'flex', flexDirection: 'column',
+          textAlign: 'left', padding: 0, width: '100%',
+          background: 'transparent', border: 'none',
+          cursor: 'pointer', fontFamily: t.font,
+        }}
+      >
+        {/* Thumbnail */}
         <div style={{
-          width: 32, height: 32, borderRadius: t.r.md,
-          background: bg,
-          border: `1px solid ${color}30`,
+          width: '100%', aspectRatio: '16 / 9',
+          background: `linear-gradient(135deg, ${color}22 0%, ${color}08 100%)`,
+          border: `1px solid ${hov ? t.borderHover : t.border}`,
+          borderRadius: t.r['2xl'],
           display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0, overflow: 'hidden',
+          transform: pressed ? 'scale(0.98)' : hov ? 'translateY(-5px)' : 'translateY(0)',
+          transition: `transform 300ms cubic-bezier(0.23,1,0.32,1), border-color 200ms ease`,
         }}>
-          <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
-        </div>
-      </div>
-
-      {/* Info */}
-      <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 5,
-            padding: '2px 6px',
-            background: hov ? bg.replace('0.1)', '0.15)') : bg,
-            borderRadius: t.r.sm,
-            border: `1px solid ${color}1a`,
+            width: 28, height: 28, borderRadius: t.r.md,
+            background: `${color}18`,
+            border: `1px solid ${color}28`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <div style={{ width: 3, height: 3, borderRadius: '50%', background: color }} />
-            <span style={{ fontSize: 9, fontWeight: 600, color, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-              {deck.accent}
-            </span>
+            <div style={{ width: 4, height: 4, borderRadius: '50%', background: color, opacity: 0.7 }} />
           </div>
-          {deck.source === 'ai' && (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 4,
-              padding: '2px 6px',
-              background: 'rgba(139,127,255,0.08)',
-              borderRadius: t.r.sm,
-              border: '1px solid rgba(139,127,255,0.18)',
-            }}>
-              <svg width="7" height="7" viewBox="0 0 8 8" fill="none">
-                <path d="M4 0.5L4.8 3.2L7.5 4L4.8 4.8L4 7.5L3.2 4.8L0.5 4L3.2 3.2L4 0.5Z" fill="#8b7fff"/>
-              </svg>
-              <span style={{ fontSize: 9, fontWeight: 600, color: '#8b7fff', letterSpacing: '0.07em' }}>AI</span>
-            </div>
-          )}
         </div>
-        <h3 style={{
-          fontSize: 13, fontWeight: 600, color: t.text,
-          margin: 0, letterSpacing: '-0.01em', lineHeight: 1.3,
-        }}>
-          {deck.title}
-        </h3>
-        <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>{formatDate(deck.date)}</p>
-      </div>
+
+        {/* Info */}
+        <div style={{ padding: '10px 2px 0', display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <h3 style={{
+            fontSize: 13, fontWeight: 600, color: t.text,
+            margin: 0, letterSpacing: '-0.01em', lineHeight: 1.3,
+          }}>
+            {deck.title}
+          </h3>
+          <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>{formatDate(deck.date)}</p>
+        </div>
+      </button>
+
+      {/* Three-dot button — shown on hover, floats over thumbnail */}
+      <button
+        onClick={(e) => { e.stopPropagation(); setMenuPos({ x: e.clientX, y: e.clientY }); }}
+        style={{
+          position: 'absolute',
+          top: 8, right: 8,
+          width: 26, height: 26,
+          background: 'rgba(0,0,0,0.45)',
+          border: 'none', borderRadius: t.r.md,
+          cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2.5,
+          opacity: hov ? 1 : 0,
+          transition: 'opacity 150ms ease',
+          backdropFilter: 'blur(4px)',
+          zIndex: 2,
+        }}
+      >
+        {[0, 1, 2].map(i => (
+          <div key={i} style={{ width: 3, height: 3, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
+        ))}
+      </button>
+
+      {/* Context menu */}
+      {menuPos && (
+        <DeckContextMenu
+          pos={menuPos}
+          onClose={() => setMenuPos(null)}
+          onOpen={() => { onClick(); setMenuPos(null); }}
+          onDuplicate={!isStatic && onDuplicate ? () => { onDuplicate(); setMenuPos(null); } : null}
+          onCopyLink={() => { handleCopyLink(); setMenuPos(null); }}
+          onDelete={!isStatic && onDelete ? () => { onDelete(); setMenuPos(null); } : null}
+        />
+      )}
+    </div>
+  );
+}
+
+function DeckContextMenu({ pos, onClose, onOpen, onDuplicate, onCopyLink, onDelete }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    function onPointerDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  const menuWidth = 164;
+  const menuHeight = onDelete ? 124 : 88;
+  const x = pos.x + menuWidth > window.innerWidth ? pos.x - menuWidth : pos.x;
+  const y = pos.y + menuHeight > window.innerHeight ? pos.y - menuHeight : pos.y;
+
+  return (
+    <div
+      ref={ref}
+      onClick={e => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        top: y, left: x,
+        zIndex: 1000,
+        background: t.surface1,
+        border: `1px solid ${t.border}`,
+        borderRadius: t.r.xl,
+        padding: 4,
+        minWidth: menuWidth,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+        fontFamily: t.font,
+      }}
+    >
+      <ContextMenuItem onClick={onOpen}>Open</ContextMenuItem>
+      {onDuplicate && <ContextMenuItem onClick={onDuplicate}>Duplicate</ContextMenuItem>}
+      <ContextMenuItem onClick={onCopyLink}>Copy link</ContextMenuItem>
+      {onDelete && (
+        <>
+          <div style={{ height: 1, background: t.border, margin: '3px 4px' }} />
+          <ContextMenuItem onClick={onDelete} danger>Delete</ContextMenuItem>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ContextMenuItem({ children, onClick, danger }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center',
+        width: '100%', padding: '7px 10px',
+        background: hov ? (danger ? 'rgba(245,101,101,0.08)' : t.surface2) : 'transparent',
+        border: 'none', borderRadius: t.r.md,
+        cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+        fontSize: 13, color: danger ? '#f56565' : t.textSub,
+        transition: 'background 150ms',
+      }}
+    >
+      {children}
     </button>
   );
 }
@@ -221,29 +297,34 @@ function SectionHeader({ title, count }) {
 }
 
 /* ── CTA Button ────────────────────────────────────────────── */
-function CtaButton({ children, onClick, primary }) {
+function CtaButton({ children, onClick, primary, disabled, title }) {
   const [hov, setHov] = useState(false);
   const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
+      title={title}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
+      onMouseDown={() => { if (!disabled) setPressed(true); }}
       onMouseUp={() => setPressed(false)}
       style={{
         padding: '7px 14px',
-        background: primary
-          ? (hov ? t.accentHover : t.accent)
-          : (hov ? t.surface3 : t.surface2),
-        color: primary ? '#000' : t.textSub,
-        border: primary ? 'none' : `1px solid ${hov ? t.borderHover : t.border}`,
+        background: disabled
+          ? t.surface2
+          : primary
+            ? (hov ? t.accentHover : t.accent)
+            : (hov ? t.surface3 : t.surface2),
+        color: disabled ? t.textMuted : primary ? '#000' : t.textSub,
+        border: primary && !disabled ? 'none' : `1px solid ${hov && !disabled ? t.borderHover : t.border}`,
         borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 500, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
         transition: t.trans,
         display: 'flex', alignItems: 'center', gap: 6,
+        opacity: disabled ? 0.5 : 1,
       }}
     >
       {children}
@@ -276,11 +357,12 @@ function SkeletonCard({ tall }) {
 }
 
 /* ── Main component ────────────────────────────────────────── */
-export default function ProjectContent({ projectId, projectName, orgSlug, projectSlug }) {
+export default function ProjectContent({ projectId, projectName, orgSlug, projectSlug, planLimits }) {
   const navigate = useNavigate();
-  const [templates, setTemplates] = useState([]);
-  const [decks,     setDecks]     = useState([]);
-  const [loading,   setLoading]   = useState(true);
+  const [templates,  setTemplates]  = useState([]);
+  const [decks,      setDecks]      = useState([]);
+  const [dbDeckCount, setDbDeckCount] = useState(0);
+  const [loading,    setLoading]    = useState(true);
 
   const fetchAll = useCallback(async () => {
     if (!projectId) return;
@@ -314,6 +396,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
       dbDecksRes.status === 'fulfilled' && dbDecksRes.value?.data
         ? dbDecksRes.value.data.map(d => ({ ...d, source: 'ai' }))
         : [];
+    setDbDeckCount(dbDecks.length);
 
     const seen = new Set();
     const all = [...dbDecks, ...manifestDecks].filter(d => {
@@ -332,6 +415,36 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
     navigate(deck.source === 'ai' ? `/g/${deck.slug}` : `/p/${deck.slug}`);
   };
 
+  const handleDeleteDeck = useCallback(async (deck) => {
+    const { error } = await supabase.from('decks').delete().eq('id', deck.id);
+    if (!error) {
+      setDecks(prev => prev.filter(d => d.id !== deck.id));
+      setDbDeckCount(prev => prev - 1);
+    }
+  }, []);
+
+  const handleDuplicateDeck = useCallback(async (deck) => {
+    const newSlug = `${deck.slug}-copy-${Date.now().toString(36)}`;
+    const { data, error } = await supabase.from('decks').insert({
+      project_id: projectId,
+      slug: newSlug,
+      title: `${deck.title} (copy)`,
+      tagline: deck.tagline,
+      accent: deck.accent,
+      date: new Date().toISOString().split('T')[0],
+      status: deck.status,
+    }).select().single();
+    if (!error && data) {
+      setDecks(prev => [{ ...data, source: 'ai' }, ...prev]);
+      setDbDeckCount(prev => prev + 1);
+    }
+  }, [projectId]);
+
+  const maxTemplates = planLimits?.max_templates ?? Infinity;
+  const maxDecks     = planLimits?.max_decks     ?? Infinity;
+  const templatesFull = !loading && templates.length >= maxTemplates;
+  const decksFull     = !loading && dbDeckCount   >= maxDecks;
+
   return (
     <div style={{ flex: 1, background: t.bg, fontFamily: t.font, color: t.text }}>
       <main style={{ maxWidth: 1100, margin: '0 auto', padding: '40px 32px 80px' }}>
@@ -345,14 +458,23 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
             {projectName}
           </h1>
           <div style={{ display: 'flex', gap: 8 }}>
-            <CtaButton onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/create-template`)}>
+            <CtaButton
+              disabled={templatesFull}
+              title={templatesFull ? `Free plan allows ${maxTemplates} template` : undefined}
+              onClick={() => !templatesFull && navigate(`/app/${orgSlug}/${projectSlug}/create-template`)}
+            >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
                 <path d="M4 6h4M6 4v4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
               </svg>
               Generate template
             </CtaButton>
-            <CtaButton primary onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/create`)}>
+            <CtaButton
+              primary
+              disabled={decksFull}
+              title={decksFull ? `Free plan allows ${maxDecks} decks` : undefined}
+              onClick={() => !decksFull && navigate(`/app/${orgSlug}/${projectSlug}/create`)}
+            >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path d="M6 1L7 4.5L10.5 6L7 7L6 10.5L5 7L1.5 6L5 5L6 1Z" fill="currentColor"/>
               </svg>
@@ -419,8 +541,10 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
                 <DeckCard
                   key={deck.slug}
                   deck={deck}
-                  delay={i * 60}
+                  delay={templates.length * 50 + 80 + i * 60}
                   onClick={() => handleDeckClick(deck)}
+                  onDelete={() => handleDeleteDeck(deck)}
+                  onDuplicate={() => handleDuplicateDeck(deck)}
                 />
               ))}
             </div>

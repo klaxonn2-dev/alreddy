@@ -533,6 +533,7 @@ function ThemeMenuItem() {
   const { theme, setTheme } = useTheme();
   const [subOpen, setSubOpen] = useState(false);
   const [hov, setHov] = useState(false);
+  const [hovOpt, setHovOpt] = useState(null);
   const closeTimer = useRef(null);
 
   useEffect(() => {
@@ -610,10 +611,12 @@ function ThemeMenuItem() {
             <button
               key={opt.value}
               onClick={() => { setTheme(opt.value); setSubOpen(false); }}
+              onMouseEnter={() => setHovOpt(opt.value)}
+              onMouseLeave={() => setHovOpt(null)}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 width: '100%', padding: '7px 10px',
-                background: 'transparent',
+                background: hovOpt === opt.value ? t.surface2 : 'transparent',
                 border: 'none', borderRadius: t.r.md,
                 cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
                 fontSize: 13,
