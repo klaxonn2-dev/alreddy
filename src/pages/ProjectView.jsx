@@ -11,18 +11,33 @@ export default function ProjectView() {
   const { orgSlug, projectSlug } = useParams();
   const { user } = useAuth();
   const [project, setProject] = useState(null);
+  const [planLimits, setPlanLimits] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      const r1 = requestAnimationFrame(() => {
+        const r2 = requestAnimationFrame(() => setRevealed(true));
+        return () => cancelAnimationFrame(r2);
+      });
+      return () => cancelAnimationFrame(r1);
+    } else {
+      setRevealed(false);
+    }
+  }, [loading]);
 
   useEffect(() => {
     if (!orgSlug || !projectSlug || !user) return;
     supabase
       .from('projects')
-      .select('id, slug, name, organizations!inner(slug)')
+      .select('id, slug, name, organizations!inner(slug, plan_limits)')
       .eq('organizations.slug', orgSlug)
       .eq('slug', projectSlug)
       .single()
       .then(({ data }) => {
         setProject(data ?? null);
+        setPlanLimits(data?.organizations?.plan_limits ?? null);
         setLoading(false);
       });
   }, [orgSlug, projectSlug, user]);
@@ -52,11 +67,18 @@ export default function ProjectView() {
   }
 
   return (
-    <ProjectContent
-      projectId={project.id}
-      projectName={project.name}
-      orgSlug={orgSlug}
-      projectSlug={projectSlug}
-    />
+    <div style={{
+      opacity: revealed ? 1 : 0,
+      transform: revealed ? 'translateY(0)' : 'translateY(6px)',
+      transition: revealed ? 'opacity 280ms cubic-bezier(0.23,1,0.32,1), transform 280ms cubic-bezier(0.23,1,0.32,1)' : 'none',
+    }}>
+      <ProjectContent
+        projectId={project.id}
+        projectName={project.name}
+        orgSlug={orgSlug}
+        projectSlug={projectSlug}
+        planLimits={planLimits}
+      />
+    </div>
   );
 }
