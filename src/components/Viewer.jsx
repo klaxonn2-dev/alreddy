@@ -937,7 +937,7 @@ function MenuItem({ label, isLast, onClick }) {
         onClick={onClick}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
-        style={{ display:'flex', alignItems:'center', width:'100%', padding:'7px 10px', borderRadius: t.r.md, background: hov ? t.surface3 : 'transparent', border:'none', cursor:'pointer', color: isLast && hov ? '#ff6b6b' : hov ? t.text : t.textSub, fontSize:13, fontFamily:t.font, fontWeight:500, textAlign:'left', transition:t.trans, whiteSpace:'nowrap' }}
+        style={{ display:'flex', alignItems:'center', width:'100%', padding:'7px 10px', borderRadius: t.r.md, background: hov ? t.surface3 : 'transparent', border:'none', cursor:'pointer', color: hov ? t.text : t.textSub, fontSize:13, fontFamily:t.font, fontWeight:500, textAlign:'left', transition:t.trans, whiteSpace:'nowrap' }}
       >
         {label}
       </button>
