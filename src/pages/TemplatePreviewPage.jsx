@@ -145,7 +145,7 @@ export default function TemplatePreviewPage() {
   const totalSlides = fills.reduce((n, f) => n + (f.slides?.length || 0), 0);
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 760, margin: '0 auto' }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 720, margin: '0 auto' }}>
       <BackBtn onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/templates/${templateSlug}/fill`)} />
 
       <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>

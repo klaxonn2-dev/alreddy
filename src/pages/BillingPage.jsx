@@ -23,7 +23,7 @@ export default function BillingPage() {
   const maxProj = org?.plan_limits?.max_projects ?? 1;
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 640 }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 600, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ marginBottom: 36 }}>
         <p style={{

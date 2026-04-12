@@ -119,7 +119,7 @@ export default function OrgMembers() {
   }
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>

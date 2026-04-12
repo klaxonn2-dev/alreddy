@@ -62,11 +62,7 @@ export default function CreateTemplatePage() {
   };
 
   return (
-    <div style={{
-      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '48px 24px', fontFamily: t.font,
-    }}>
-      <div style={{ width: '100%', maxWidth: 480 }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 600, margin: '0 auto' }}>
         <BackBtn onClick={() => navigate(-1)} />
 
         <div style={{ marginBottom: 32, marginTop: 4 }}>
@@ -158,7 +154,6 @@ export default function CreateTemplatePage() {
             accent={accent}
           />
         </div>
-      </div>
     </div>
   );
 }

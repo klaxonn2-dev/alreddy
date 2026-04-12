@@ -118,7 +118,7 @@ export default function ProjectSettings() {
   );
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 560 }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 600, margin: '0 auto' }}>
       <div style={{ marginBottom: 32 }}>
         <p style={{ fontSize: 11, fontWeight: 600, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
           {project.name}

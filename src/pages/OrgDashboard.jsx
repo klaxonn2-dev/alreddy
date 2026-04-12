@@ -42,7 +42,7 @@ export default function OrgDashboard() {
   }, [orgSlug, user]);
 
   return (
-    <div style={{ padding: '40px 40px 80px', fontFamily: t.font }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 960, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ marginBottom: 32, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>

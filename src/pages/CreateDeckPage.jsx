@@ -54,11 +54,7 @@ export default function CreateDeckPage() {
   };
 
   return (
-    <div style={{
-      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '48px 24px', fontFamily: t.font,
-    }}>
-      <div style={{ width: '100%', maxWidth: 560 }}>
+    <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 600, margin: '0 auto' }}>
         {/* Back */}
         <BackBtn onClick={() => navigate(-1)} />
 
@@ -158,7 +154,6 @@ export default function CreateDeckPage() {
             accent={accent}
           />
         </div>
-      </div>
     </div>
   );
 }
