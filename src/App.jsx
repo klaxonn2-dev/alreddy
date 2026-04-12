@@ -26,6 +26,7 @@ import BillingPage          from './pages/BillingPage';
 import TemplateBuilder     from './pages/TemplateBuilder';
 import TemplateFillPage    from './pages/TemplateFillPage';
 import TemplatePreviewPage from './pages/TemplatePreviewPage';
+import PresentationFillPage from './pages/PresentationFillPage';
 
 // Redirects /viewer/:slug → /p/:slug for backward compatibility
 function ViewerRedirect() {
@@ -88,6 +89,7 @@ export default function App() {
                   <Route path="templates/:templateSlug"          element={<TemplateBuilder />} />
                   <Route path="templates/:templateSlug/fill"     element={<TemplateFillPage />} />
                   <Route path="templates/:templateSlug/preview"  element={<TemplatePreviewPage />} />
+                  <Route path="presentations/:presentationId"    element={<PresentationFillPage />} />
                 </Route>
               </Route>
             </Route>
