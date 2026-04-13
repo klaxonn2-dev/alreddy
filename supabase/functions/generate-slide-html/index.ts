@@ -20,6 +20,8 @@ STRICT RULES — violating any rule makes the output unusable:
 
 When iterating on an existing slide, preserve unchanged elements exactly. Only modify what the user asks.`;
 
+type MessageRole = 'user' | 'assistant';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -53,7 +55,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const messages: Array<{ role: string; content: string }> = [];
+  const messages: Array<{ role: MessageRole; content: string }> = [];
   if (existing_html?.trim()) {
     messages.push({ role: 'user', content: `Current slide HTML:\n${existing_html}` });
     messages.push({ role: 'assistant', content: 'I have the current slide HTML.' });
@@ -87,7 +89,10 @@ Deno.serve(async (req) => {
   let html: string = aiData.content?.[0]?.text || '';
 
   // Strip markdown fences if Claude disobeyed rule 1
-  html = html.replace(/^```(?:html)?\n?/, '').replace(/\n?```$/, '').trim();
+  html = html
+    .replace(/^```+\s*(?:html|HTML)?\s*[\r\n]+/, '')
+    .replace(/[\r\n]+```+\s*$/, '')
+    .trim();
 
   if (!html) {
     return new Response(JSON.stringify({ error: 'Empty response from AI' }), {
