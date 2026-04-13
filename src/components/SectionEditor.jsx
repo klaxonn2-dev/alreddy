@@ -29,28 +29,36 @@ export default function SectionEditor({ section, accentColor, onSaved }) {
     setChatInput('');
     setMessages(prev => [...prev, { role: 'user', content: msg }]);
 
-    const { data, error } = await supabase.functions.invoke('generate-slide-html', {
-      body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed' },
-    });
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-slide-html', {
+        body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed' },
+      });
 
-    if (error || !data?.html) {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Не вдалося згенерувати слайд. Спробуй ще раз.' }]);
+      if (error || !data?.html) {
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Не вдалося згенерувати слайд. Спробуй ще раз.' }]);
+        return;
+      }
+
+      setSlideHtml(data.html);
+      setMessages(prev => [...prev, { role: 'assistant', content: '✓ Слайд оновлено' }]);
+
+      // Auto-generate fill interface from new HTML
+      const { data: ifData, error: ifError } = await supabase.functions.invoke('generate-fill-interface', {
+        body: { html: data.html },
+      });
+      if (ifError || !ifData?.fields_definition) {
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: 'Слайд збережено, але fill-інтерфейс не вдалось згенерувати. Перейди на вкладку Fill-інтерфейс пізніше.',
+        }]);
+      } else {
+        setFieldsDef(ifData.fields_definition);
+      }
+    } catch {
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Помилка мережі. Спробуй ще раз.' }]);
+    } finally {
       setBusy(false);
-      return;
     }
-
-    setSlideHtml(data.html);
-    setMessages(prev => [...prev, { role: 'assistant', content: '✓ Слайд оновлено' }]);
-
-    // Auto-generate fill interface from new HTML
-    const { data: ifData } = await supabase.functions.invoke('generate-fill-interface', {
-      body: { html: data.html },
-    });
-    if (ifData?.fields_definition) {
-      setFieldsDef(ifData.fields_definition);
-    }
-
-    setBusy(false);
   };
 
   // ── Save slide HTML ───────────────────────────────────────────────
