@@ -547,8 +547,9 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
   useEffect(() => {
     supabase
       .from('templates')
-      .select('id, name, accent, slug')
+      .select('id, name, accent, slug, status')
       .eq('project_id', projectId)
+      .eq('status', 'published')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         setTemplates(data || []);
@@ -594,7 +595,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
           {loadingTemplates ? (
             <div style={{ fontSize: 12, color: t.textMuted }}>Loading…</div>
           ) : templates.length === 0 ? (
-            <div style={{ fontSize: 12, color: t.textMuted }}>No templates in this project yet.</div>
+            <div style={{ fontSize: 12, color: t.textMuted }}>No published templates in this project yet.</div>
           ) : (
             <select
               value={selectedTemplateId}
