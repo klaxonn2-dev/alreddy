@@ -547,7 +547,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
   useEffect(() => {
     supabase
       .from('templates')
-      .select('id, name, accent, slug, status')
+      .select('id, name, accent, slug, status, version')
       .eq('project_id', projectId)
       .eq('status', 'published')
       .order('created_at', { ascending: false })
@@ -561,6 +561,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
   const handleCreate = async () => {
     if (!name.trim() || !selectedTemplateId) return;
     setBusy(true);
+    const selectedTemplate = templates.find(t => t.id === selectedTemplateId);
     const { data, error } = await supabase
       .from('presentations')
       .insert({
@@ -569,7 +570,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
         name: name.trim(),
         source: 'manual',
         created_by: user?.id ?? null,
-        template_version: 1,
+        template_version: selectedTemplate?.version || 1,
       })
       .select('id, name, source, scheduled_for, created_at, template_id, templates(name, accent)')
       .single();

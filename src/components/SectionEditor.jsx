@@ -52,7 +52,18 @@ export default function SectionEditor({ section, accentColor, onSaved }) {
           content: 'Слайд збережено, але fill-інтерфейс не вдалось згенерувати. Перейди на вкладку Fill-інтерфейс пізніше.',
         }]);
       } else {
-        setFieldsDef(ifData.fields_definition);
+        setFieldsDef(prev => {
+          const prevMap = Object.fromEntries(prev.map(f => [f.key, f]));
+          return ifData.fields_definition.map(newField =>
+            prevMap[newField.key]
+              ? { ...newField, ...prevMap[newField.key] }
+              : newField
+          );
+        });
+        setLocked(prev => {
+          const newKeys = new Set(ifData.fields_definition.map(f => f.key));
+          return prev.filter(k => newKeys.has(k));
+        });
       }
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Помилка мережі. Спробуй ще раз.' }]);
@@ -64,9 +75,10 @@ export default function SectionEditor({ section, accentColor, onSaved }) {
   // ── Save slide HTML ───────────────────────────────────────────────
   const saveSlide = async () => {
     setSaveStatus('saving');
-    await supabase.from('template_sections')
+    const { error } = await supabase.from('template_sections')
       .update({ slide_html: slideHtml })
       .eq('id', section.id);
+    if (error) { setSaveStatus(''); return; }
     setSaveStatus('saved');
     setTimeout(() => setSaveStatus(''), 2000);
     onSaved?.();
@@ -75,9 +87,10 @@ export default function SectionEditor({ section, accentColor, onSaved }) {
   // ── Save fill interface ───────────────────────────────────────────
   const saveInterface = async () => {
     setSaveStatus('saving');
-    await supabase.from('template_sections')
+    const { error } = await supabase.from('template_sections')
       .update({ fields_definition: fieldsDef, locked_elements: locked })
       .eq('id', section.id);
+    if (error) { setSaveStatus(''); return; }
     setSaveStatus('saved');
     setTimeout(() => setSaveStatus(''), 2000);
     onSaved?.();

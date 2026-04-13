@@ -26,6 +26,8 @@ export function injectFills(slideHtml, inputs = {}) {
   // Inject fill values into data-fill-key slots
   for (const [key, value] of Object.entries(inputs)) {
     if (!value) continue;
+    // Validate key is a safe snake_case identifier to prevent selector injection
+    if (!/^[a-z][a-z0-9_]*$/.test(key)) continue;
     const el = doc.querySelector(`[data-fill-key="${key}"]`);
     if (!el) continue;
     if (el.tagName === 'IMG') {
