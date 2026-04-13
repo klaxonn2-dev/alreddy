@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
 
   // Extract all data-fill-key attributes with their element tag names via regex
   // Matches: <tagname ...data-fill-key="key"...> or <tagname ...data-fill-key='key'...>
-  const pattern = /<(\w+)[^>]*\sdata-fill-key=["']([^"']+)["'][^>]*>/gi;
+  const pattern = /<(\w+)[^>]*data-fill-key=["']([^"']+)["'][^>]*>/gi;
   const fields: Array<{
     key: string;
     label: string;
