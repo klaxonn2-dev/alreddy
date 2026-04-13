@@ -10,6 +10,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t, accentColors, accentBg } from '../tokens';
+import SectionEditor from '../components/SectionEditor';
 
 const ACCENTS = ['coral', 'lime', 'blue', 'violet', 'pink'];
 const FIELD_TYPES = ['text', 'url', 'image'];
@@ -156,6 +157,67 @@ export default function TemplateBuilder() {
             {template.name}
           </h1>
         )}
+        {/* Publish status + button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <span style={{
+            fontSize: 10, fontWeight: 700, textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+            color: template?.status === 'published' ? '#4ade80' : t.textMuted,
+            background: template?.status === 'published' ? '#1a2e1a' : t.surface2,
+            border: `1px solid ${template?.status === 'published' ? '#2d5a2d' : t.border}`,
+            padding: '3px 8px', borderRadius: 4,
+          }}>
+            {template?.status === 'published' ? `✓ Published v${template.version}` : 'Draft'}
+          </span>
+          {template?.status !== 'published' && (
+            <button
+              onClick={async () => {
+                const hasSections = sections.some(s => s.slide_html);
+                if (!hasSections) {
+                  alert('Додайте хоча б одну секцію зі слайдом перед публікацією.');
+                  return;
+                }
+                const { data } = await supabase
+                  .from('templates')
+                  .update({ status: 'published', version: (template.version || 1) + 1 })
+                  .eq('id', template.id)
+                  .select('status, version')
+                  .single();
+                if (data) setTemplate(prev => ({ ...prev, ...data }));
+              }}
+              style={{
+                padding: '5px 14px', background: t.accent,
+                color: t.btnPrimaryText, border: 'none',
+                borderRadius: t.r.md, fontSize: 12, fontWeight: 600,
+                fontFamily: t.font, cursor: 'pointer',
+              }}
+            >
+              Опублікувати
+            </button>
+          )}
+          {template?.status === 'published' && (
+            <button
+              onClick={async () => {
+                const { data } = await supabase
+                  .from('templates')
+                  .update({ status: 'draft' })
+                  .eq('id', template.id)
+                  .select('status')
+                  .single();
+                if (data) setTemplate(prev => ({ ...prev, ...data }));
+              }}
+              style={{
+                padding: '5px 12px', background: 'none',
+                color: t.textMuted, border: `1px solid ${t.border}`,
+                borderRadius: t.r.md, fontSize: 11,
+                fontFamily: t.font, cursor: 'pointer',
+              }}
+            >
+              Повернути в draft
+            </button>
+          )}
+        </div>
+
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
           <ActionBtn onClick={() => setShowTeams(v => !v)}>
             {showTeams ? 'Hide teams' : `Teams (${(template.team_configs || []).length})`}
@@ -196,6 +258,8 @@ export default function TemplateBuilder() {
                 onToggle={() => setExpandedId(expandedId === section.id ? null : section.id)}
                 onSave={(patch) => saveSection(section.id, patch)}
                 onDelete={() => deleteSection(section.id)}
+                template={template}
+                setSections={setSections}
               />
             ))}
           </div>
@@ -216,7 +280,7 @@ export default function TemplateBuilder() {
 }
 
 /* ── SortableSection ─────────────────────────────────────────── */
-function SortableSection({ section, expanded, onToggle, onSave, onDelete }) {
+function SortableSection({ section, expanded, onToggle, onSave, onDelete, template, setSections }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: section.id });
 
@@ -301,91 +365,21 @@ function SortableSection({ section, expanded, onToggle, onSave, onDelete }) {
         {/* Expanded edit form */}
         {expanded && (
           <div style={{ padding: '0 16px 16px', borderTop: `1px solid ${t.border}`, paddingTop: 16 }}>
-            <Field label="Section name">
-              <Input
-                value={localSection.name}
-                onChange={v => setLocalSection(prev => ({ ...prev, name: v }))}
-              />
-            </Field>
-
-            <Field label="Type">
-              <div style={{ display: 'flex', gap: 8 }}>
-                {['static', 'dynamic'].map(type => (
-                  <TypeToggleBtn
-                    key={type}
-                    active={localSection.type === type}
-                    onClick={() => setLocalSection(prev => ({ ...prev, type }))}
-                  >
-                    {type}
-                  </TypeToggleBtn>
-                ))}
-              </div>
-            </Field>
-
-            {localSection.type === 'dynamic' && (
-              <>
-                <Field label="AI prompt">
-                  <textarea
-                    value={localSection.ai_prompt}
-                    onChange={e => setLocalSection(prev => ({ ...prev, ai_prompt: e.target.value }))}
-                    placeholder="Describe what slides should be generated from the inputs…"
-                    rows={3}
-                    style={{
-                      width: '100%', background: t.surface2,
-                      border: `1px solid ${t.border}`, borderRadius: t.r.md,
-                      padding: '8px 10px', fontSize: 13, color: t.text,
-                      fontFamily: t.font, resize: 'vertical', outline: 'none',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                </Field>
-
-                <Field label="Input fields">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {localSection.fields_definition.map((field, i) => (
-                      <div key={field.key} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                        <Input
-                          value={field.label}
-                          onChange={v => updateField(i, { label: v })}
-                          placeholder="Field label"
-                          style={{ flex: 2 }}
-                        />
-                        <select
-                          value={field.type}
-                          onChange={e => updateField(i, { type: e.target.value })}
-                          style={{
-                            flex: 1, background: t.surface2,
-                            border: `1px solid ${t.border}`, borderRadius: t.r.md,
-                            padding: '8px 6px', fontSize: 12, color: t.text,
-                            fontFamily: t.font, outline: 'none',
-                          }}
-                        >
-                          {FIELD_TYPES.map(ft => <option key={ft} value={ft}>{ft}</option>)}
-                        </select>
-                        <Input
-                          value={field.hint}
-                          onChange={v => updateField(i, { hint: v })}
-                          placeholder="Hint (optional)"
-                          style={{ flex: 2 }}
-                        />
-                        <button
-                          onClick={() => removeField(i)}
-                          style={{
-                            background: 'none', border: 'none', cursor: 'pointer',
-                            color: t.textMuted, fontSize: 16, padding: '0 4px',
-                          }}
-                        >×</button>
-                      </div>
-                    ))}
-                    <ActionBtn onClick={addField}>+ Add field</ActionBtn>
-                  </div>
-                </Field>
-              </>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-              <ActionBtn primary onClick={save}>Save section</ActionBtn>
-            </div>
+            <SectionEditor
+              section={section}
+              accentColor={template?.accent || '#7c3aed'}
+              onSaved={() => {
+                // Refresh the section from DB to reflect saved changes
+                supabase
+                  .from('template_sections')
+                  .select('*')
+                  .eq('id', section.id)
+                  .single()
+                  .then(({ data }) => {
+                    if (data) setSections(prev => prev.map(s => s.id === data.id ? data : s));
+                  });
+              }}
+            />
           </div>
         )}
       </div>
