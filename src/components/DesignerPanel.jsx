@@ -87,8 +87,9 @@ export default function DesignerPanel({ section, accentColor, onSlideHtmlChange,
 
   const saveSlide = async () => {
     setSaveStatus('saving');
+    // Save HTML and current field config together so nothing is lost if user never visits Поля tab
     const { error } = await supabase.from('template_sections')
-      .update({ slide_html: slideHtml })
+      .update({ slide_html: slideHtml, fields_definition: fieldsDef, locked_elements: locked })
       .eq('id', section.id);
     if (error) { setSaveStatus(''); return; }
     setSaveStatus('saved');

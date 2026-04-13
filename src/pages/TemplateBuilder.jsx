@@ -1,5 +1,5 @@
 // src/pages/TemplateBuilder.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors } from '../tokens';
@@ -101,6 +101,21 @@ export default function TemplateBuilder() {
   const activeSection = sections.find(s => s.id === activeSectionId) || null;
   const isPublished   = template.status === 'published';
 
+  const handleSlideHtmlChange = useCallback((sectionId, html) => {
+    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, slide_html: html } : s));
+  }, []);
+
+  const handleSaved = useCallback((sectionId) => {
+    supabase
+      .from('template_sections')
+      .select('id, order_index, name, type, fields_definition, ai_prompt, slide_html, locked_elements')
+      .eq('id', sectionId)
+      .single()
+      .then(({ data }) => {
+        if (data) setSections(prev => prev.map(s => s.id === data.id ? data : s));
+      });
+  }, []);
+
   const topbar = (
     <>
       <button
@@ -186,21 +201,8 @@ export default function TemplateBuilder() {
             accentColor={accentColors[template.accent] || '#7c3aed'}
             defaultTab={sectionTabs[activeSection.id] || 'design'}
             onTabChange={(tab) => setSectionTabs(prev => ({ ...prev, [activeSection.id]: tab }))}
-            onSlideHtmlChange={(html) => {
-              setSections(prev =>
-                prev.map(s => s.id === activeSection.id ? { ...s, slide_html: html } : s)
-              );
-            }}
-            onSaved={() => {
-              supabase
-                .from('template_sections')
-                .select('id, order_index, name, type, fields_definition, ai_prompt, slide_html, locked_elements')
-                .eq('id', activeSection.id)
-                .single()
-                .then(({ data }) => {
-                  if (data) setSections(prev => prev.map(s => s.id === data.id ? data : s));
-                });
-            }}
+            onSlideHtmlChange={(html) => handleSlideHtmlChange(activeSection.id, html)}
+            onSaved={() => handleSaved(activeSection.id)}
           />
         ) : (
           <div style={{ padding: 20, color: t.textMuted, fontSize: 12, lineHeight: 1.6 }}>

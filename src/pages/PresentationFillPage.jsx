@@ -53,14 +53,14 @@ export default function PresentationFillPage() {
     })();
   }, [presentationId]);
 
-  const saveTimer = useRef(null);
-  const fillsRef  = useRef(fills);
+  const saveTimers = useRef({}); // per-section timers to prevent cross-section cancellation
+  const fillsRef   = useRef(fills);
   useEffect(() => { fillsRef.current = fills; }, [fills]);
-  useEffect(() => () => clearTimeout(saveTimer.current), []);
+  useEffect(() => () => Object.values(saveTimers.current).forEach(clearTimeout), []);
 
   const saveInputs = useCallback(async (sectionId, inputs) => {
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
+    clearTimeout(saveTimers.current[sectionId]);
+    saveTimers.current[sectionId] = setTimeout(async () => {
       const fill = fillsRef.current[sectionId];
       if (fill?.id) {
         await supabase

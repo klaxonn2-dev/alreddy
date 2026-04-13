@@ -76,7 +76,7 @@ export default function SlideEditorShell({
                   transition: t.trans,
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 600, color: isActive ? t.accent : t.textMuted }}>
+                <span style={{ fontSize: 10, fontWeight: 600, color: sec._filled ? '#4ade80' : isActive ? t.accent : t.textMuted }}>
                   {sec._filled ? '✓' : idx + 1}
                 </span>
                 {sec._filled && (

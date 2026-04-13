@@ -37,6 +37,13 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (fields_definition.length === 0) {
+    return new Response(
+      JSON.stringify({ inputs: {}, clarification: 'Секція ще не має визначених полів для заповнення.' }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+
   const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!anthropicKey) {
     return new Response(JSON.stringify({ error: 'AI service not configured' }), {
