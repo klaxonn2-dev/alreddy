@@ -20,7 +20,6 @@ Deno.serve(async (req) => {
   let body: {
     message?: string;
     fields_definition?: Array<{ key: string; label?: string; type?: string; hint?: string }>;
-    current_inputs?: Record<string, string>;
     section_title?: string;
   };
   try { body = await req.json(); } catch {
@@ -29,7 +28,9 @@ Deno.serve(async (req) => {
     });
   }
 
-  const { message, fields_definition = [], current_inputs = {}, section_title = '' } = body;
+  const { message, fields_definition = [], section_title = '' } = body;
+  // Sanitize user-controlled strings before prompt interpolation
+  const safe = (s: string) => s.replace(/[\n\r"\\]/g, ' ');
   if (!message?.trim()) {
     return new Response(JSON.stringify({ error: 'message is required' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -44,12 +45,12 @@ Deno.serve(async (req) => {
   }
 
   const fieldDescriptions = fields_definition
-    .map(f => `- key: "${f.key}", label: "${f.label || f.key}", type: "${f.type || 'text'}"${f.hint ? `, hint: "${f.hint}"` : ''}`)
+    .map(f => `- key: "${safe(f.key)}", label: "${safe(f.label || f.key)}", type: "${f.type || 'text'}"${f.hint ? `, hint: "${safe(f.hint)}"` : ''}`)
     .join('\n');
 
   const systemPrompt = `You are a presentation fill assistant. Extract field values from the user's message and map them to the correct field keys.
 
-Section: "${section_title}"
+Section: "${safe(section_title)}"
 Fields to fill:
 ${fieldDescriptions || '(no fields defined)'}
 
@@ -64,6 +65,7 @@ RULES:
 
   const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(20_000),
     headers: {
       'x-api-key': anthropicKey,
       'anthropic-version': '2023-06-01',
@@ -78,6 +80,8 @@ RULES:
   });
 
   if (!anthropicRes.ok) {
+    const errText = await anthropicRes.text();
+    console.error('Anthropic API error:', errText);
     return new Response(JSON.stringify({ error: 'AI request failed' }), {
       status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
@@ -104,8 +108,10 @@ RULES:
     }
   }
 
+  const clarification = typeof parsed.clarification === 'string' ? parsed.clarification : null;
+
   return new Response(
-    JSON.stringify({ inputs: safeInputs, clarification: parsed.clarification || null }),
+    JSON.stringify({ inputs: safeInputs, clarification }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   );
 });
