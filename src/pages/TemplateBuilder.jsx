@@ -13,7 +13,6 @@ import { t, accentColors, accentBg } from '../tokens';
 import SectionEditor from '../components/SectionEditor';
 
 const ACCENTS = ['coral', 'lime', 'blue', 'violet', 'pink'];
-const FIELD_TYPES = ['text', 'url', 'image'];
 
 function toSlug(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -39,7 +38,7 @@ export default function TemplateBuilder() {
     if (!orgSlug || !projectSlug || !templateSlug) return;
     supabase
       .from('templates')
-      .select('id, name, slug, accent, team_configs, project_id, projects!inner(slug, organizations!inner(slug))')
+      .select('id, name, slug, accent, status, version, team_configs, project_id, projects!inner(slug, organizations!inner(slug))')
       .eq('slug', templateSlug)
       .eq('projects.slug', projectSlug)
       .eq('projects.organizations.slug', orgSlug)
@@ -50,7 +49,7 @@ export default function TemplateBuilder() {
         setNameVal(data.name);
         return supabase
           .from('template_sections')
-          .select('id, order_index, name, type, fields_definition, ai_prompt')
+          .select('id, order_index, name, type, fields_definition, ai_prompt, slide_html, locked_elements')
           .eq('template_id', data.id)
           .order('order_index');
       })
@@ -290,41 +289,6 @@ function SortableSection({ section, expanded, onToggle, onSave, onDelete, templa
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const [localSection, setLocalSection] = useState(section);
-
-  useEffect(() => { setLocalSection(section); }, [section]);
-
-  const save = () => onSave({
-    name:              localSection.name,
-    type:              localSection.type,
-    ai_prompt:         localSection.ai_prompt,
-    fields_definition: localSection.fields_definition,
-  });
-
-  const addField = () => {
-    setLocalSection(prev => ({
-      ...prev,
-      fields_definition: [
-        ...prev.fields_definition,
-        { key: `field_${Date.now()}`, label: 'New field', type: 'text', hint: '' },
-      ],
-    }));
-  };
-
-  const updateField = (index, patch) => {
-    setLocalSection(prev => ({
-      ...prev,
-      fields_definition: prev.fields_definition.map((f, i) => i === index ? { ...f, ...patch } : f),
-    }));
-  };
-
-  const removeField = (index) => {
-    setLocalSection(prev => ({
-      ...prev,
-      fields_definition: prev.fields_definition.filter((_, i) => i !== index),
-    }));
-  };
-
   return (
     <div ref={setNodeRef} style={style}>
       <div style={{
@@ -470,23 +434,6 @@ function TypeBadge({ type }) {
     }}>
       {type}
     </span>
-  );
-}
-
-function TypeToggleBtn({ active, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: '6px 12px', borderRadius: t.r.md, fontSize: 12, fontWeight: 500,
-        background: active ? t.accentDim : t.surface2,
-        border: `1px solid ${active ? t.accent : t.border}`,
-        color: active ? t.accent : t.textSub,
-        cursor: 'pointer', fontFamily: t.font,
-      }}
-    >
-      {children}
-    </button>
   );
 }
 
