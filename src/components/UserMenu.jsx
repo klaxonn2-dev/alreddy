@@ -201,11 +201,6 @@ function ThemeMenuItem() {
   const [subOpen, setSubOpen] = useState(false);
   const [hov, setHov] = useState(false);
   const [hovOpt, setHovOpt] = useState(null);
-  const closeTimer = useRef(null);
-
-  useEffect(() => {
-    return () => clearTimeout(closeTimer.current);
-  }, []);
 
   useEffect(() => {
     if (!subOpen) return;
@@ -219,13 +214,8 @@ function ThemeMenuItem() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [subOpen]);
 
-  const openSub = () => {
-    clearTimeout(closeTimer.current);
-    setSubOpen(true);
-  };
-  const closeSub = () => {
-    closeTimer.current = setTimeout(() => setSubOpen(false), 150);
-  };
+  const openSub  = () => setSubOpen(true);
+  const closeSub = () => setSubOpen(false);
 
   const options = [
     { value: 'auto',  label: 'System' },
