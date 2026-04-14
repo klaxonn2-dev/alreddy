@@ -98,6 +98,7 @@ export default function UserMenu({ user, initial, onSignOut }) {
             }}>{user.email}</p>
           )}
           <ThemeMenuItem />
+          <ColorSchemeMenuItem />
           <DevMenuItem onClose={() => setOpen(false)} />
           <UserMenuItem onClick={() => { setOpen(false); setConfirmingSignOut(true); }} danger>
             Sign out
@@ -285,6 +286,98 @@ function ThemeMenuItem() {
               {opt.label}
               {theme === opt.value && (
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6L4.5 8.5L10 3" stroke={t.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ColorSchemeMenuItem() {
+  const { scheme, setScheme } = useTheme();
+  const [subOpen, setSubOpen] = useState(false);
+  const [hov, setHov] = useState(false);
+  const [hovOpt, setHovOpt] = useState(null);
+
+  const openSub  = () => setSubOpen(true);
+  const closeSub = () => setSubOpen(false);
+
+  const options = [
+    { value: 'color',   label: 'Vivid',   dot: '#f06840' },
+    { value: 'neutral', label: 'Neutral', dot: t.text },
+  ];
+
+  return (
+    <div
+      style={{ position: 'relative' }}
+      onMouseEnter={() => { setHov(true); openSub(); }}
+      onMouseLeave={() => { setHov(false); closeSub(); }}
+    >
+      <button
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          width: '100%', padding: '7px 10px',
+          background: subOpen ? t.surface2 : 'transparent',
+          border: 'none', borderRadius: t.r.lg,
+          cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+          fontSize: 13, fontWeight: 500,
+          color: (hov || subOpen) ? t.text : t.textSub,
+          transition: 'color 150ms, background 150ms',
+        }}
+      >
+        Color scheme
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: t.textMuted }}>
+          <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
+      {subOpen && (
+        <div
+          onMouseEnter={openSub}
+          onMouseLeave={closeSub}
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 'calc(100% - 8px)',
+            zIndex: 300,
+            background: t.surface1,
+            border: `1px solid ${t.border}`,
+            borderRadius: t.r.xl,
+            padding: 4,
+            minWidth: 120,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+          }}
+        >
+          {options.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => { setScheme(opt.value); setSubOpen(false); }}
+              onMouseEnter={() => setHovOpt(opt.value)}
+              onMouseLeave={() => setHovOpt(null)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                width: '100%', padding: '7px 10px',
+                background: hovOpt === opt.value ? t.surface2 : 'transparent',
+                border: 'none', borderRadius: t.r.md,
+                cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+                fontSize: 13,
+                color: (hovOpt === opt.value || scheme === opt.value) ? t.text : t.textSub,
+                fontWeight: scheme === opt.value ? 600 : 500,
+                transition: 'color 150ms, background 150ms',
+              }}
+            >
+              {/* Color dot */}
+              <span style={{
+                width: 10, height: 10, borderRadius: '50%', flexShrink: 0,
+                background: opt.dot,
+              }} />
+              {opt.label}
+              {scheme === opt.value && (
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ marginLeft: 'auto' }}>
                   <path d="M2 6L4.5 8.5L10 3" stroke={t.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               )}

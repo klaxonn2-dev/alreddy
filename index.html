@@ -59,6 +59,27 @@
         --viewer-bg: #e2e0dc;
       }
 
+      /* Neutral scheme — dark (default) */
+      [data-scheme="neutral"] {
+        --accent: #d4d4d4;
+        --accent-hover: #f0f0f0;
+        --accent-dim: rgba(255,255,255,0.07);
+        --accent-alpha-10: rgba(255,255,255,0.08);
+        --accent-alpha-20: rgba(255,255,255,0.14);
+        --accent-alpha-40: rgba(255,255,255,0.28);
+        --btn-primary-text: #111111;
+      }
+      /* Neutral scheme — light */
+      [data-scheme="neutral"][data-theme="light"] {
+        --accent: #1a1918;
+        --accent-hover: #000000;
+        --accent-dim: rgba(26,25,24,0.07);
+        --accent-alpha-10: rgba(26,25,24,0.07);
+        --accent-alpha-20: rgba(26,25,24,0.13);
+        --accent-alpha-40: rgba(26,25,24,0.26);
+        --btn-primary-text: #f5f4f2;
+      }
+
       body {
         background: var(--bg);
         font-family: 'Outfit', system-ui, sans-serif;

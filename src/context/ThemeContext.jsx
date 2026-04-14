@@ -21,13 +21,25 @@ function applyToDOM(mode) {
   }
 }
 
+function applySchemeToDOM(scheme) {
+  if (scheme === 'neutral') {
+    document.documentElement.dataset.scheme = 'neutral';
+  } else {
+    delete document.documentElement.dataset.scheme;
+  }
+}
+
 // Apply immediately on module load — runs before React renders, prevents flash.
 const _saved = localStorage.getItem('theme') ?? 'auto';
 applyToDOM(_saved);
 
+const _savedScheme = localStorage.getItem('scheme') ?? 'color';
+applySchemeToDOM(_savedScheme);
+
 export function ThemeProvider({ children }) {
   const { user } = useAuth();
   const [theme, setThemeState] = useState(_saved);
+  const [scheme, setSchemeState] = useState(_savedScheme);
   const cleanupRef = useRef(null);
 
   // Sync from Supabase after login
@@ -82,8 +94,14 @@ export function ThemeProvider({ children }) {
     }
   }
 
+  function setScheme(next) {
+    localStorage.setItem('scheme', next);
+    applySchemeToDOM(next);
+    setSchemeState(next);
+  }
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, scheme, setScheme }}>
       {children}
     </ThemeContext.Provider>
   );
