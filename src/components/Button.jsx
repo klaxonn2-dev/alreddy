@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { t } from '../tokens';
 
 const SIZES = {
-  sm: { padding: '4px 10px',  fontSize: 12, borderRadius: t.r.md },
-  md: { padding: '7px 14px',  fontSize: 13, borderRadius: t.r.lg },
-  lg: { padding: '10px 20px', fontSize: 14, borderRadius: t.r.xl },
+  sm: { padding: '4px 8px',   fontSize: 12, borderRadius: t.r.md },
+  md: { padding: '7px 10px',  fontSize: 13, borderRadius: t.r.lg },
+  lg: { padding: '10px 14px', fontSize: 14, borderRadius: t.r.xl },
 };
 
 const variants = (hov) => ({
