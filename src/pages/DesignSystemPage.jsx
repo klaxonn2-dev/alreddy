@@ -311,10 +311,9 @@ export default function DesignSystemPage() {
           </div>
         </Section>
 
-      </div> {/* maxWidth */}
-      </div> {/* left scroll */}
+      </div>
+      </div>
 
-      {/* ── Right: UI preview ── */}
       <div style={{
         width: 380, flexShrink: 0,
         borderLeft: `1px solid ${t.border}`,
@@ -324,7 +323,7 @@ export default function DesignSystemPage() {
         <UIPreview />
       </div>
 
-    </div> {/* outer flex */}
+    </div>
   );
 }
 
