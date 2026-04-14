@@ -60,7 +60,7 @@ export default function Button({
         lineHeight: 1,
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.4 : 1,
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
+        transform: pressed && !disabled ? 'scale(0.98)' : 'scale(1)',
         transition: t.trans,
         whiteSpace: 'nowrap',
         userSelect: 'none',
