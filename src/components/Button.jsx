@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { t } from '../tokens';
 
 const SIZES = {
-  sm: { padding: '4px 8px',   gap: 4, iconSize: 14, fontSize: 12, borderRadius: t.r.md },
-  md: { padding: '7px 10px',  gap: 5, iconSize: 16, fontSize: 13, borderRadius: t.r.lg },
-  lg: { padding: '10px 14px', gap: 6, iconSize: 18, fontSize: 14, borderRadius: t.r.xl },
+  sm: { padding: '4px 8px',   textPx: '4px', iconSize: 14, fontSize: 12, borderRadius: t.r.md },
+  md: { padding: '7px 10px',  textPx: '5px', iconSize: 16, fontSize: 13, borderRadius: t.r.lg },
+  lg: { padding: '10px 14px', textPx: '6px', iconSize: 18, fontSize: 14, borderRadius: t.r.xl },
 };
 
 const variants = (hov) => ({
@@ -51,7 +51,7 @@ export default function Button({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: LeadingIcon ? s.gap : 0,
+        gap: 0,
         padding: s.padding,
         background: v.bg,
         color: v.color,
@@ -70,7 +70,7 @@ export default function Button({
       }}
     >
       {LeadingIcon && <LeadingIcon size={s.iconSize} weight="bold" />}
-      {children}
+      <span style={{ padding: `0 ${s.textPx}` }}>{children}</span>
     </button>
   );
 }
