@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { t } from '../tokens';
 
+// outerPx — button's own horizontal padding (space for icon / edge breathing)
+// innerPx — text label's horizontal padding (always present)
+// sum = current visual padding when no icon
 const SIZES = {
-  sm: { padding: '4px 8px',   fontSize: 12, borderRadius: t.r.md },
-  md: { padding: '7px 10px',  fontSize: 13, borderRadius: t.r.lg },
-  lg: { padding: '10px 14px', fontSize: 14, borderRadius: t.r.xl },
+  sm: { py: '4px',  outerPx: '3px', innerPx: '5px', fontSize: 12, borderRadius: t.r.md },
+  md: { py: '7px',  outerPx: '4px', innerPx: '6px', fontSize: 13, borderRadius: t.r.lg },
+  lg: { py: '10px', outerPx: '5px', innerPx: '9px', fontSize: 14, borderRadius: t.r.xl },
 };
 
 const variants = (hov) => ({
@@ -18,10 +21,11 @@ const variants = (hov) => ({
 /**
  * Button
  *
- * variant  — 'primary' | 'secondary' | 'ghost' | 'danger'  (default: 'primary')
- * size     — 'sm' | 'md' | 'lg'                            (default: 'md')
- * disabled — boolean
- * onClick  — () => void
+ * variant     — 'primary' | 'secondary' | 'ghost' | 'danger'  (default: 'primary')
+ * size        — 'sm' | 'md' | 'lg'                            (default: 'md')
+ * leadingIcon — Phosphor icon component
+ * disabled    — boolean
+ * onClick     — () => void
  */
 export default function Button({
   children,
@@ -36,7 +40,6 @@ export default function Button({
 
   const s = SIZES[size];
   const v = variants(hov && !disabled)[variant];
-
   const iconSize = size === 'sm' ? 14 : size === 'lg' ? 18 : 16;
   const LeadingIcon = leadingIcon;
 
@@ -52,8 +55,8 @@ export default function Button({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
-        padding: s.padding,
+        gap: 0,
+        padding: `${s.py} ${s.outerPx}`,
         background: v.bg,
         color: v.color,
         border: `1px solid ${v.border}`,
@@ -71,7 +74,7 @@ export default function Button({
       }}
     >
       {LeadingIcon && <LeadingIcon size={iconSize} weight="bold" />}
-      {children}
+      <span style={{ padding: `0 ${s.innerPx}` }}>{children}</span>
     </button>
   );
 }
