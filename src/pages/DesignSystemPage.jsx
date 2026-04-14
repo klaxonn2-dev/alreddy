@@ -414,7 +414,7 @@ function UIPreview() {
   const [demo3, setDemo3] = useState('all');
   const [inputVal, setInputVal] = useState('');
   const [inputErr, setInputErr] = useState('');
-  const [iconWeight, setIconWeight] = useState('regular');
+  const [iconWeight, setIconWeight] = useState('bold');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
