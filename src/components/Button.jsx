@@ -2,13 +2,10 @@
 import { useState } from 'react';
 import { t } from '../tokens';
 
-// outerPx — button's own horizontal padding (space for icon / edge breathing)
-// innerPx — text label's horizontal padding (always present)
-// sum = current visual padding when no icon
 const SIZES = {
-  sm: { py: '4px',  outerPx: '3px', innerPx: '5px', fontSize: 12, borderRadius: t.r.md },
-  md: { py: '7px',  outerPx: '4px', innerPx: '6px', fontSize: 13, borderRadius: t.r.lg },
-  lg: { py: '10px', outerPx: '5px', innerPx: '9px', fontSize: 14, borderRadius: t.r.xl },
+  sm: { padding: '4px 8px',   gap: 4, iconSize: 14, fontSize: 12, borderRadius: t.r.md },
+  md: { padding: '7px 10px',  gap: 5, iconSize: 16, fontSize: 13, borderRadius: t.r.lg },
+  lg: { padding: '10px 14px', gap: 6, iconSize: 18, fontSize: 14, borderRadius: t.r.xl },
 };
 
 const variants = (hov) => ({
@@ -40,7 +37,6 @@ export default function Button({
 
   const s = SIZES[size];
   const v = variants(hov && !disabled)[variant];
-  const iconSize = size === 'sm' ? 14 : size === 'lg' ? 18 : 16;
   const LeadingIcon = leadingIcon;
 
   return (
@@ -55,8 +51,8 @@ export default function Button({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 0,
-        padding: `${s.py} ${s.outerPx}`,
+        gap: LeadingIcon ? s.gap : 0,
+        padding: s.padding,
         background: v.bg,
         color: v.color,
         border: `1px solid ${v.border}`,
@@ -73,8 +69,8 @@ export default function Button({
         userSelect: 'none',
       }}
     >
-      {LeadingIcon && <LeadingIcon size={iconSize} weight="bold" />}
-      <span style={{ padding: `0 ${s.innerPx}` }}>{children}</span>
+      {LeadingIcon && <LeadingIcon size={s.iconSize} weight="bold" />}
+      {children}
     </button>
   );
 }
