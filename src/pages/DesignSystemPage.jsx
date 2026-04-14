@@ -511,6 +511,16 @@ function UIPreview() {
           </div>
 
           <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>With icon</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button variant="primary"    leadingIcon={Plus}>Create</Button>
+              <Button variant="secondary"  leadingIcon={Upload}>Upload</Button>
+              <Button variant="ghost"      leadingIcon={MagnifyingGlass}>Search</Button>
+              <Button variant="danger"     leadingIcon={Trash}>Delete</Button>
+            </div>
+          </div>
+
+          <div>
             <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary"   disabled>Create</Button>

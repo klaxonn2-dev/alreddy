@@ -28,6 +28,7 @@ export default function Button({
   variant = 'primary',
   size = 'md',
   disabled = false,
+  leadingIcon,
   onClick,
 }) {
   const [hov, setHov] = useState(false);
@@ -35,6 +36,9 @@ export default function Button({
 
   const s = SIZES[size];
   const v = variants(hov && !disabled)[variant];
+
+  const iconSize = size === 'sm' ? 14 : size === 'lg' ? 18 : 16;
+  const LeadingIcon = leadingIcon;
 
   return (
     <button
@@ -66,6 +70,7 @@ export default function Button({
         userSelect: 'none',
       }}
     >
+      {LeadingIcon && <LeadingIcon size={iconSize} weight="bold" />}
       {children}
     </button>
   );
