@@ -6,11 +6,73 @@ import SegmentedControl from '../components/SegmentedControl';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import {
-  House, MagnifyingGlass, Bell, Gear,
-  Plus, X, PencilSimple, Trash,
-  Upload, Check, ArrowRight, User,
-  Star, Eye, Lock, Image,
+  House, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, CaretLeft, CaretRight,
+  MagnifyingGlass, Plus, Minus, X, Check, PencilSimple, Trash, Copy, Download,
+  Upload, Bell, Gear, Funnel, List, SquaresFour, LinkSimple, ShareNetwork,
+  User, Users, UserPlus, At, ChatText, Heart, Star, Bookmark,
+  Image, Camera, Play, Pause, SpeakerHigh, File, FileText, Folder,
+  Lock, LockOpen, Eye, EyeSlash, Clock, CalendarBlank,
+  Info, WarningCircle, CheckCircle, XCircle, Tag, Globe, Lightning, Sparkle, Flag, MapPin,
 } from '@phosphor-icons/react';
+
+const ICON_SET = [
+  { Icon: House,           name: 'House' },
+  { Icon: ArrowLeft,       name: 'ArrowLeft' },
+  { Icon: ArrowRight,      name: 'ArrowRight' },
+  { Icon: ArrowUp,         name: 'ArrowUp' },
+  { Icon: ArrowDown,       name: 'ArrowDown' },
+  { Icon: CaretLeft,       name: 'CaretLeft' },
+  { Icon: CaretRight,      name: 'CaretRight' },
+  { Icon: MagnifyingGlass, name: 'Search' },
+  { Icon: Plus,            name: 'Plus' },
+  { Icon: Minus,           name: 'Minus' },
+  { Icon: X,               name: 'X' },
+  { Icon: Check,           name: 'Check' },
+  { Icon: PencilSimple,    name: 'Pencil' },
+  { Icon: Trash,           name: 'Trash' },
+  { Icon: Copy,            name: 'Copy' },
+  { Icon: Download,        name: 'Download' },
+  { Icon: Upload,          name: 'Upload' },
+  { Icon: Bell,            name: 'Bell' },
+  { Icon: Gear,            name: 'Gear' },
+  { Icon: Funnel,          name: 'Funnel' },
+  { Icon: List,            name: 'List' },
+  { Icon: SquaresFour,     name: 'Grid' },
+  { Icon: LinkSimple,      name: 'Link' },
+  { Icon: ShareNetwork,    name: 'Share' },
+  { Icon: User,            name: 'User' },
+  { Icon: Users,           name: 'Users' },
+  { Icon: UserPlus,        name: 'UserPlus' },
+  { Icon: At,              name: 'At' },
+  { Icon: ChatText,        name: 'Chat' },
+  { Icon: Heart,           name: 'Heart' },
+  { Icon: Star,            name: 'Star' },
+  { Icon: Bookmark,        name: 'Bookmark' },
+  { Icon: Image,           name: 'Image' },
+  { Icon: Camera,          name: 'Camera' },
+  { Icon: Play,            name: 'Play' },
+  { Icon: Pause,           name: 'Pause' },
+  { Icon: SpeakerHigh,     name: 'Speaker' },
+  { Icon: File,            name: 'File' },
+  { Icon: FileText,        name: 'FileText' },
+  { Icon: Folder,          name: 'Folder' },
+  { Icon: Lock,            name: 'Lock' },
+  { Icon: LockOpen,        name: 'LockOpen' },
+  { Icon: Eye,             name: 'Eye' },
+  { Icon: EyeSlash,        name: 'EyeSlash' },
+  { Icon: Clock,           name: 'Clock' },
+  { Icon: CalendarBlank,   name: 'Calendar' },
+  { Icon: Info,            name: 'Info' },
+  { Icon: WarningCircle,   name: 'Warning' },
+  { Icon: CheckCircle,     name: 'CheckCircle' },
+  { Icon: XCircle,         name: 'XCircle' },
+  { Icon: Tag,             name: 'Tag' },
+  { Icon: Globe,           name: 'Globe' },
+  { Icon: Lightning,       name: 'Lightning' },
+  { Icon: Sparkle,         name: 'Sparkle' },
+  { Icon: Flag,            name: 'Flag' },
+  { Icon: MapPin,          name: 'MapPin' },
+];
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -415,6 +477,7 @@ function UIPreview() {
   const [inputVal, setInputVal] = useState('');
   const [inputErr, setInputErr] = useState('');
   const [iconWeight, setIconWeight] = useState('bold');
+  const [iconSearch, setIconSearch] = useState('');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
@@ -495,7 +558,7 @@ function UIPreview() {
       </PreviewSection>
 
       <PreviewSection label="Icons">
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
           <SegmentedControl
             options={[
               { value: 'thin',    label: 'Thin' },
@@ -506,47 +569,43 @@ function UIPreview() {
             value={iconWeight}
             onChange={setIconWeight}
           />
+          <div style={{ flex: 1 }}>
+            <Input
+              value={iconSearch}
+              onChange={e => setIconSearch(e.target.value)}
+              placeholder="Search icons…"
+            />
+          </div>
         </div>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(8, 1fr)',
-          gap: 4,
-        }}>
-          {[
-            { Icon: House,          name: 'House' },
-            { Icon: MagnifyingGlass,name: 'Search' },
-            { Icon: Bell,           name: 'Bell' },
-            { Icon: Gear,           name: 'Gear' },
-            { Icon: Plus,           name: 'Plus' },
-            { Icon: X,              name: 'X' },
-            { Icon: PencilSimple,   name: 'Pencil' },
-            { Icon: Trash,          name: 'Trash' },
-            { Icon: Upload,         name: 'Upload' },
-            { Icon: Check,          name: 'Check' },
-            { Icon: ArrowRight,     name: 'Arrow' },
-            { Icon: User,           name: 'User' },
-            { Icon: Star,           name: 'Star' },
-            { Icon: Eye,            name: 'Eye' },
-            { Icon: Lock,           name: 'Lock' },
-            { Icon: Image,          name: 'Image' },
-          ].map(({ Icon, name }) => (
-            <div key={name} style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center',
-              gap: 6, padding: '10px 4px',
-              borderRadius: t.r.md,
-              cursor: 'default',
-              transition: t.trans,
-            }}
-              onMouseEnter={e => e.currentTarget.style.background = t.surface2}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-            >
-              <Icon size={20} weight={iconWeight} color={t.text} />
-              <span style={{ fontSize: 9, color: t.textMuted, textAlign: 'center', lineHeight: 1.2 }}>
-                {name}
-              </span>
-            </div>
-          ))}
-        </div>
+        {(() => {
+          const q = iconSearch.trim().toLowerCase();
+          const icons = q
+            ? ICON_SET.filter(i => i.name.toLowerCase().includes(q))
+            : ICON_SET.slice(0, 16);
+          return icons.length === 0
+            ? <div style={{ fontSize: 12, color: t.textMuted, padding: '12px 0' }}>No icons found</div>
+            : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 4 }}>
+                {icons.map(({ Icon, name }) => (
+                  <div key={name} style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center',
+                    gap: 6, padding: '10px 4px',
+                    borderRadius: t.r.md,
+                    cursor: 'default',
+                    transition: t.trans,
+                  }}
+                    onMouseEnter={e => e.currentTarget.style.background = t.surface2}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Icon size={20} weight={iconWeight} color={t.text} />
+                    <span style={{ fontSize: 9, color: t.textMuted, textAlign: 'center', lineHeight: 1.2 }}>
+                      {name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+        })()}
       </PreviewSection>
 
       <PreviewSection label="SegmentedControl" noBorder>
