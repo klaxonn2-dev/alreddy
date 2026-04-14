@@ -1,5 +1,5 @@
 // src/pages/DesignSystemPage.jsx
-import { useState } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { t, accentColors } from '../tokens';
 import { useTheme } from '../context/ThemeContext';
 
@@ -372,37 +372,70 @@ function EaseDemo() {
 }
 
 function SegmentedControl({ options, value, onChange }) {
-  const [hov, setHov] = useState(null);
+  const buttonRefs = useRef([]);
+  const [pill, setPill] = useState({ left: 3, width: 0 });
+  const mounted = useRef(false);
+  const activeIdx = options.findIndex(o => o.value === value);
+
+  useLayoutEffect(() => {
+    const btn = buttonRefs.current[activeIdx];
+    if (!btn) return;
+    setPill({ left: btn.offsetLeft, width: btn.offsetWidth });
+    mounted.current = true;
+  }, [activeIdx]);
+
   return (
     <div style={{
-      display: 'flex',
+      position: 'relative',
+      display: 'inline-flex',
       background: t.surface2,
       border: `1px solid ${t.border}`,
-      borderRadius: '10px',
+      borderRadius: 10,
       padding: 3,
       gap: 2,
     }}>
-      {options.map(opt => {
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          top: 3,
+          bottom: 3,
+          left: pill.left,
+          width: pill.width,
+          background: 'var(--seg-pill)',
+          borderRadius: 7,
+          border: `1px solid ${t.borderHover}`,
+          boxShadow: '0 1px 3px rgba(0,0,0,0.22)',
+          transition: mounted.current
+            ? `left 200ms ${t.ease}, width 200ms ${t.ease}`
+            : 'none',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {options.map((opt, i) => {
         const active = opt.value === value;
         return (
           <button
             key={opt.value}
+            ref={el => { buttonRefs.current[i] = el; }}
             onClick={() => onChange(opt.value)}
-            onMouseEnter={() => setHov(opt.value)}
-            onMouseLeave={() => setHov(null)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 5,
+              position: 'relative',
+              zIndex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
               padding: '4px 10px',
-              background: active ? t.surface1 : hov === opt.value ? t.surface3 : 'transparent',
-              border: active ? `1px solid ${t.border}` : '1px solid transparent',
-              borderRadius: '7px',
+              background: 'transparent',
+              border: 'none',
+              borderRadius: 7,
               cursor: 'pointer',
               fontFamily: t.font,
               fontSize: 12,
               fontWeight: active ? 600 : 500,
               color: active ? t.text : t.textMuted,
-              transition: 'background 150ms, color 150ms, border-color 150ms',
-              boxShadow: active ? '0 1px 3px rgba(0,0,0,0.18)' : 'none',
+              transition: `color 150ms ease`,
               whiteSpace: 'nowrap',
             }}
           >
