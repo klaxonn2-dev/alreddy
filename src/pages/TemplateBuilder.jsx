@@ -22,7 +22,7 @@ export default function TemplateBuilder() {
     if (!orgSlug || !projectSlug || !templateSlug) return;
     supabase
       .from('templates')
-      .select('id, name, slug, accent, status, version, project_id, projects!inner(slug, organizations!inner(slug))')
+      .select('id, name, slug, accent, status, version, project_id, projects!inner(slug, organizations!inner(id, slug))')
       .eq('slug', templateSlug)
       .eq('projects.slug', projectSlug)
       .eq('projects.organizations.slug', orgSlug)
@@ -85,6 +85,21 @@ export default function TemplateBuilder() {
     if (data) setTemplate(prev => ({ ...prev, ...data }));
   };
 
+  const handleSlideHtmlChange = useCallback((sectionId, html) => {
+    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, slide_html: html } : s));
+  }, []);
+
+  const handleSaved = useCallback((sectionId) => {
+    supabase
+      .from('template_sections')
+      .select('id, order_index, name, type, fields_definition, ai_prompt, slide_html, locked_elements')
+      .eq('id', sectionId)
+      .single()
+      .then(({ data }) => {
+        if (data) setSections(prev => prev.map(s => s.id === data.id ? data : s));
+      });
+  }, []);
+
   const unpublish = async () => {
     const { data } = await supabase
       .from('templates')
@@ -100,21 +115,7 @@ export default function TemplateBuilder() {
 
   const activeSection = sections.find(s => s.id === activeSectionId) || null;
   const isPublished   = template.status === 'published';
-
-  const handleSlideHtmlChange = useCallback((sectionId, html) => {
-    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, slide_html: html } : s));
-  }, []);
-
-  const handleSaved = useCallback((sectionId) => {
-    supabase
-      .from('template_sections')
-      .select('id, order_index, name, type, fields_definition, ai_prompt, slide_html, locked_elements')
-      .eq('id', sectionId)
-      .single()
-      .then(({ data }) => {
-        if (data) setSections(prev => prev.map(s => s.id === data.id ? data : s));
-      });
-  }, []);
+  const orgId         = template.projects?.organizations?.id || null;
 
   const topbar = (
     <>
@@ -199,6 +200,7 @@ export default function TemplateBuilder() {
             key={activeSection.id}
             section={activeSection}
             accentColor={accentColors[template.accent] || '#7c3aed'}
+            orgId={orgId}
             defaultTab={sectionTabs[activeSection.id] || 'design'}
             onTabChange={(tab) => setSectionTabs(prev => ({ ...prev, [activeSection.id]: tab }))}
             onSlideHtmlChange={(html) => handleSlideHtmlChange(activeSection.id, html)}

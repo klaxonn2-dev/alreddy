@@ -1,6 +1,7 @@
 // src/components/DesignerPanel.jsx
 import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 
 const FILL_MODES = ['direct', 'source', 'both'];
@@ -17,7 +18,7 @@ const FILL_MODES = ['direct', 'source', 'both'];
  *
  * Key this component on section.id so state resets when section changes.
  */
-export default function DesignerPanel({ section, accentColor, onSlideHtmlChange, onSaved, defaultTab = 'design', onTabChange }) {
+export default function DesignerPanel({ section, accentColor, onSlideHtmlChange, onSaved, defaultTab = 'design', onTabChange, orgId }) {
   const [chatInput, setChatInput]   = useState('');
   const [messages, setMessages]     = useState([]);
   const [slideHtml, setSlideHtml]   = useState(section.slide_html || '');
@@ -26,6 +27,7 @@ export default function DesignerPanel({ section, accentColor, onSlideHtmlChange,
   const [busy, setBusy]             = useState(false);
   const [saveStatus, setSaveStatus] = useState(''); // '' | 'saving' | 'saved'
   const chatEndRef = useRef(null);
+  const { user } = useAuth();
 
   const [tab, setTab] = useState(defaultTab);
 
@@ -58,6 +60,17 @@ export default function DesignerPanel({ section, accentColor, onSlideHtmlChange,
 
       setSlideHtml(data.html);
       setMessages(prev => [...prev, { role: 'assistant', content: '✓ Слайд оновлено' }]);
+
+      // Log token usage (fire-and-forget)
+      if (data.usage && orgId) {
+        supabase.from('ai_usage').insert({
+          org_id: orgId,
+          user_id: user?.id ?? null,
+          model: 'claude-sonnet-4-6',
+          input_tokens: data.usage.input_tokens || 0,
+          output_tokens: data.usage.output_tokens || 0,
+        }).then(() => {});
+      }
 
       // Auto-generate fill interface
       const { data: ifData } = await supabase.functions.invoke('generate-fill-interface', {

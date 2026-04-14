@@ -17,6 +17,7 @@ export default function PresentationFillPage() {
   const [fills, setFills]                     = useState({}); // sectionId → fill record
   const [activeSectionId, setActiveSectionId] = useState(null);
   const [loading, setLoading]                 = useState(true);
+  const [orgId, setOrgId]                     = useState(null);
 
   useEffect(() => {
     if (!presentationId) return;
@@ -28,6 +29,11 @@ export default function PresentationFillPage() {
         .single();
       if (!pres) { setLoading(false); return; }
       setPresentation(pres);
+
+      if (orgSlug) {
+        supabase.from('organizations').select('id').eq('slug', orgSlug).single()
+          .then(({ data: orgData }) => { if (orgData) setOrgId(orgData.id); });
+      }
 
       const { data: secs } = await supabase
         .from('template_sections')
@@ -158,6 +164,7 @@ export default function PresentationFillPage() {
             section={activeSection}
             currentInputs={currentInputs}
             onInputsChange={(inputs) => handleInputsChange(activeSection.id, inputs)}
+            orgId={orgId}
           />
         ) : (
           <div style={{ padding: 20, color: t.textMuted, fontSize: 12 }}>

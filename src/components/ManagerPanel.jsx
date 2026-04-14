@@ -1,6 +1,7 @@
 // src/components/ManagerPanel.jsx
 import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 
 /**
@@ -9,14 +10,16 @@ import { t } from '../tokens';
  *   section        — template_sections row (with fields_definition, name)
  *   currentInputs  — { [key]: value } — current fill values for this section
  *   onInputsChange — (inputs: object) => void — called when AI returns new fill values
+ *   orgId          — uuid of the current org (for usage tracking)
  *
  * Key this component on section.id so messages reset when section changes.
  */
-export default function ManagerPanel({ section, currentInputs, onInputsChange }) {
+export default function ManagerPanel({ section, currentInputs, onInputsChange, orgId }) {
   const [messages, setMessages]   = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [busy, setBusy]           = useState(false);
   const chatEndRef = useRef(null);
+  const { user } = useAuth();
 
   // Greeting on mount (component is keyed by section.id, so this runs each time section changes)
   useEffect(() => {
@@ -58,6 +61,17 @@ export default function ManagerPanel({ section, currentInputs, onInputsChange })
       if (data.clarification) {
         setMessages(prev => [...prev, { role: 'assistant', content: data.clarification }]);
         return;
+      }
+
+      // Log token usage (fire-and-forget)
+      if (data.usage && orgId) {
+        supabase.from('ai_usage').insert({
+          org_id: orgId,
+          user_id: user?.id ?? null,
+          model: 'claude-haiku-4-5-20251001',
+          input_tokens: data.usage.input_tokens || 0,
+          output_tokens: data.usage.output_tokens || 0,
+        }).then(() => {});
       }
 
       const filledCount = Object.keys(data.inputs || {}).length;

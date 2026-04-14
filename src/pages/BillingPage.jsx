@@ -65,6 +65,7 @@ export default function BillingPage() {
   const [deckCount, setDeckCount] = useState(0);
   const [upgradeTarget, setUpgradeTarget] = useState(null);
   const [billing, setBilling] = useState('yearly');
+  const [aiTokensUsed, setAiTokensUsed] = useState(0);
 
   useEffect(() => {
     if (!orgSlug || !user) return;
@@ -92,12 +93,30 @@ export default function BillingPage() {
           setTemplateCount(tc ?? 0);
           setDeckCount(dc ?? 0);
         }
+
+        // Current-month AI token usage
+        const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+        const { data: usageRows } = await supabase
+          .from('ai_usage')
+          .select('input_tokens, output_tokens')
+          .eq('org_id', data.id)
+          .gte('created_at', monthStart);
+        if (usageRows) {
+          const total = usageRows.reduce((sum, r) => sum + (r.input_tokens || 0) + (r.output_tokens || 0), 0);
+          setAiTokensUsed(total);
+        }
       });
   }, [orgSlug, user]);
 
   const plan   = org?.plan_limits?.plan ?? 'free';
   const limits = org?.plan_limits || { max_projects: 1, max_members: 5, max_templates: 1, max_decks: 3 };
   const currentPlanIdx = PLAN_ORDER.indexOf(plan);
+
+  const AI_TOKEN_DEFAULTS = { free: 50000, pro: 500000, business: 2000000 };
+  const maxAiTokens = limits.max_ai_tokens || AI_TOKEN_DEFAULTS[plan] || 50000;
+  // Display in thousands so the circles stay readable
+  const aiUsedK = Math.round(aiTokensUsed / 1000);
+  const maxAiTokensK = Math.round(maxAiTokens / 1000);
 
   return (
     <div style={{ padding: '40px 40px 80px', fontFamily: t.font, maxWidth: 680, margin: '0 auto' }}>
@@ -140,6 +159,7 @@ export default function BillingPage() {
           <LimitCircle label="Templates" used={templateCount} max={limits.max_templates} />
           <LimitCircle label="Decks"     used={deckCount}     max={limits.max_decks} />
           <LimitCircle label="Members"   used={memberCount}   max={limits.max_members} />
+          <LimitCircle label="AI (K tok)" used={aiUsedK}      max={maxAiTokensK} />
         </div>
       </div>
 

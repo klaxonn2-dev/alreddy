@@ -79,7 +79,7 @@ RULES:
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
+      model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
       system: systemPrompt,
       messages: [{ role: 'user', content: message }],
@@ -118,7 +118,7 @@ RULES:
   const clarification = typeof parsed.clarification === 'string' ? parsed.clarification : null;
 
   return new Response(
-    JSON.stringify({ inputs: safeInputs, clarification }),
+    JSON.stringify({ inputs: safeInputs, clarification, usage: anthropicData.usage || null }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   );
 });
