@@ -536,6 +536,16 @@ function UIPreview() {
           </div>
 
           <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Leading icon</div>
+            <Input
+              value={inputVal}
+              onChange={e => setInputVal(e.target.value)}
+              placeholder="Search…"
+              leadingIcon={MagnifyingGlass}
+            />
+          </div>
+
+          <div>
             <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Error</div>
             <Input
               value={inputErr}
@@ -574,6 +584,7 @@ function UIPreview() {
               value={iconSearch}
               onChange={e => setIconSearch(e.target.value)}
               placeholder="Search icons…"
+              leadingIcon={MagnifyingGlass}
             />
           </div>
         </div>

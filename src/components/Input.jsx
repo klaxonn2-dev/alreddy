@@ -5,17 +5,19 @@ import { t } from '../tokens';
 /**
  * Input
  *
- * value       — string
- * onChange     — (e) => void
- * placeholder — string
- * error       — boolean
- * disabled    — boolean
- * type        — string (default: 'text')
+ * value        — string
+ * onChange      — (e) => void
+ * placeholder  — string
+ * leadingIcon  — Phosphor icon component (e.g. MagnifyingGlass)
+ * error        — boolean
+ * disabled     — boolean
+ * type         — string (default: 'text')
  */
 export default function Input({
   value,
   onChange,
   placeholder,
+  leadingIcon,
   error = false,
   disabled = false,
   type = 'text',
@@ -35,31 +37,52 @@ export default function Input({
       ? `0 0 0 3px ${t.accentAlpha10}`
       : 'none';
 
+  const iconColor = error ? '#f56565' : focused ? t.textSub : t.textMuted;
+
+  const LeadingIcon = leadingIcon;
+
   return (
-    <input
-      type={type}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      disabled={disabled}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={{
-        width: '100%',
-        padding: '8px 10px',
-        background: disabled ? t.surface2 : t.surface2,
-        border: `1px solid ${borderColor}`,
-        borderRadius: t.r.md,
-        fontSize: 13,
-        fontFamily: t.font,
-        color: disabled ? t.textMuted : t.text,
-        outline: 'none',
-        cursor: disabled ? 'not-allowed' : 'text',
-        opacity: disabled ? 0.5 : 1,
-        boxShadow: shadow,
-        transition: t.trans,
-      }}
-      {...rest}
-    />
+    <div style={{ position: 'relative', width: '100%' }}>
+      {LeadingIcon && (
+        <LeadingIcon
+          size={16}
+          weight="bold"
+          color={iconColor}
+          style={{
+            position: 'absolute',
+            left: 10,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            pointerEvents: 'none',
+            transition: t.trans,
+          }}
+        />
+      )}
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        disabled={disabled}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{
+          width: '100%',
+          padding: LeadingIcon ? '8px 10px 8px 34px' : '8px 10px',
+          background: t.surface2,
+          border: `1px solid ${borderColor}`,
+          borderRadius: t.r.md,
+          fontSize: 13,
+          fontFamily: t.font,
+          color: disabled ? t.textMuted : t.text,
+          outline: 'none',
+          cursor: disabled ? 'not-allowed' : 'text',
+          opacity: disabled ? 0.5 : 1,
+          boxShadow: shadow,
+          transition: t.trans,
+        }}
+        {...rest}
+      />
+    </div>
   );
 }
