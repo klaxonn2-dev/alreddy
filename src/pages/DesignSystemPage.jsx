@@ -149,8 +149,8 @@ export default function DesignSystemPage() {
     <div style={{ display: 'flex', height: '100%', fontFamily: t.font, overflow: 'hidden' }}>
 
       {/* ── Left: token reference ── */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '40px 40px 80px', minWidth: 0 }}>
-      <div style={{ maxWidth: 860 }}>
+      <div style={{ flex: '0 0 50%', overflowY: 'auto', padding: '40px 40px 80px', minWidth: 0 }}>
+      <div>
 
         {/* Header */}
         <div style={{ marginBottom: 48 }}>
@@ -315,7 +315,7 @@ export default function DesignSystemPage() {
       </div>
 
       <div style={{
-        width: 380, flexShrink: 0,
+        flex: '0 0 50%',
         borderLeft: `1px solid ${t.border}`,
         overflowY: 'auto',
         background: t.bg,
