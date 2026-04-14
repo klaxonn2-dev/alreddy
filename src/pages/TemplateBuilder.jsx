@@ -8,7 +8,6 @@ import DesignerPanel from '../components/DesignerPanel';
 
 export default function TemplateBuilder() {
   const { orgSlug, projectSlug, templateSlug } = useParams();
-  const navigate = useNavigate();
 
   const [template, setTemplate]               = useState(null);
   const [sections, setSections]               = useState([]);
