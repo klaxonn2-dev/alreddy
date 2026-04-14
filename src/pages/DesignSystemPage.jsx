@@ -4,6 +4,7 @@ import { t, accentColors } from '../tokens';
 import { useTheme } from '../context/ThemeContext';
 import SegmentedControl from '../components/SegmentedControl';
 import Button from '../components/Button';
+import Input from '../components/Input';
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -405,6 +406,8 @@ function UIPreview() {
   const [demo1, setDemo1] = useState('week');
   const [demo2, setDemo2] = useState('published');
   const [demo3, setDemo3] = useState('all');
+  const [inputVal, setInputVal] = useState('');
+  const [inputErr, setInputErr] = useState('');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
@@ -445,6 +448,40 @@ function UIPreview() {
               <Button variant="ghost"     disabled>Cancel</Button>
               <Button variant="danger"    disabled>Delete</Button>
             </div>
+          </div>
+
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Input">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Default</div>
+            <Input
+              value={inputVal}
+              onChange={e => setInputVal(e.target.value)}
+              placeholder="Placeholder text"
+            />
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Error</div>
+            <Input
+              value={inputErr}
+              onChange={e => setInputErr(e.target.value)}
+              placeholder="Invalid value"
+              error
+            />
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
+            <Input
+              value="Can't touch this"
+              placeholder=""
+              disabled
+            />
           </div>
 
         </div>
