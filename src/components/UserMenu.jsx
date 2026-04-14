@@ -310,13 +310,10 @@ function DevMenuItem({ onClose }) {
   const [subOpen, setSubOpen] = useState(false);
   const [hov, setHov] = useState(false);
   const [hovItem, setHovItem] = useState(null);
-  const closeTimer = useRef(null);
   const navigate = useNavigate();
 
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
-
-  const openSub  = () => { clearTimeout(closeTimer.current); setSubOpen(true); };
-  const closeSub = () => { closeTimer.current = setTimeout(() => setSubOpen(false), 150); };
+  const openSub  = () => setSubOpen(true);
+  const closeSub = () => setSubOpen(false);
 
   const items = [
     { label: 'Design system', path: '/app/dev/design-system' },
