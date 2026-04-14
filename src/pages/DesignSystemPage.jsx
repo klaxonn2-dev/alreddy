@@ -5,6 +5,12 @@ import { useTheme } from '../context/ThemeContext';
 import SegmentedControl from '../components/SegmentedControl';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import {
+  House, MagnifyingGlass, Bell, Gear,
+  Plus, X, PencilSimple, Trash,
+  Upload, Check, ArrowRight, User,
+  Star, Eye, Lock, Image,
+} from '@phosphor-icons/react';
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -408,6 +414,7 @@ function UIPreview() {
   const [demo3, setDemo3] = useState('all');
   const [inputVal, setInputVal] = useState('');
   const [inputErr, setInputErr] = useState('');
+  const [iconWeight, setIconWeight] = useState('regular');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
@@ -484,6 +491,61 @@ function UIPreview() {
             />
           </div>
 
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Icons">
+        <div style={{ marginBottom: 14 }}>
+          <SegmentedControl
+            options={[
+              { value: 'thin',    label: 'Thin' },
+              { value: 'regular', label: 'Regular' },
+              { value: 'bold',    label: 'Bold' },
+              { value: 'fill',    label: 'Fill' },
+            ]}
+            value={iconWeight}
+            onChange={setIconWeight}
+          />
+        </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(8, 1fr)',
+          gap: 4,
+        }}>
+          {[
+            { Icon: House,          name: 'House' },
+            { Icon: MagnifyingGlass,name: 'Search' },
+            { Icon: Bell,           name: 'Bell' },
+            { Icon: Gear,           name: 'Gear' },
+            { Icon: Plus,           name: 'Plus' },
+            { Icon: X,              name: 'X' },
+            { Icon: PencilSimple,   name: 'Pencil' },
+            { Icon: Trash,          name: 'Trash' },
+            { Icon: Upload,         name: 'Upload' },
+            { Icon: Check,          name: 'Check' },
+            { Icon: ArrowRight,     name: 'Arrow' },
+            { Icon: User,           name: 'User' },
+            { Icon: Star,           name: 'Star' },
+            { Icon: Eye,            name: 'Eye' },
+            { Icon: Lock,           name: 'Lock' },
+            { Icon: Image,          name: 'Image' },
+          ].map(({ Icon, name }) => (
+            <div key={name} style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              gap: 6, padding: '10px 4px',
+              borderRadius: t.r.md,
+              cursor: 'default',
+              transition: t.trans,
+            }}
+              onMouseEnter={e => e.currentTarget.style.background = t.surface2}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              <Icon size={20} weight={iconWeight} color={t.text} />
+              <span style={{ fontSize: 9, color: t.textMuted, textAlign: 'center', lineHeight: 1.2 }}>
+                {name}
+              </span>
+            </div>
+          ))}
         </div>
       </PreviewSection>
 
