@@ -1,7 +1,8 @@
 // src/pages/DesignSystemPage.jsx
-import { useState, useRef, useLayoutEffect } from 'react';
+import { useState } from 'react';
 import { t, accentColors } from '../tokens';
 import { useTheme } from '../context/ThemeContext';
+import SegmentedControl from '../components/SegmentedControl';
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -371,90 +372,8 @@ function EaseDemo() {
   );
 }
 
-function SegmentedControl({ options, value, onChange }) {
-  const buttonRefs = useRef([]);
-  const [pill, setPill] = useState({ left: 3, width: 0 });
-  const mounted = useRef(false);
-  const activeIdx = options.findIndex(o => o.value === value);
-
-  useLayoutEffect(() => {
-    const btn = buttonRefs.current[activeIdx];
-    if (!btn) return;
-    setPill({ left: btn.offsetLeft, width: btn.offsetWidth });
-    mounted.current = true;
-  }, [activeIdx]);
-
-  return (
-    <div style={{
-      position: 'relative',
-      display: 'inline-flex',
-      background: t.surface2,
-      border: `1px solid ${t.border}`,
-      borderRadius: 10,
-      padding: 3,
-      gap: 2,
-    }}>
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 3,
-          bottom: 3,
-          left: pill.left,
-          width: pill.width,
-          background: 'var(--seg-pill)',
-          borderRadius: 7,
-          border: `1px solid ${t.borderHover}`,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.22)',
-          transition: mounted.current
-            ? `left 200ms ${t.ease}, width 200ms ${t.ease}`
-            : 'none',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {options.map((opt, i) => {
-        const active = opt.value === value;
-        return (
-          <button
-            key={opt.value}
-            ref={el => { buttonRefs.current[i] = el; }}
-            onClick={() => onChange(opt.value)}
-            style={{
-              position: 'relative',
-              zIndex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '4px 10px',
-              background: 'transparent',
-              border: 'none',
-              borderRadius: 7,
-              cursor: 'pointer',
-              fontFamily: t.font,
-              fontSize: 12,
-              fontWeight: active ? 600 : 500,
-              color: active ? t.text : t.textMuted,
-              transition: `color 150ms ease`,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {opt.dot && (
-              <span style={{
-                width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
-                background: opt.dot,
-              }} />
-            )}
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /* ─────────────────────────────────────────────────
-   UI PREVIEW — right panel
+   COMPONENT SHOWCASE — right panel
 ───────────────────────────────────────────────── */
 
 function PreviewLabel({ children }) {
@@ -480,251 +399,63 @@ function PreviewSection({ label, children, noBorder }) {
   );
 }
 
-/* -- Buttons -- */
-function Btn({ children, variant = 'primary', onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-
-  const styles = {
-    primary:   { bg: hov ? t.accentHover : t.accent, color: t.btnPrimaryText, border: 'transparent' },
-    secondary: { bg: hov ? t.surface3 : t.surface2,  color: t.textSub,        border: t.border },
-    ghost:     { bg: hov ? t.surface2 : 'transparent', color: t.textMuted,    border: 'transparent' },
-    danger:    { bg: hov ? 'rgba(245,101,101,0.14)' : 'transparent', color: '#f56565', border: 'transparent' },
-  }[variant];
-
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '7px 14px',
-        background: styles.bg,
-        color: styles.color,
-        border: `1px solid ${styles.border}`,
-        borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-        whiteSpace: 'nowrap',
-      }}
-    >{children}</button>
-  );
-}
-
-/* -- Input -- */
-function PreviewInput({ placeholder, label }) {
-  const [focused, setFocused] = useState(false);
-  const [val, setVal] = useState('');
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      {label && <label style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>{label}</label>}
-      <input
-        placeholder={placeholder}
-        value={val}
-        onChange={e => setVal(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={{
-          width: '100%', padding: '8px 10px',
-          background: t.surface2,
-          border: `1px solid ${focused ? t.accent : t.border}`,
-          borderRadius: t.r.md,
-          fontSize: 13, color: t.text, fontFamily: t.font,
-          outline: 'none', transition: t.trans,
-          boxShadow: focused ? `0 0 0 3px ${t.accentAlpha10}` : 'none',
-        }}
-      />
-    </div>
-  );
-}
-
-/* -- Card -- */
-function PreviewCard({ title, meta, color, active }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        background: hov ? t.cardHover : t.surface1,
-        border: `1px solid ${active ? t.accent : hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.xl,
-        overflow: 'hidden',
-        cursor: 'pointer',
-        transition: t.trans,
-        boxShadow: hov ? '0 4px 16px rgba(0,0,0,0.12)' : 'none',
-      }}
-    >
-      {/* Slide thumbnail */}
-      <div style={{
-        height: 80, background: t.surface3,
-        borderBottom: `1px solid ${t.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{
-          width: 6, height: '100%',
-          position: 'absolute', left: 0, top: 0,
-          background: color,
-        }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '0 20px', width: '100%' }}>
-          <div style={{ height: 7, width: '60%', background: t.border, borderRadius: 3, marginLeft: 14 }} />
-          <div style={{ height: 5, width: '40%', background: t.surface2, borderRadius: 3, marginLeft: 14 }} />
-          <div style={{ height: 5, width: '50%', background: t.surface2, borderRadius: 3, marginLeft: 14 }} />
-        </div>
-      </div>
-      <div style={{ padding: '10px 12px' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: t.text, marginBottom: 3 }}>{title}</div>
-        <div style={{ fontSize: 11, color: t.textMuted }}>{meta}</div>
-      </div>
-    </div>
-  );
-}
-
-/* -- Avatar -- */
-function Avatar({ initials, color }) {
-  return (
-    <div style={{
-      width: 28, height: 28, borderRadius: '50%',
-      background: color ?? t.surface3,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: 10, fontWeight: 700, color: t.textMuted,
-      flexShrink: 0,
-    }}>{initials}</div>
-  );
-}
-
-/* -- Role badge -- */
-function RoleBadge({ role }) {
-  const colors = {
-    Owner:  { bg: t.accentDim,              color: t.accent },
-    Editor: { bg: 'rgba(96,160,200,0.12)',   color: '#60a0c8' },
-    Viewer: { bg: t.surface3,               color: t.textMuted },
-  };
-  const c = colors[role] ?? colors.Viewer;
-  return (
-    <span style={{
-      padding: '2px 7px', borderRadius: 20,
-      background: c.bg, color: c.color,
-      fontSize: 10, fontWeight: 600,
-    }}>{role}</span>
-  );
-}
-
-/* -- Status tag -- */
-function Tag({ label, color, bg }) {
-  return (
-    <span style={{
-      padding: '3px 9px', borderRadius: 20,
-      background: bg, color,
-      fontSize: 11, fontWeight: 600,
-      whiteSpace: 'nowrap',
-    }}>{label}</span>
-  );
-}
-
-/* -- The full preview -- */
+/* -- The component showcase -- */
 function UIPreview() {
+  const [demo1, setDemo1] = useState('auto');
+  const [demo2, setDemo2] = useState('color');
+  const [demo3, setDemo3] = useState('a');
+
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
 
-      {/* Header */}
-      <div style={{ marginBottom: 28 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>
-          Component Preview
-        </div>
-        <div style={{ fontSize: 16, fontWeight: 700, color: t.text, letterSpacing: '-0.02em' }}>
-          Built on tokens
-        </div>
-        <div style={{ fontSize: 12, color: t.textMuted, marginTop: 3, lineHeight: 1.5 }}>
-          All states update live when switching theme or scheme.
+      <div style={{ marginBottom: 40 }}>
+        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: t.text }}>
+          Components
         </div>
       </div>
 
-      {/* Buttons */}
-      <PreviewSection label="Buttons">
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <Btn variant="primary">Create</Btn>
-          <Btn variant="secondary">Edit</Btn>
-          <Btn variant="ghost">Cancel</Btn>
-          <Btn variant="danger">Delete</Btn>
-        </div>
-      </PreviewSection>
+      <PreviewSection label="SegmentedControl" noBorder>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
-      {/* Cards */}
-      <PreviewSection label="Cards">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <PreviewCard title="Q2 Pitch" meta="4 slides · 3 members" color={t.accent} active />
-          <PreviewCard title="Onboarding" meta="7 slides · 1 member" color="#5aa8f5" />
-        </div>
-      </PreviewSection>
-
-      {/* Form */}
-      <PreviewSection label="Form">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <PreviewInput label="Project name" placeholder="e.g. Q2 Sales Deck" />
-          <PreviewInput label="Invite by email" placeholder="name@company.com" />
-        </div>
-      </PreviewSection>
-
-      {/* Team */}
-      <PreviewSection label="Team">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {[
-            { initials: 'AW', name: 'Alex Wren',   role: 'Owner',  color: t.accentDim },
-            { initials: 'MK', name: 'Maria Koval',  role: 'Editor', color: 'rgba(90,168,245,0.15)' },
-            { initials: 'OS', name: 'Oleh Senko',   role: 'Viewer', color: t.surface3 },
-          ].map(m => (
-            <div key={m.name} style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '7px 8px', borderRadius: t.r.lg,
-              transition: t.trans,
-            }}
-              onMouseEnter={e => e.currentTarget.style.background = t.surface2}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-            >
-              <Avatar initials={m.initials} color={m.color} />
-              <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: t.text }}>{m.name}</span>
-              <RoleBadge role={m.role} />
-            </div>
-          ))}
-        </div>
-      </PreviewSection>
-
-      {/* Status tags */}
-      <PreviewSection label="Status">
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <Tag label="Active"    color={t.accent}   bg={t.accentDim} />
-          <Tag label="Draft"     color={t.textMuted} bg={t.surface2} />
-          <Tag label="Archived"  color={t.textMuted} bg={t.surface2} />
-          <Tag label="Shared"    color="#5aa8f5"    bg="rgba(90,168,245,0.12)" />
-          <Tag label="New"       color="#4ade80"    bg="rgba(74,222,128,0.12)" />
-        </div>
-      </PreviewSection>
-
-      {/* Mini dialog */}
-      <PreviewSection label="Dialog" noBorder>
-        <div style={{
-          background: t.surface1,
-          border: `1px solid ${t.border}`,
-          borderRadius: t.r['2xl'],
-          padding: '20px 20px 16px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
-        }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: t.text, marginBottom: 6 }}>
-            Delete presentation?
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>3 options · text only</div>
+            <SegmentedControl
+              options={[
+                { value: 'auto',  label: 'System' },
+                { value: 'dark',  label: 'Dark' },
+                { value: 'light', label: 'Light' },
+              ]}
+              value={demo1}
+              onChange={setDemo1}
+            />
           </div>
-          <div style={{ fontSize: 12, color: t.textMuted, lineHeight: 1.6, marginBottom: 16 }}>
-            This will permanently remove the presentation and all its slides. This action cannot be undone.
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>2 options · with dots</div>
+            <SegmentedControl
+              options={[
+                { value: 'color',   label: 'Vivid',   dot: t.accent },
+                { value: 'neutral', label: 'Neutral', dot: t.text },
+              ]}
+              value={demo2}
+              onChange={setDemo2}
+            />
           </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Btn variant="secondary">Cancel</Btn>
-            <Btn variant="primary">Delete</Btn>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>4 options</div>
+            <SegmentedControl
+              options={[
+                { value: 'a', label: 'Overview' },
+                { value: 'b', label: 'Sections' },
+                { value: 'c', label: 'Timeline' },
+                { value: 'd', label: 'Table' },
+              ]}
+              value={demo3}
+              onChange={setDemo3}
+            />
           </div>
+
         </div>
       </PreviewSection>
 
