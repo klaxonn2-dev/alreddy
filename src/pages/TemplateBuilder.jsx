@@ -1,9 +1,9 @@
 // src/pages/TemplateBuilder.jsx
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors } from '../tokens';
-import SlideEditorShell from '../components/SlideEditorShell';
+import SlideEditorShell, { EditorMenuButton } from '../components/SlideEditorShell';
 import DesignerPanel from '../components/DesignerPanel';
 
 export default function TemplateBuilder() {
@@ -117,74 +117,7 @@ export default function TemplateBuilder() {
   const isPublished   = template.status === 'published';
   const orgId         = template.projects?.organizations?.id || null;
 
-  const topbar = (
-    <>
-      <button
-        onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: t.textMuted, fontSize: 12, fontFamily: t.font,
-          padding: 0, whiteSpace: 'nowrap',
-        }}
-      >
-        ← Шаблони
-      </button>
-
-      {editingName ? (
-        <input
-          autoFocus
-          value={nameVal}
-          onChange={e => setNameVal(e.target.value)}
-          onBlur={saveName}
-          onKeyDown={e => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') setEditingName(false); }}
-          style={{
-            background: 'transparent', border: 'none',
-            borderBottom: `1px solid ${t.accent}`,
-            fontSize: 14, fontWeight: 700, color: t.text,
-            fontFamily: t.font, outline: 'none',
-          }}
-        />
-      ) : (
-        <span
-          onClick={() => setEditingName(true)}
-          style={{ fontSize: 14, fontWeight: 700, color: t.text, cursor: 'text' }}
-        >
-          {template.name}
-        </span>
-      )}
-
-      <span style={{
-        fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em',
-        padding: '3px 8px', borderRadius: t.r.sm,
-        background: isPublished ? '#1a2e1a' : t.surface2,
-        border: `1px solid ${isPublished ? '#2d5a2d' : t.border}`,
-        color: isPublished ? '#4ade80' : t.textMuted,
-      }}>
-        {isPublished ? `✓ Published v${template.version}` : 'Draft'}
-      </span>
-
-      <div style={{ flex: 1 }} />
-
-      {!isPublished && (
-        <button onClick={publish} style={{
-          padding: '6px 14px', background: t.accent, color: t.btnPrimaryText,
-          border: 'none', borderRadius: t.r.md,
-          fontSize: 12, fontWeight: 600, fontFamily: t.font, cursor: 'pointer',
-        }}>
-          Опублікувати
-        </button>
-      )}
-      {isPublished && (
-        <button onClick={unpublish} style={{
-          padding: '6px 12px', background: 'none', color: t.textMuted,
-          border: `1px solid ${t.border}`, borderRadius: t.r.md,
-          fontSize: 11, fontFamily: t.font, cursor: 'pointer',
-        }}>
-          Повернути в draft
-        </button>
-      )}
-    </>
-  );
+  const topbar = <EditorMenuButton backUrl={`/app/${orgSlug}/${projectSlug}`} />;
 
   return (
     <SlideEditorShell

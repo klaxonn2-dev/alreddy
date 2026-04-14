@@ -1,4 +1,6 @@
 // src/components/SlideEditorShell.jsx
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { injectFills } from '../lib/injectFills';
 import { t } from '../tokens';
 
@@ -148,5 +150,81 @@ export default function SlideEditorShell({
 
       </div>
     </div>
+  );
+}
+
+/** Topbar menu button for full-screen editor pages. */
+export function EditorMenuButton({ backUrl }) {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6,
+          padding: '5px 10px',
+          background: open ? t.surface3 : t.surface2,
+          border: `1px solid ${t.border}`,
+          borderRadius: t.r.md,
+          cursor: 'pointer', fontFamily: t.font,
+          fontSize: 12, fontWeight: 500, color: t.textSub,
+          transition: t.trans,
+        }}
+      >
+        <svg width="14" height="10" viewBox="0 0 14 10" fill="none" style={{ flexShrink: 0 }}>
+          <path d="M1 1h12M1 5h12M1 9h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+        Menu
+      </button>
+
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 6px)', left: 0,
+          background: t.surface1, border: `1px solid ${t.border}`,
+          borderRadius: t.r.xl, padding: 4,
+          minWidth: 180, zIndex: 200,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+        }}>
+          <MenuDropdownItem
+            label="← Back to project"
+            onClick={() => { navigate(backUrl); setOpen(false); }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuDropdownItem({ label, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center',
+        width: '100%', padding: '8px 12px',
+        background: hov ? t.surface2 : 'transparent',
+        border: 'none', borderRadius: t.r.lg,
+        cursor: 'pointer', fontFamily: t.font,
+        fontSize: 13, color: hov ? t.text : t.textSub,
+        textAlign: 'left', transition: t.trans,
+      }}
+    >
+      {label}
+    </button>
   );
 }

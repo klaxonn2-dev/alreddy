@@ -74,6 +74,11 @@ export default function App() {
             <Route element={<AppRoute />}>
               <Route path="/app"     element={<OrgsPage />} />
               <Route path="/app/new" element={<OnboardingPage />} />
+
+              {/* Full-screen editor pages — no AppShell header */}
+              <Route path="/app/:orgSlug/:projectSlug/templates/:templateSlug"       element={<TemplateBuilder />} />
+              <Route path="/app/:orgSlug/:projectSlug/presentations/:presentationId" element={<PresentationFillPage />} />
+
               <Route element={<AppShell />}>
                 <Route path="/app/:orgSlug" element={<OrgLayout />}>
                   <Route index           element={<OrgDashboard />} />
@@ -86,10 +91,8 @@ export default function App() {
                   <Route path="settings" element={<ProjectSettings />} />
                   <Route path="create"   element={<CreateDeckPage />} />
                   <Route path="create-template" element={<CreateTemplatePage />} />
-                  <Route path="templates/:templateSlug"          element={<TemplateBuilder />} />
                   <Route path="templates/:templateSlug/fill"     element={<TemplateFillPage />} />
                   <Route path="templates/:templateSlug/preview"  element={<TemplatePreviewPage />} />
-                  <Route path="presentations/:presentationId"    element={<PresentationFillPage />} />
                 </Route>
               </Route>
             </Route>

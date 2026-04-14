@@ -1,10 +1,10 @@
 // src/pages/PresentationFillPage.jsx
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
-import SlideEditorShell from '../components/SlideEditorShell';
+import SlideEditorShell, { EditorMenuButton } from '../components/SlideEditorShell';
 import ManagerPanel from '../components/ManagerPanel';
 
 export default function PresentationFillPage() {
@@ -120,35 +120,7 @@ export default function PresentationFillPage() {
     _filled: Object.values(fills[s.id]?.inputs || {}).some(v => v),
   }));
 
-  const topbar = (
-    <>
-      <button
-        onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: t.textMuted, fontSize: 12, fontFamily: t.font,
-          padding: 0, whiteSpace: 'nowrap',
-        }}
-      >
-        ← {presentation.name}
-      </button>
-      <span style={{
-        fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em',
-        padding: '3px 8px', borderRadius: t.r.sm,
-        background: 'rgba(139,127,255,0.15)', border: '1px solid rgba(139,127,255,0.3)',
-        color: '#c4bbff',
-      }}>
-        заповнення
-      </span>
-      <div style={{ flex: 1 }} />
-      <span style={{ fontSize: 12, color: t.textMuted }}>
-        <span style={{ color: filledCount === sections.length && sections.length > 0 ? '#4ade80' : t.accent }}>
-          {filledCount}
-        </span>
-        {' / '}{sections.length} готово
-      </span>
-    </>
-  );
+  const topbar = <EditorMenuButton backUrl={`/app/${orgSlug}/${projectSlug}`} />;
 
   return (
     <SlideEditorShell
