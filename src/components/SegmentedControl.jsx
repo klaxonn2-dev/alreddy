@@ -27,7 +27,6 @@ export default function SegmentedControl({ options, value, onChange }) {
       position: 'relative',
       display: 'inline-flex',
       background: t.surface2,
-      border: `1px solid ${t.border}`,
       borderRadius: 10,
       padding: 3,
       gap: 2,
