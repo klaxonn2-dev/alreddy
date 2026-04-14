@@ -401,9 +401,9 @@ function PreviewSection({ label, children, noBorder }) {
 
 /* -- The component showcase -- */
 function UIPreview() {
-  const [demo1, setDemo1] = useState('auto');
-  const [demo2, setDemo2] = useState('color');
-  const [demo3, setDemo3] = useState('a');
+  const [demo1, setDemo1] = useState('week');
+  const [demo2, setDemo2] = useState('published');
+  const [demo3, setDemo3] = useState('all');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
@@ -421,9 +421,9 @@ function UIPreview() {
             <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>3 options · text only</div>
             <SegmentedControl
               options={[
-                { value: 'auto',  label: 'System' },
-                { value: 'dark',  label: 'Dark' },
-                { value: 'light', label: 'Light' },
+                { value: 'day',   label: 'Day' },
+                { value: 'week',  label: 'Week' },
+                { value: 'month', label: 'Month' },
               ]}
               value={demo1}
               onChange={setDemo1}
@@ -434,8 +434,8 @@ function UIPreview() {
             <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>2 options · with dots</div>
             <SegmentedControl
               options={[
-                { value: 'color',   label: 'Vivid',   dot: t.accent },
-                { value: 'neutral', label: 'Neutral', dot: t.text },
+                { value: 'published', label: 'Published', dot: '#4ade80' },
+                { value: 'draft',     label: 'Draft',     dot: t.textMuted },
               ]}
               value={demo2}
               onChange={setDemo2}
@@ -446,10 +446,10 @@ function UIPreview() {
             <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>4 options</div>
             <SegmentedControl
               options={[
-                { value: 'a', label: 'Overview' },
-                { value: 'b', label: 'Sections' },
-                { value: 'c', label: 'Timeline' },
-                { value: 'd', label: 'Table' },
+                { value: 'all',      label: 'All' },
+                { value: 'active',   label: 'Active' },
+                { value: 'paused',   label: 'Paused' },
+                { value: 'archived', label: 'Archived' },
               ]}
               value={demo3}
               onChange={setDemo3}
