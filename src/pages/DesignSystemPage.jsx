@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { t, accentColors } from '../tokens';
 import { useTheme } from '../context/ThemeContext';
 import SegmentedControl from '../components/SegmentedControl';
+import Button from '../components/Button';
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -413,6 +414,41 @@ function UIPreview() {
           Components
         </div>
       </div>
+
+      <PreviewSection label="Button">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Variants</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button variant="primary">Create</Button>
+              <Button variant="secondary">Edit</Button>
+              <Button variant="ghost">Cancel</Button>
+              <Button variant="danger">Delete</Button>
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Sizes</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <Button size="sm">Small</Button>
+              <Button size="md">Medium</Button>
+              <Button size="lg">Large</Button>
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button variant="primary"   disabled>Create</Button>
+              <Button variant="secondary" disabled>Edit</Button>
+              <Button variant="ghost"     disabled>Cancel</Button>
+              <Button variant="danger"    disabled>Delete</Button>
+            </div>
+          </div>
+
+        </div>
+      </PreviewSection>
 
       <PreviewSection label="SegmentedControl" noBorder>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
