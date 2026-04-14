@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { t } from '../tokens';
 
@@ -97,6 +98,7 @@ export default function UserMenu({ user, initial, onSignOut }) {
             }}>{user.email}</p>
           )}
           <ThemeMenuItem />
+          <DevMenuItem onClose={() => setOpen(false)} />
           <UserMenuItem onClick={() => { setOpen(false); setConfirmingSignOut(true); }} danger>
             Sign out
           </UserMenuItem>
@@ -296,6 +298,82 @@ function ThemeMenuItem() {
                   <path d="M2 6L4.5 8.5L10 3" stroke={t.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DevMenuItem({ onClose }) {
+  const [subOpen, setSubOpen] = useState(false);
+  const [hov, setHov] = useState(false);
+  const [hovItem, setHovItem] = useState(null);
+  const closeTimer = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  const openSub  = () => { clearTimeout(closeTimer.current); setSubOpen(true); };
+  const closeSub = () => { closeTimer.current = setTimeout(() => setSubOpen(false), 150); };
+
+  const items = [
+    { label: 'Design system', path: '/app/dev/design-system' },
+  ];
+
+  return (
+    <div
+      style={{ position: 'relative' }}
+      onMouseEnter={() => { setHov(true); openSub(); }}
+      onMouseLeave={() => { setHov(false); closeSub(); }}
+    >
+      <button style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        width: '100%', padding: '7px 10px',
+        background: subOpen ? t.surface2 : 'transparent',
+        border: 'none', borderRadius: t.r.lg,
+        cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+        fontSize: 13, fontWeight: 500,
+        color: (hov || subOpen) ? t.text : t.textSub,
+        transition: 'color 150ms, background 150ms',
+      }}>
+        Development
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: t.textMuted }}>
+          <path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
+      {subOpen && (
+        <div
+          onMouseEnter={openSub}
+          onMouseLeave={closeSub}
+          style={{
+            position: 'absolute', top: 0, right: 'calc(100% - 8px)',
+            zIndex: 300,
+            background: t.surface1, border: `1px solid ${t.border}`,
+            borderRadius: t.r.xl, padding: 4,
+            minWidth: 140,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+          }}
+        >
+          {items.map(item => (
+            <button
+              key={item.path}
+              onClick={() => { navigate(item.path); onClose(); }}
+              onMouseEnter={() => setHovItem(item.path)}
+              onMouseLeave={() => setHovItem(null)}
+              style={{
+                display: 'block', width: '100%', padding: '7px 10px',
+                background: hovItem === item.path ? t.surface2 : 'transparent',
+                border: 'none', borderRadius: t.r.md,
+                cursor: 'pointer', fontFamily: t.font, textAlign: 'left',
+                fontSize: 13, fontWeight: 500,
+                color: hovItem === item.path ? t.text : t.textSub,
+                transition: 'color 150ms, background 150ms',
+              }}
+            >
+              {item.label}
             </button>
           ))}
         </div>

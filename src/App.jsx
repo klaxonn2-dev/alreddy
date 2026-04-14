@@ -23,6 +23,7 @@ import GeneratedViewer      from './components/GeneratedViewer';
 import CreateDeckPage       from './pages/CreateDeckPage';
 import CreateTemplatePage   from './pages/CreateTemplatePage';
 import BillingPage          from './pages/BillingPage';
+import DesignSystemPage     from './pages/DesignSystemPage';
 import TemplateBuilder     from './pages/TemplateBuilder';
 import TemplateFillPage    from './pages/TemplateFillPage';
 import TemplatePreviewPage from './pages/TemplatePreviewPage';
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/app/:orgSlug/:projectSlug/presentations/:presentationId" element={<PresentationFillPage />} />
 
               <Route element={<AppShell />}>
+                <Route path="/app/dev/design-system" element={<DesignSystemPage />} />
                 <Route path="/app/:orgSlug" element={<OrgLayout />}>
                   <Route index           element={<OrgDashboard />} />
                   <Route path="members"  element={<OrgMembers />} />

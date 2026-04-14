@@ -1,0 +1,339 @@
+// src/pages/DesignSystemPage.jsx
+import { useState } from 'react';
+import { t, accentColors } from '../tokens';
+
+/* ─── data ─────────────────────────────────────────── */
+
+const GROUPS = [
+  {
+    label: 'Backgrounds',
+    tokens: [
+      { name: 'bg',          css: '--bg',        note: 'page background' },
+      { name: 'surface1',    css: '--surface1',  note: 'cards, panels' },
+      { name: 'surface2',    css: '--surface2',  note: 'inputs, rows' },
+      { name: 'surface3',    css: '--surface3',  note: 'hover states' },
+      { name: 'cardHover',   css: '--card-hover',note: 'card hover' },
+      { name: 'viewerBg',    css: '--viewer-bg', note: 'slide canvas' },
+    ],
+  },
+  {
+    label: 'Borders',
+    tokens: [
+      { name: 'border',      css: '--border',       note: 'default' },
+      { name: 'borderHover', css: '--border-hover', note: 'interactive' },
+    ],
+  },
+  {
+    label: 'Accent',
+    tokens: [
+      { name: 'accent',        css: '--accent',        note: 'primary action' },
+      { name: 'accentHover',   css: '--accent-hover',  note: 'button hover' },
+      { name: 'accentDim',     css: '--accent-dim',    note: '12% alpha', alpha: true },
+      { name: 'accentAlpha10', css: '--accent-alpha-10', note: '10% alpha', alpha: true },
+      { name: 'accentAlpha20', css: '--accent-alpha-20', note: '20% alpha', alpha: true },
+      { name: 'accentAlpha40', css: '--accent-alpha-40', note: '40% alpha', alpha: true },
+    ],
+  },
+  {
+    label: 'Text',
+    tokens: [
+      { name: 'text',           css: '--text',             note: 'primary' },
+      { name: 'textSub',        css: '--text-sub',         note: 'secondary' },
+      { name: 'textMuted',      css: '--text-muted',       note: 'placeholder, labels' },
+      { name: 'btnPrimaryText', css: '--btn-primary-text', note: 'on accent bg' },
+    ],
+  },
+];
+
+const RADII = [
+  { name: 'sm',  value: '5px' },
+  { name: 'md',  value: '8px' },
+  { name: 'lg',  value: '10px' },
+  { name: 'xl',  value: '12px' },
+  { name: '2xl', value: '16px' },
+];
+
+const TYPE_SCALE = [
+  { label: 'Display',   size: '28px', weight: 700, ls: '-0.03em', sample: 'Display heading' },
+  { label: 'Heading',   size: '22px', weight: 700, ls: '-0.02em', sample: 'Section heading' },
+  { label: 'Subhead',   size: '16px', weight: 600, ls: 'normal',  sample: 'Card title' },
+  { label: 'Body',      size: '14px', weight: 500, ls: 'normal',  sample: 'Body default text' },
+  { label: 'Secondary', size: '13px', weight: 400, ls: 'normal',  sample: 'Secondary text',    dim: true },
+  { label: 'Caption',   size: '12px', weight: 500, ls: 'normal',  sample: 'Caption / label',   muted: true },
+  { label: 'Overline',  size: '10px', weight: 700, ls: '0.1em',   sample: 'OVERLINE LABEL',    upper: true, muted: true },
+];
+
+/* ─── sub-components ────────────────────────────────── */
+
+function Swatch({ token }) {
+  return (
+    <div style={{
+      borderRadius: 12,
+      overflow: 'hidden',
+      border: `1px solid ${t.border}`,
+    }}>
+      {/* color block — uses CSS var directly, responds to theme */}
+      <div style={{ position: 'relative', height: 56 }}>
+        {token.alpha && (
+          <div style={{
+            position: 'absolute', inset: 0,
+            backgroundImage:
+              'linear-gradient(45deg,var(--surface3) 25%,transparent 25%),' +
+              'linear-gradient(-45deg,var(--surface3) 25%,transparent 25%),' +
+              'linear-gradient(45deg,transparent 75%,var(--surface3) 75%),' +
+              'linear-gradient(-45deg,transparent 75%,var(--surface3) 75%)',
+            backgroundSize: '10px 10px',
+            backgroundPosition: '0 0,0 5px,5px -5px,-5px 0',
+          }} />
+        )}
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: `var(${token.css})`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          {token.name === 'text' && (
+            <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>Aa</span>
+          )}
+          {token.name === 'textSub' && (
+            <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-sub)' }}>Aa</span>
+          )}
+          {token.name === 'textMuted' && (
+            <span style={{ fontSize: 20, fontWeight: 500, color: 'var(--text-muted)' }}>Aa</span>
+          )}
+          {token.name === 'btnPrimaryText' && (
+            <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--btn-primary-text)' }}>Aa</span>
+          )}
+        </div>
+      </div>
+      <div style={{ padding: '7px 10px 9px', background: t.surface1 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: t.text, marginBottom: 2 }}>
+          {token.name}
+        </div>
+        <div style={{ fontSize: 10, color: t.textMuted, fontFamily: 'monospace' }}>
+          {token.css}
+        </div>
+        <div style={{ fontSize: 10, color: t.textMuted, marginTop: 1 }}>
+          {token.note}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Section({ label, children }) {
+  return (
+    <div style={{ marginBottom: 44 }}>
+      <div style={{
+        fontSize: 10, fontWeight: 700, textTransform: 'uppercase',
+        letterSpacing: '0.12em', color: t.textMuted,
+        marginBottom: 14,
+      }}>
+        {label}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Divider() {
+  return <div style={{ height: 1, background: t.border, margin: '40px 0' }} />;
+}
+
+/* ─── page ──────────────────────────────────────────── */
+
+export default function DesignSystemPage() {
+  return (
+    <div style={{
+      padding: '40px 40px 80px',
+      fontFamily: t.font,
+      overflowY: 'auto',
+      height: '100%',
+    }}>
+      <div style={{ maxWidth: 860, margin: '0 auto' }}>
+
+        {/* Header */}
+        <div style={{ marginBottom: 48 }}>
+          <p style={{
+            fontSize: 10, fontWeight: 700, color: t.textMuted,
+            textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 6px',
+          }}>
+            Development
+          </p>
+          <h1 style={{
+            fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em',
+            color: t.text, margin: 0,
+          }}>
+            Design System
+          </h1>
+          <p style={{ fontSize: 13, color: t.textMuted, marginTop: 6 }}>
+            All tokens live in <code style={{ fontFamily: 'monospace', color: t.accent }}>index.html :root</code> and <code style={{ fontFamily: 'monospace', color: t.accent }}>src/tokens.js</code>. Use the Theme menu to preview light/dark.
+          </p>
+        </div>
+
+        {/* Color token groups */}
+        {GROUPS.map(group => (
+          <Section key={group.label} label={group.label}>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+              gap: 10,
+            }}>
+              {group.tokens.map(token => (
+                <Swatch key={token.name} token={token} />
+              ))}
+            </div>
+          </Section>
+        ))}
+
+        <Divider />
+
+        {/* Accent palette */}
+        <Section label="Accent palette (per-project)">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
+            {Object.entries(accentColors).map(([name, hex]) => (
+              <div key={name} style={{ borderRadius: 12, overflow: 'hidden', border: `1px solid ${t.border}` }}>
+                <div style={{ height: 72, background: hex }} />
+                <div style={{ padding: '7px 10px 9px', background: t.surface1 }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: t.text }}>{name}</div>
+                  <div style={{ fontSize: 10, color: t.textMuted, fontFamily: 'monospace' }}>{hex}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Divider />
+
+        {/* Border radius */}
+        <Section label="Border radius">
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            {RADII.map(r => (
+              <div key={r.name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                <div style={{
+                  width: 64, height: 64,
+                  background: t.surface2,
+                  border: `1px solid ${t.border}`,
+                  borderRadius: r.value,
+                }} />
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: t.textSub }}>r.{r.name}</div>
+                  <div style={{ fontSize: 10, color: t.accent, fontFamily: 'monospace' }}>{r.value}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Divider />
+
+        {/* Typography */}
+        <Section label="Typography — Outfit">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {TYPE_SCALE.map(row => (
+              <div key={row.label} style={{
+                display: 'flex', alignItems: 'baseline', gap: 20,
+                padding: '12px 16px',
+                background: t.surface1,
+                border: `1px solid ${t.border}`,
+                borderRadius: 10,
+              }}>
+                <div style={{
+                  fontSize: 10, fontFamily: 'monospace', color: t.textMuted,
+                  minWidth: 130, flexShrink: 0, lineHeight: 1.5,
+                }}>
+                  {row.label}<br />
+                  {row.weight} · {row.size}
+                </div>
+                <span style={{
+                  fontSize: row.size,
+                  fontWeight: row.weight,
+                  letterSpacing: row.ls,
+                  textTransform: row.upper ? 'uppercase' : 'none',
+                  color: row.muted ? t.textMuted : row.dim ? t.textSub : t.text,
+                  lineHeight: 1,
+                }}>
+                  {row.sample}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Divider />
+
+        {/* Motion */}
+        <Section label="Motion">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <EaseCard
+              name="ease"
+              value="cubic-bezier(0.32, 0.72, 0, 1)"
+              desc="Default for all interactions"
+            />
+            <div style={{
+              padding: '14px 18px',
+              background: t.surface1,
+              border: `1px solid ${t.border}`,
+              borderRadius: 12,
+            }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: t.text, marginBottom: 6 }}>trans (shorthand)</div>
+              <div style={{
+                fontSize: 11, fontFamily: 'monospace', color: t.textMuted,
+                lineHeight: 1.7, wordBreak: 'break-all',
+              }}>
+                background 200ms · color 200ms · border-color 200ms<br />
+                filter 200ms · box-shadow 200ms · transform 160ms<br />
+                <span style={{ color: t.textMuted }}>all: cubic-bezier(0.32, 0.72, 0, 1)</span>
+              </div>
+            </div>
+          </div>
+        </Section>
+
+      </div>
+    </div>
+  );
+}
+
+function EaseCard({ name, value, desc }) {
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 20,
+      padding: '14px 18px',
+      background: t.surface1,
+      border: `1px solid ${t.border}`,
+      borderRadius: 12,
+    }}>
+      <EaseDemo />
+      <div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: t.text, marginBottom: 3 }}>{name}</div>
+        <div style={{ fontSize: 11, fontFamily: 'monospace', color: t.textMuted }}>{value}</div>
+        <div style={{ fontSize: 11, color: t.textMuted, marginTop: 2 }}>{desc}</div>
+      </div>
+    </div>
+  );
+}
+
+function EaseDemo() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div
+      style={{ width: 80, flexShrink: 0, height: 36, position: 'relative', cursor: 'pointer' }}
+      onClick={() => { setPlaying(false); requestAnimationFrame(() => setPlaying(true)); }}
+      title="Click to play"
+    >
+      <div style={{
+        position: 'absolute', top: '50%', transform: 'translateY(-50%)',
+        width: 36, height: 36, borderRadius: 8,
+        background: t.accent,
+        animation: playing ? 'easeDemo 600ms cubic-bezier(0.32,0.72,0,1) both' : 'none',
+      }} />
+      <style>{`
+        @keyframes easeDemo {
+          0%   { transform: translateY(-50%) translateX(0) scale(1); }
+          50%  { transform: translateY(-50%) translateX(36px) scale(0.88); }
+          100% { transform: translateY(-50%) translateX(0) scale(1); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
