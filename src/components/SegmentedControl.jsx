@@ -69,7 +69,7 @@ export default function SegmentedControl({ options, value, onChange }) {
               cursor: 'pointer',
               fontFamily: t.font,
               fontSize: 12,
-              fontWeight: active ? 600 : 500,
+              fontWeight: 500,
               color: active ? t.text : t.textSub,
               transition: 'color 150ms ease',
               whiteSpace: 'nowrap',
