@@ -597,7 +597,7 @@ function Tag({ label, color, bg }) {
 /* -- The full preview -- */
 function UIPreview() {
   return (
-    <div style={{ padding: '28px 48px 48px', fontFamily: t.font }}>
+    <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
 
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
