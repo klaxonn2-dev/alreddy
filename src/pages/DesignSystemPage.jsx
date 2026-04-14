@@ -146,7 +146,7 @@ export default function DesignSystemPage() {
   const { theme, setTheme, scheme, setScheme } = useTheme();
 
   return (
-    <div style={{ display: 'flex', height: '100%', fontFamily: t.font, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flex: 1, width: '100%', height: '100%', fontFamily: t.font, overflow: 'hidden' }}>
 
       {/* ── Left: token reference ── */}
       <div style={{ flex: '0 0 50%', overflowY: 'auto', padding: '40px 40px 80px', minWidth: 0 }}>
