@@ -42,7 +42,6 @@ export default function SegmentedControl({ options, value, onChange }) {
           width: pill.width,
           background: 'var(--seg-pill)',
           borderRadius: 7,
-          border: `1px solid ${t.borderHover}`,
           boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
           transition: mounted.current
             ? `left 200ms ${t.ease}, width 200ms ${t.ease}`
