@@ -1,6 +1,7 @@
 // src/pages/DesignSystemPage.jsx
 import { useState } from 'react';
 import { t, accentColors } from '../tokens';
+import { useTheme } from '../context/ThemeContext';
 
 /* ─── data ─────────────────────────────────────────── */
 
@@ -142,6 +143,8 @@ function Divider() {
 /* ─── page ──────────────────────────────────────────── */
 
 export default function DesignSystemPage() {
+  const { theme, setTheme, scheme, setScheme } = useTheme();
+
   return (
     <div style={{
       padding: '40px 40px 80px',
@@ -159,14 +162,36 @@ export default function DesignSystemPage() {
           }}>
             Development
           </p>
-          <h1 style={{
-            fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em',
-            color: t.text, margin: 0,
-          }}>
-            Design System
-          </h1>
-          <p style={{ fontSize: 13, color: t.textMuted, marginTop: 6 }}>
-            All tokens live in <code style={{ fontFamily: 'monospace', color: t.accent }}>index.html :root</code> and <code style={{ fontFamily: 'monospace', color: t.accent }}>src/tokens.js</code>. Use the Theme menu to preview light/dark.
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+            <h1 style={{
+              fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em',
+              color: t.text, margin: 0,
+            }}>
+              Design System
+            </h1>
+            {/* Switchers */}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+              <SegmentedControl
+                options={[
+                  { value: 'auto',  label: 'System' },
+                  { value: 'dark',  label: 'Dark' },
+                  { value: 'light', label: 'Light' },
+                ]}
+                value={theme}
+                onChange={setTheme}
+              />
+              <SegmentedControl
+                options={[
+                  { value: 'color',   label: 'Vivid',   dot: '#f06840' },
+                  { value: 'neutral', label: 'Neutral', dot: t.text },
+                ]}
+                value={scheme}
+                onChange={setScheme}
+              />
+            </div>
+          </div>
+          <p style={{ fontSize: 13, color: t.textMuted, marginTop: 8 }}>
+            Tokens: <code style={{ fontFamily: 'monospace', color: t.accent }}>index.html :root</code> · <code style={{ fontFamily: 'monospace', color: t.accent }}>src/tokens.js</code>
           </p>
         </div>
 
@@ -333,6 +358,55 @@ function EaseDemo() {
           100% { transform: translateY(-50%) translateX(0) scale(1); }
         }
       `}</style>
+    </div>
+  );
+}
+
+function SegmentedControl({ options, value, onChange }) {
+  const [hov, setHov] = useState(null);
+  return (
+    <div style={{
+      display: 'flex',
+      background: t.surface2,
+      border: `1px solid ${t.border}`,
+      borderRadius: '10px',
+      padding: 3,
+      gap: 2,
+    }}>
+      {options.map(opt => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            onClick={() => onChange(opt.value)}
+            onMouseEnter={() => setHov(opt.value)}
+            onMouseLeave={() => setHov(null)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 5,
+              padding: '4px 10px',
+              background: active ? t.surface1 : hov === opt.value ? t.surface3 : 'transparent',
+              border: active ? `1px solid ${t.border}` : '1px solid transparent',
+              borderRadius: '7px',
+              cursor: 'pointer',
+              fontFamily: t.font,
+              fontSize: 12,
+              fontWeight: active ? 600 : 500,
+              color: active ? t.text : t.textMuted,
+              transition: 'background 150ms, color 150ms, border-color 150ms',
+              boxShadow: active ? '0 1px 3px rgba(0,0,0,0.18)' : 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {opt.dot && (
+              <span style={{
+                width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
+                background: opt.dot,
+              }} />
+            )}
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
