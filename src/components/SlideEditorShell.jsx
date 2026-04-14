@@ -39,7 +39,7 @@ export default function SlideEditorShell({
       {/* Topbar */}
       <div style={{
         height: 48, flexShrink: 0,
-        background: t.surface1, borderBottom: `1px solid ${t.border}`,
+        background: t.bg, borderBottom: `1px solid ${t.border}`,
         display: 'flex', alignItems: 'center', padding: '0 16px', gap: 10,
       }}>
         {topbar}
@@ -51,7 +51,7 @@ export default function SlideEditorShell({
         {/* Filmstrip */}
         <div style={{
           width: 72, flexShrink: 0,
-          background: t.surface1, borderRight: `1px solid ${t.border}`,
+          background: t.bg, borderRight: `1px solid ${t.border}`,
           display: 'flex', flexDirection: 'column',
           padding: '10px 6px', gap: 6, overflowY: 'auto',
         }}>
@@ -113,7 +113,7 @@ export default function SlideEditorShell({
 
         {/* Canvas */}
         <div style={{
-          flex: 1, background: t.bg,
+          flex: 1, background: t.surface3,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: 32, overflow: 'hidden',
         }}>
@@ -142,7 +142,7 @@ export default function SlideEditorShell({
         {/* Right panel slot */}
         <div style={{
           width: 280, flexShrink: 0,
-          background: t.surface1, borderLeft: `1px solid ${t.border}`,
+          background: t.bg, borderLeft: `1px solid ${t.border}`,
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
         }}>
           {rightPanel}
