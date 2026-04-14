@@ -149,7 +149,7 @@ export default function DesignSystemPage() {
     <div style={{ display: 'flex', flex: 1, width: '100%', height: '100%', fontFamily: t.font, overflow: 'hidden' }}>
 
       {/* ── Left: token reference ── */}
-      <div style={{ flex: '0 0 50%', overflowY: 'auto', padding: '40px 40px 80px', minWidth: 0 }}>
+      <div style={{ flex: '0 0 50%', overflowY: 'auto', padding: '40px 80px 80px', minWidth: 0 }}>
       <div>
 
         {/* Header */}
@@ -597,7 +597,7 @@ function Tag({ label, color, bg }) {
 /* -- The full preview -- */
 function UIPreview() {
   return (
-    <div style={{ padding: '28px 24px 48px', fontFamily: t.font }}>
+    <div style={{ padding: '28px 48px 48px', fontFamily: t.font }}>
 
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
