@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { t } from '../tokens';
 
 const SIZES = {
-  sm: { padding: '4px 5px',  textPx: '4px', iconSize: 14, fontSize: 12, borderRadius: t.r.md },
-  md: { padding: '7px 6px',  textPx: '5px', iconSize: 16, fontSize: 13, borderRadius: t.r.lg },
-  lg: { padding: '10px 8px', textPx: '6px', iconSize: 18, fontSize: 14, borderRadius: t.r.xl },
+  sm: { padding: '4px 8px',   textPx: '4px', iconSize: 14, fontSize: 12, borderRadius: t.r.md },
+  md: { padding: '7px 10px',  textPx: '5px', iconSize: 16, fontSize: 13, borderRadius: t.r.lg },
+  lg: { padding: '10px 14px', textPx: '6px', iconSize: 18, fontSize: 14, borderRadius: t.r.xl },
 };
 
 const variants = (hov) => ({
