@@ -70,7 +70,7 @@ export default function SegmentedControl({ options, value, onChange }) {
               fontFamily: t.font,
               fontSize: 12,
               fontWeight: active ? 600 : 500,
-              color: active ? t.text : t.textMuted,
+              color: active ? t.text : t.textSub,
               transition: 'color 150ms ease',
               whiteSpace: 'nowrap',
             }}
