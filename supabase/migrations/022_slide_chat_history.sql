@@ -13,6 +13,7 @@ ALTER TABLE slide_chat_messages ENABLE ROW LEVEL SECURITY;
 
 -- Edge function uses service role key, so no RLS policies needed for edge function access.
 -- Frontend direct reads (history display on mount) use anon/user JWT:
+DROP POLICY IF EXISTS "slide_chat_select_own" ON slide_chat_messages;
 CREATE POLICY "slide_chat_select_own"
   ON slide_chat_messages FOR SELECT TO authenticated
   USING (
@@ -25,6 +26,7 @@ CREATE POLICY "slide_chat_select_own"
     )
   );
 
+DROP POLICY IF EXISTS "slide_chat_delete_own" ON slide_chat_messages;
 CREATE POLICY "slide_chat_delete_own"
   ON slide_chat_messages FOR DELETE TO authenticated
   USING (
