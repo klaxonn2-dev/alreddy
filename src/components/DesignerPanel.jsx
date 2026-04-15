@@ -26,15 +26,6 @@ export default function DesignerPanel({
   const handleHtmlUpdate = async (html, usage) => {
     setSlideHtml(html);
 
-    if (usage && orgId) {
-      supabase.from('ai_usage').insert({
-        org_id: orgId, user_id: user?.id ?? null,
-        model: 'claude-sonnet-4-6',
-        input_tokens: usage.input_tokens ?? 0,
-        output_tokens: usage.output_tokens ?? 0,
-      }).then(() => {});
-    }
-
     const { data: ifData } = await supabase.functions.invoke('generate-fill-interface', {
       body: { html },
     });

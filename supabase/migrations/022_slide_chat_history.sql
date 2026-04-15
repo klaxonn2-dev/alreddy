@@ -11,7 +11,9 @@ CREATE INDEX idx_slide_chat_section ON slide_chat_messages (section_id, created_
 
 ALTER TABLE slide_chat_messages ENABLE ROW LEVEL SECURITY;
 
--- Edge function uses service role key, so no RLS policies needed for edge function access.
+-- INSERT is intentionally service-role-only: the edge function uses SUPABASE_SERVICE_ROLE_KEY
+-- which bypasses RLS entirely. No INSERT policy is created — frontend code must not
+-- insert directly into this table.
 -- Frontend direct reads (history display on mount) use anon/user JWT:
 DROP POLICY IF EXISTS "slide_chat_select_own" ON slide_chat_messages;
 CREATE POLICY "slide_chat_select_own"

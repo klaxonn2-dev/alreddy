@@ -62,7 +62,7 @@ export default function SlideChat({
     if (!sectionId) return;
     supabase
       .from('slide_chat_messages')
-      .select('role, content')
+      .select('id, role, content')
       .eq('section_id', sectionId)
       .order('created_at', { ascending: true })
       .limit(20)
