@@ -1,10 +1,12 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Lightning } from '@phosphor-icons/react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
 import UserMenu from '../components/UserMenu';
+import SkillsManagerPanel from '../components/SkillsManagerPanel';
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
@@ -17,6 +19,7 @@ export default function AppShell() {
   const [orgs, setOrgs] = useState([]);
   const [projects, setProjects] = useState([]);
   const [openPicker, setOpenPicker] = useState(null); // null | 'org' | 'project'
+  const [showSkills, setShowSkills] = useState(false);
 
   // Crossfade when switching between org-level and project-level layouts
   const sidebarType = projectSlug ? 'project' : 'org';
@@ -163,9 +166,13 @@ export default function AppShell() {
           </BreadcrumbSlot>
         </div>
 
-        {/* Right: avatar + sign out */}
-        <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
+        {/* Right: skills + avatar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <SkillsBtn active={showSkills} onClick={() => setShowSkills(v => !v)} />
+          <UserMenu user={user} initial={initial} onSignOut={handleSignOut} />
+        </div>
       </header>
+      {showSkills && <SkillsManagerPanel onClose={() => setShowSkills(false)} />}
 
       {/* Page content */}
       <div style={{
@@ -327,6 +334,33 @@ function SwitcherItem({ item, isActive, onSelect }) {
           <path d="M2 6L4.5 8.5L10 3" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       )}
+    </button>
+  );
+}
+
+function SkillsBtn({ active, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      title="Skills"
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 32, borderRadius: t.r.lg,
+        background: active ? t.accentDim : hov ? t.surface2 : 'transparent',
+        border: active ? `1px solid ${t.accent}40` : '1px solid transparent',
+        cursor: 'pointer', padding: 0, flexShrink: 0,
+        transition: 'background 150ms, border-color 150ms',
+      }}
+    >
+      <Lightning
+        size={17}
+        weight="bold"
+        color={active ? t.accent : hov ? t.textSub : t.textMuted}
+        style={{ transition: 'color 150ms' }}
+      />
     </button>
   );
 }
