@@ -68,7 +68,7 @@ export default function SlideChat({
       .limit(20)
       .then(({ data }) => {
         if (data?.length) {
-          setMessages(data.map(r => ({ role: r.role, content: r.content })));
+          setMessages(data.map((r, i) => ({ role: r.role, content: r.content, id: r.id ?? `h-${i}` })));
         }
       });
   }, [sectionId]);
@@ -94,7 +94,7 @@ export default function SlideChat({
     if (!msg || phase !== 'idle') return;
 
     // Optimistic user message
-    setMessages(prev => [...prev, { role: 'user', content: msg }]);
+    setMessages(prev => [...prev, { role: 'user', content: msg, id: `u-${Date.now()}` }]);
     setInput('');
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -102,6 +102,7 @@ export default function SlideChat({
     setPhase('dots');
     setClearState('none');
 
+    let reader = null;
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const jwt = session?.access_token;
@@ -127,7 +128,7 @@ export default function SlideChat({
 
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 
-      const reader  = res.body.getReader();
+      reader = res.body.getReader();
       const decoder = new TextDecoder();
       streamRef.current = '';
 
@@ -156,7 +157,7 @@ export default function SlideChat({
             setStreamText('');
             setMessages(prev => [
               ...prev,
-              { role: 'assistant', content: finalText, ts: new Date() },
+              { role: 'assistant', content: finalText, ts: new Date(), id: `a-${Date.now()}` },
             ]);
             setPhase('idle');
             onStreamingChange?.(false);
@@ -182,12 +183,13 @@ export default function SlideChat({
         }
       }
     } catch (err) {
+      reader?.cancel().catch(() => {});
       console.error('[SlideChat]', err);
       streamRef.current = '';
       setStreamText('');
       setMessages(prev => [
         ...prev,
-        { role: 'assistant', content: 'Не вдалося згенерувати слайд. Спробуй ще раз.', isError: true },
+        { role: 'assistant', content: 'Не вдалося згенерувати слайд. Спробуй ще раз.', isError: true, id: `e-${Date.now()}` },
       ]);
       setPhase('idle');
       onStreamingChange?.(false);
@@ -242,8 +244,8 @@ export default function SlideChat({
         )}
 
         {/* Message list */}
-        {messages.map((m, i) => (
-          <MessageRow key={i} message={m} />
+        {messages.map((m) => (
+          <MessageRow key={m.id} message={m} />
         ))}
 
         {/* Streaming bubble — dots phase */}
