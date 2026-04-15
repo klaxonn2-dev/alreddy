@@ -105,7 +105,7 @@ export default function SlideChat({
     let reader = null;
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const jwt = session?.access_token;
+      const jwt = session?.access_token ?? import.meta.env.VITE_SUPABASE_ANON_KEY;
 
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-slide-html`,
