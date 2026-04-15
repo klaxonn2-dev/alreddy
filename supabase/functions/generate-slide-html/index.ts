@@ -214,7 +214,7 @@ Deno.serve(async (req) => {
               const candidate = commentary + chunk;
               // Detect transition from prose to HTML: newline followed by an HTML tag
               const htmlIdx = candidate.search(
-                /\n<(!DOCTYPE|html|div|section|span|style|p)[\s\n>]/i
+                /\n<[a-zA-Z][a-zA-Z0-9\-]*[\s\n>/]/
               );
 
               if (htmlIdx !== -1) {
@@ -263,8 +263,9 @@ Deno.serve(async (req) => {
         }
       }
     } catch (err) {
-      await emit({ type: 'error', message: String(err) }).catch(() => {});
+      await emit({ type: 'error', message: String(err) }).catch(e => console.error('[SSE] emit error failed:', e));
     } finally {
+      reader.cancel().catch(() => {});
       await writer.close().catch(() => {});
     }
   })();
