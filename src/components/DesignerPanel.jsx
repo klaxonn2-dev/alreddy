@@ -18,7 +18,7 @@ const FILL_MODES = ['direct', 'source', 'both'];
  *
  * Key this component on section.id so state resets when section changes.
  */
-export default function DesignerPanel({ section, accentColor, onSlideHtmlChange, onSaved, defaultTab = 'design', onTabChange, orgId }) {
+export default function DesignerPanel({ section, accentColor, onSlideHtmlChange, onSaved, defaultTab = 'design', onTabChange, orgId, projectId }) {
   const [chatInput, setChatInput]   = useState('');
   const [messages, setMessages]     = useState([]);
   const [slideHtml, setSlideHtml]   = useState(section.slide_html || '');
@@ -50,7 +50,7 @@ export default function DesignerPanel({ section, accentColor, onSlideHtmlChange,
 
     try {
       const { data, error } = await supabase.functions.invoke('generate-slide-html', {
-        body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed' },
+        body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed', project_id: projectId },
       });
 
       if (error || !data?.html) {

@@ -1,11 +1,12 @@
 // supabase/functions/generate-slide-html/index.ts
+import { createClient } from 'npm:@supabase/supabase-js@^2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SYSTEM_PROMPT = `You are a slide design assistant. Generate HTML/CSS for a single presentation slide.
+const BASE_SYSTEM_PROMPT = `You are a slide design assistant. Generate HTML/CSS for a single presentation slide.
 
 STRICT RULES — violating any rule makes the output unusable:
 1. Output ONLY the raw HTML — no markdown fences, no explanation, no extra text
@@ -22,6 +23,38 @@ When iterating on an existing slide, preserve unchanged elements exactly. Only m
 
 type MessageRole = 'user' | 'assistant';
 
+const supabaseAdmin = createClient(
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+);
+
+async function fetchSkillsPrompt(projectId: string | undefined): Promise<string> {
+  if (!projectId) return '';
+
+  // Resolve org_id from project
+  const { data: project } = await supabaseAdmin
+    .from('projects').select('org_id').eq('id', projectId).single();
+  if (!project) return '';
+
+  const { data: skills } = await supabaseAdmin
+    .from('skills')
+    .select('level, prompt')
+    .eq('enabled', true)
+    .or(
+      `level.eq.service,` +
+      `and(level.eq.org,owner_id.eq.${project.org_id}),` +
+      `and(level.eq.project,owner_id.eq.${projectId})`
+    );
+
+  if (!skills?.length) return '';
+
+  // Sort: service first, org second, project third
+  const order: Record<string, number> = { service: 1, org: 2, project: 3 };
+  const sorted = [...skills].sort((a, b) => (order[a.level as string] ?? 9) - (order[b.level as string] ?? 9));
+  const combined = sorted.map((s: { prompt: string }) => s.prompt.trim()).join('\n');
+  return `<skills>\n${combined}\n</skills>\n\n`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -34,14 +67,14 @@ Deno.serve(async (req) => {
     });
   }
 
-  let body: { message?: string; existing_html?: string | null; accent_color?: string };
+  let body: { message?: string; existing_html?: string | null; accent_color?: string; project_id?: string };
   try { body = await req.json(); } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 
-  const { message, existing_html, accent_color = '#7c3aed' } = body;
+  const { message, existing_html, accent_color = '#7c3aed', project_id } = body;
   if (!message?.trim()) {
     return new Response(JSON.stringify({ error: 'message is required' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -54,6 +87,9 @@ Deno.serve(async (req) => {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
+
+  const skillsBlock = await fetchSkillsPrompt(project_id);
+  const systemPrompt = skillsBlock + BASE_SYSTEM_PROMPT.replace('{{accent}}', accent_color);
 
   const messages: Array<{ role: MessageRole; content: string }> = [];
   if (existing_html?.trim()) {
@@ -72,7 +108,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       model: 'claude-sonnet-4-6',
       max_tokens: 4096,
-      system: SYSTEM_PROMPT.replace('{{accent}}', accent_color),
+      system: systemPrompt,
       messages,
     }),
   });

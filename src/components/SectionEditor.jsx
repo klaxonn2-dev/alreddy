@@ -6,7 +6,7 @@ import { injectFills } from '../lib/injectFills';
 
 const FILL_MODES = ['direct', 'source', 'both'];
 
-export default function SectionEditor({ section, accentColor, onSaved }) {
+export default function SectionEditor({ section, accentColor, onSaved, projectId }) {
   const [tab, setTab]               = useState('design');
   const [chatInput, setChatInput]   = useState('');
   const [messages, setMessages]     = useState([]); // [{role,content}]
@@ -31,7 +31,7 @@ export default function SectionEditor({ section, accentColor, onSaved }) {
 
     try {
       const { data, error } = await supabase.functions.invoke('generate-slide-html', {
-        body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed' },
+        body: { message: msg, existing_html: slideHtml || null, accent_color: accentColor || '#7c3aed', project_id: projectId },
       });
 
       if (error || !data?.html) {
