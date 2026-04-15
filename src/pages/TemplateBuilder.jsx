@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { t, accentColors } from '../tokens';
 import SlideEditorShell, { EditorMenuButton } from '../components/SlideEditorShell';
 import DesignerPanel from '../components/DesignerPanel';
+import SkillsPanel from '../components/SkillsPanel';
+import { Lightning } from '@phosphor-icons/react';
 
 export default function TemplateBuilder() {
   const { orgSlug, projectSlug, templateSlug } = useParams();
@@ -16,6 +18,7 @@ export default function TemplateBuilder() {
   const [nameVal, setNameVal]                 = useState('');
   const [loading, setLoading]                 = useState(true);
   const [sectionTabs, setSectionTabs]         = useState({}); // { [sectionId]: 'design' | 'interface' }
+  const [showSkills, setShowSkills]           = useState(false);
 
   useEffect(() => {
     if (!orgSlug || !projectSlug || !templateSlug) return;
@@ -116,35 +119,67 @@ export default function TemplateBuilder() {
   const isPublished   = template.status === 'published';
   const orgId         = template.projects?.organizations?.id || null;
 
-  const topbar = <EditorMenuButton backUrl={`/app/${orgSlug}/${projectSlug}`} />;
+  const topbar = (
+    <>
+      <EditorMenuButton backUrl={`/app/${orgSlug}/${projectSlug}`} />
+      <button
+        onClick={() => setShowSkills(s => !s)}
+        title="Skills"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6,
+          padding: '5px 10px',
+          background: showSkills ? t.surface3 : t.surface2,
+          border: `1px solid ${showSkills ? t.accent : t.border}`,
+          borderRadius: t.r.md,
+          cursor: 'pointer', fontFamily: t.font,
+          fontSize: 12, fontWeight: 500, color: showSkills ? t.accent : t.textSub,
+          transition: t.trans,
+        }}
+      >
+        <Lightning size={13} weight="bold" />
+        Skills
+      </button>
+    </>
+  );
 
   return (
-    <SlideEditorShell
-      sections={sections}
-      activeSectionId={activeSectionId}
-      onSectionChange={setActiveSectionId}
-      onAddSection={addSection}
-      currentInputs={{}}
-      topbar={topbar}
-      rightPanel={
-        activeSection ? (
-          <DesignerPanel
-            key={activeSection.id}
-            section={activeSection}
-            accentColor={accentColors[template.accent] || '#7c3aed'}
-            orgId={orgId}
-            defaultTab={sectionTabs[activeSection.id] || 'design'}
-            onTabChange={(tab) => setSectionTabs(prev => ({ ...prev, [activeSection.id]: tab }))}
-            onSlideHtmlChange={(html) => handleSlideHtmlChange(activeSection.id, html)}
-            onSaved={() => handleSaved(activeSection.id)}
-          />
-        ) : (
-          <div style={{ padding: 20, color: t.textMuted, fontSize: 12, lineHeight: 1.6 }}>
-            Натисни "+" зліва щоб додати першу секцію.
-          </div>
-        )
-      }
-    />
+    <>
+      <SlideEditorShell
+        sections={sections}
+        activeSectionId={activeSectionId}
+        onSectionChange={setActiveSectionId}
+        onAddSection={addSection}
+        currentInputs={{}}
+        topbar={topbar}
+        rightPanel={
+          activeSection ? (
+            <DesignerPanel
+              key={activeSection.id}
+              section={activeSection}
+              accentColor={accentColors[template.accent] || '#7c3aed'}
+              orgId={orgId}
+              projectId={template?.project_id}
+              defaultTab={sectionTabs[activeSection.id] || 'design'}
+              onTabChange={(tab) => setSectionTabs(prev => ({ ...prev, [activeSection.id]: tab }))}
+              onSlideHtmlChange={(html) => handleSlideHtmlChange(activeSection.id, html)}
+              onSaved={() => handleSaved(activeSection.id)}
+            />
+          ) : (
+            <div style={{ padding: 20, color: t.textMuted, fontSize: 12, lineHeight: 1.6 }}>
+              Натисни "+" зліва щоб додати першу секцію.
+            </div>
+          )
+        }
+      />
+      {showSkills && orgId && template?.project_id && (
+        <SkillsPanel
+          orgId={orgId}
+          projectId={template.project_id}
+          presentationId={null}
+          onClose={() => setShowSkills(false)}
+        />
+      )}
+    </>
   );
 }
 
