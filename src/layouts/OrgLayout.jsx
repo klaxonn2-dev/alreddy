@@ -3,7 +3,7 @@ import { useState, useEffect, useLayoutEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
-import { FolderKanban, Users, CreditCard, Settings } from 'lucide-react';
+import { Folder, Users, CreditCard, Gear, Lightning } from '@phosphor-icons/react';
 
 export default function OrgLayout() {
   const { orgSlug } = useParams();
@@ -17,6 +17,7 @@ export default function OrgLayout() {
   const onMembers     = location.pathname === `/app/${orgSlug}/members`;
   const onBilling     = location.pathname === `/app/${orgSlug}/billing`;
   const onOrgSettings = location.pathname === `/app/${orgSlug}/settings`;
+  const onSkills      = location.pathname === `/app/${orgSlug}/skills`;
 
   useEffect(() => {
     if (!orgSlug) return;
@@ -50,25 +51,31 @@ export default function OrgLayout() {
         <div style={{ flex: 1 }}>
           <SidebarItem
             label="Projects"
-            icon={<FolderKanban size={15} />}
-            active={!onMembers && !onBilling && !onOrgSettings}
+            icon={<Folder size={15} weight="bold" />}
+            active={!onMembers && !onBilling && !onOrgSettings && !onSkills}
             onClick={() => navigate(`/app/${orgSlug}`)}
           />
           <SidebarItem
             label="Team"
-            icon={<Users size={15} />}
+            icon={<Users size={15} weight="bold" />}
             active={onMembers}
             onClick={() => navigate(`/app/${orgSlug}/members`)}
           />
           <SidebarItem
+            label="Skills"
+            icon={<Lightning size={15} weight="bold" />}
+            active={onSkills}
+            onClick={() => navigate(`/app/${orgSlug}/skills`)}
+          />
+          <SidebarItem
             label="Billing"
-            icon={<CreditCard size={15} />}
+            icon={<CreditCard size={15} weight="bold" />}
             active={onBilling}
             onClick={() => navigate(`/app/${orgSlug}/billing`)}
           />
           <SidebarItem
             label="Organization settings"
-            icon={<Settings size={15} />}
+            icon={<Gear size={15} weight="bold" />}
             active={onOrgSettings}
             onClick={() => navigate(`/app/${orgSlug}/settings`)}
           />

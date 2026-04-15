@@ -24,6 +24,8 @@ import CreateDeckPage       from './pages/CreateDeckPage';
 import CreateTemplatePage   from './pages/CreateTemplatePage';
 import BillingPage          from './pages/BillingPage';
 import DesignSystemPage     from './pages/DesignSystemPage';
+import ServiceSkillsPage   from './pages/ServiceSkillsPage';
+import SkillsPage          from './pages/SkillsPage';
 import TemplateBuilder     from './pages/TemplateBuilder';
 import TemplateFillPage    from './pages/TemplateFillPage';
 import TemplatePreviewPage from './pages/TemplatePreviewPage';
@@ -81,15 +83,18 @@ export default function App() {
               <Route path="/app/:orgSlug/:projectSlug/presentations/:presentationId" element={<PresentationFillPage />} />
 
               <Route element={<AppShell />}>
-                <Route path="/app/dev/design-system" element={<DesignSystemPage />} />
+                <Route path="/app/dev/design-system"   element={<DesignSystemPage />} />
+                <Route path="/app/dev/service-skills" element={<ServiceSkillsPage />} />
                 <Route path="/app/:orgSlug" element={<OrgLayout />}>
                   <Route index           element={<OrgDashboard />} />
                   <Route path="members"  element={<OrgMembers />} />
+                  <Route path="skills"   element={<SkillsPage />} />
                   <Route path="billing"  element={<BillingPage />} />
                   <Route path="settings" element={<OrgSettings />} />
                 </Route>
                 <Route path="/app/:orgSlug/:projectSlug" element={<ProjectLayout />}>
                   <Route index           element={<ProjectView />} />
+                  <Route path="skills"   element={<SkillsPage />} />
                   <Route path="settings" element={<ProjectSettings />} />
                   <Route path="create"   element={<CreateDeckPage />} />
                   <Route path="create-template" element={<CreateTemplatePage />} />

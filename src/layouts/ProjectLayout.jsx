@@ -1,7 +1,7 @@
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useState, useLayoutEffect } from 'react';
 import { t } from '../tokens';
-import { Layers, Settings } from 'lucide-react';
+import { SquaresFour, Gear, Lightning } from '@phosphor-icons/react';
 
 export default function ProjectLayout() {
   const { orgSlug, projectSlug } = useParams();
@@ -9,6 +9,7 @@ export default function ProjectLayout() {
   const location  = useLocation();
 
   const onSettings  = location.pathname === `/app/${orgSlug}/${projectSlug}/settings`;
+  const onSkills    = location.pathname === `/app/${orgSlug}/${projectSlug}/skills`;
   const onTemplate  = location.pathname.includes('/templates/');
 
   if (onTemplate) {
@@ -32,13 +33,19 @@ export default function ProjectLayout() {
       }}>
         <SidebarItem
           label="Decks"
-          icon={<Layers size={15} />}
-          active={!onSettings}
+          icon={<SquaresFour size={15} weight="bold" />}
+          active={!onSettings && !onSkills}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}`)}
         />
         <SidebarItem
+          label="Skills"
+          icon={<Lightning size={15} weight="bold" />}
+          active={onSkills}
+          onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/skills`)}
+        />
+        <SidebarItem
           label="Project settings"
-          icon={<Settings size={15} />}
+          icon={<Gear size={15} weight="bold" />}
           active={onSettings}
           onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/settings`)}
         />
