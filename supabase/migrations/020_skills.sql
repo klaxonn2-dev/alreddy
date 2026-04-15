@@ -15,22 +15,23 @@ CREATE INDEX idx_skills_level_owner ON skills(level, owner_id);
 
 ALTER TABLE skills ENABLE ROW LEVEL SECURITY;
 
--- Service skills: NO policies for authenticated users.
--- RLS is enabled but no policy = all rows blocked.
--- Service skills are only accessible via service_role in Edge Functions.
--- Admin access via app.admin_email setting (set separately via SQL).
+-- Service admins table — insert the admin's user_id after running this migration.
+-- INSERT INTO public.service_admins (user_id) SELECT id FROM auth.users WHERE email = 'your@email.com';
+CREATE TABLE IF NOT EXISTS public.service_admins (
+  user_id uuid PRIMARY KEY REFERENCES auth.users
+);
 
+-- Service skills: only users in service_admins can CRUD.
+-- All other authenticated users see nothing (RLS blocks them).
 CREATE POLICY "skills_service_admin" ON skills
   FOR ALL TO authenticated
   USING (
     level = 'service' AND
-    (SELECT email FROM auth.users WHERE id = auth.uid()) =
-      current_setting('app.admin_email', true)
+    auth.uid() IN (SELECT user_id FROM public.service_admins)
   )
   WITH CHECK (
     level = 'service' AND
-    (SELECT email FROM auth.users WHERE id = auth.uid()) =
-      current_setting('app.admin_email', true)
+    auth.uid() IN (SELECT user_id FROM public.service_admins)
   );
 
 -- Org skills: any org member can CRUD
