@@ -85,6 +85,8 @@ export default function GeneratedViewer() {
 
   const iframeRef = useRef(null);
   const containerRef = useRef(null);
+  const [slideWrapperEl, setSlideWrapperEl] = useState(null);
+  const [scale, setScale] = useState(1);
 
   // Fetch deck + slides
   useEffect(() => {
@@ -164,6 +166,17 @@ export default function GeneratedViewer() {
     return () => document.removeEventListener('fullscreenchange', handler);
   }, []);
 
+  // Scale iframe content to fit container — re-runs when the wrapper mounts after loading
+  useEffect(() => {
+    if (!slideWrapperEl) return;
+    const observer = new ResizeObserver(entries => {
+      const width = entries[0]?.contentRect.width;
+      if (width) setScale(width / 1440);
+    });
+    observer.observe(slideWrapperEl);
+    return () => observer.disconnect();
+  }, [slideWrapperEl]);
+
   if (loading) return <LoadingScreen />;
   if (error) return <ErrorScreen message={error} onBack={() => navigate(-1)} />;
 
@@ -242,19 +255,25 @@ export default function GeneratedViewer() {
         padding: isFullscreen ? 0 : '24px',
         position: 'relative',
       }}>
-        <div style={{
-          width: '100%', maxWidth: isFullscreen ? '100%' : 'min(calc((100dvh - 52px - 48px) * 16/9), 100%)',
-          aspectRatio: '16/9',
-          position: 'relative',
-          borderRadius: isFullscreen ? 0 : 16,
-          overflow: 'hidden',
-          boxShadow: isFullscreen ? 'none' : '0 24px 80px rgba(0,0,0,0.7)',
-        }}>
+        <div
+          ref={setSlideWrapperEl}
+          style={{
+            width: '100%', maxWidth: isFullscreen ? '100%' : 'min(calc((100dvh - 52px - 48px) * 16/9), 100%)',
+            aspectRatio: '16/9',
+            position: 'relative',
+            borderRadius: isFullscreen ? 0 : 16,
+            overflow: 'hidden',
+            boxShadow: isFullscreen ? 'none' : '0 24px 80px rgba(0,0,0,0.7)',
+          }}
+        >
           <iframe
             ref={iframeRef}
             srcdoc={srcdoc}
             onLoad={handleIframeLoad}
-            style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
+            style={{
+              width: 1440, height: 810, border: 'none', display: 'block',
+              transform: `scale(${scale})`, transformOrigin: 'top left',
+            }}
             title={deck.title}
             sandbox="allow-scripts allow-same-origin"
           />
