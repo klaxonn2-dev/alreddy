@@ -4,6 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import { injectFills } from '../lib/injectFills';
 import { t } from '../tokens';
 
+const SLIDE_W = 1280;
+const SLIDE_H = 720;
+
+// Compute scale so 1280×720 slide content fits the canvas area.
+// Layout: topbar 48px, filmstrip 72px, right panel 280px, canvas padding 32px each side.
+function computeSlideScale() {
+  const topbar = 48, filmstrip = 72, rightPanel = 280, pad = 64;
+  const availW = window.innerWidth  - filmstrip - rightPanel - pad;
+  const availH = window.innerHeight - topbar - pad;
+  const containerW = Math.min(960, availW, availH * 16 / 9);
+  return containerW / SLIDE_W;
+}
+
 /**
  * Shared layout for template authoring and presentation filling.
  * Has no knowledge of roles — only layout.
@@ -30,6 +43,14 @@ export default function SlideEditorShell({
   const renderedHtml = activeSection?.slide_html
     ? injectFills(activeSection.slide_html, currentInputs)
     : '';
+
+  const [scale, setScale] = useState(() => computeSlideScale());
+
+  useEffect(() => {
+    const onResize = () => setScale(computeSlideScale());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <div style={{
@@ -127,12 +148,19 @@ export default function SlideEditorShell({
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {renderedHtml ? (
-              <iframe
-                sandbox=""
-                srcDoc={renderedHtml}
-                style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
-                title="Slide preview"
-              />
+              <div style={{ width: scale * SLIDE_W, height: scale * SLIDE_H, flexShrink: 0, overflow: 'hidden' }}>
+                <iframe
+                  sandbox=""
+                  srcDoc={renderedHtml}
+                  style={{
+                    width: SLIDE_W, height: SLIDE_H,
+                    border: 'none', display: 'block',
+                    transform: `scale(${scale})`,
+                    transformOrigin: 'top left',
+                  }}
+                  title="Slide preview"
+                />
+              </div>
             ) : (
               <p style={{ fontSize: 13, color: t.textMuted }}>Опиши слайд у чаті →</p>
             )}
