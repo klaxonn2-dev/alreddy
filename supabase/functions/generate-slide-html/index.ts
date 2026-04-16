@@ -1,4 +1,6 @@
 // supabase/functions/generate-slide-html/index.ts
+// IMPORTANT: deploy with --no-verify-jwt (project uses sb_publishable_* key, not a legacy JWT anon key)
+// npx supabase functions deploy generate-slide-html --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@^2';
 
 const corsHeaders = {
