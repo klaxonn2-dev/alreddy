@@ -1,5 +1,5 @@
 // src/components/SectionEditor.jsx
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { t } from '../tokens';
 import { injectFills } from '../lib/injectFills';
@@ -16,19 +16,6 @@ export default function SectionEditor({ section, accentColor, onSaved, projectId
   const [locked,      setLocked]      = useState(section.locked_elements || []);
   const [saveStatus,  setSaveStatus]  = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const previewRef  = useRef(null);
-  const [previewScale, setPreviewScale] = useState(1);
-
-  useEffect(() => {
-    const el = previewRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      setPreviewScale(entry.contentRect.width / 1280);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const handleHtmlUpdate = async (html, usage) => {
     setSlideHtml(html);
 
@@ -138,7 +125,7 @@ export default function SectionEditor({ section, accentColor, onSaved, projectId
           </div>
 
           {/* Slide preview with skeleton overlay */}
-          <div ref={previewRef} style={{
+          <div style={{
             background: '#090910', borderRadius: t.r.lg,
             border: `1px solid ${t.border}`, overflow: 'hidden',
             aspectRatio: '16/9', position: 'relative',
@@ -171,10 +158,8 @@ export default function SectionEditor({ section, accentColor, onSaved, projectId
                 sandbox=""
                 srcDoc={iframeSrc}
                 style={{
-                  position: 'absolute', top: 0, left: 0,
-                  width: 1280, height: 720, border: 'none',
-                  transformOrigin: 'top left',
-                  transform: `scale(${previewScale})`,
+                  width: '100%', height: '100%', border: 'none',
+                  display: 'block', pointerEvents: 'none',
                   opacity: isStreaming ? 0 : 1,
                   transition: 'opacity 250ms cubic-bezier(0.23,1,0.32,1)',
                 }}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../tokens';
+import Button from './Button';
+import DSInput from './Input';
 
 /**
  * ConfirmDeleteModal
@@ -48,93 +50,17 @@ export default function ConfirmDeleteModal({ title, name, description, busy, onC
           <span style={{ fontSize: 12, color: t.textSub }}>
             Type <strong style={{ color: t.text, fontFamily: 'monospace' }}>{name}</strong> to confirm
           </span>
-          <Input value={typed} onChange={setTyped} />
+          <DSInput value={typed} onChange={e => setTyped(e.target.value)} autoFocus spellCheck={false} />
         </label>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <GhostBtn onClick={onClose} disabled={busy}>Cancel</GhostBtn>
-          <DeleteBtn onClick={onConfirm} disabled={!matches || busy} busy={busy}>
-            Delete
-          </DeleteBtn>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="danger" onClick={onConfirm} disabled={!matches || busy} busy={busy}>
+            {busy ? 'Deleting…' : 'Delete'}
+          </Button>
         </div>
       </div>
     </>,
     document.body
-  );
-}
-
-function Input({ value, onChange }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <input
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      autoFocus
-      spellCheck={false}
-      style={{
-        background: t.surface2,
-        border: `1px solid ${focused ? '#f56565' : t.border}`,
-        borderRadius: t.r.md, padding: '9px 12px',
-        fontSize: 13, color: t.text, fontFamily: t.font, outline: 'none',
-        transition: t.trans,
-      }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-    />
-  );
-}
-
-function DeleteBtn({ children, onClick, disabled, busy }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 18px',
-        background: disabled ? t.surface3 : hov ? '#c53030' : '#f56565',
-        color: disabled ? t.textMuted : '#fff',
-        border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {busy ? 'Deleting…' : children}
-    </button>
-  );
-}
-
-function GhostBtn({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px',
-        background: hov ? t.surface2 : 'transparent',
-        color: t.textSub,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.lg,
-        fontSize: 13, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {children}
-    </button>
   );
 }

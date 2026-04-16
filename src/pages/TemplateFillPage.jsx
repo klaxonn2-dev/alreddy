@@ -79,7 +79,7 @@ export default function TemplateFillPage() {
           <button
             onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/templates/${templateSlug}/preview`)}
             style={{
-              padding: '9px 18px', background: t.accent, color: '#000',
+              padding: '9px 18px', background: t.accent, color: t.btnPrimaryText,
               border: 'none', borderRadius: t.r.lg, fontSize: 13,
               fontWeight: 600, fontFamily: t.font, cursor: 'pointer',
             }}

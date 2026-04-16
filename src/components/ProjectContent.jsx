@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
+import { PencilSimple, Sparkle, Plus } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 function formatDate(iso) {
   if (!iso) return '';
@@ -11,8 +13,10 @@ function formatDate(iso) {
 }
 
 /* ── Template card ─────────────────────────────────────────── */
-function TemplateCard({ template, onClick, delay = 0 }) {
+function TemplateCard({ template, onClick, onDelete, delay = 0 }) {
   const [revealed, setRevealed] = useState(false);
+  const [hov, setHov] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
   const cardRef = useRef(null);
   const color = accentColors[template.accent] || t.accent;
   const bg    = accentBg[template.accent]    || null;
@@ -35,60 +39,99 @@ function TemplateCard({ template, onClick, delay = 0 }) {
   return (
     <div
       ref={cardRef}
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
       style={{
-        display: 'flex', flexDirection: 'column',
-        textAlign: 'left',
-        background: t.surface1,
-        border: `1px solid ${t.border}`,
-        borderRadius: t.r['2xl'],
-        cursor: 'pointer', fontFamily: t.font,
+        position: 'relative',
         transform: `translateY(${revealed ? 0 : 12}px)`,
         opacity: revealed ? 1 : 0,
         transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}`,
         transitionDelay: revealed ? `${delay}ms` : '0ms',
       }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
     >
-      {/* Preview — 3D slide stack, top corners match card radius */}
-      <div style={{
-        height: 136,
-        background: previewGrad,
-        borderRadius: `${t.r['2xl']} ${t.r['2xl']} 0 0`,
-        overflow: 'hidden',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0,
-      }}>
-        <SlideStack color={color} />
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
+        style={{
+          display: 'flex', flexDirection: 'column',
+          textAlign: 'left',
+          background: t.surface1,
+          border: `1px solid ${hov ? t.borderHover : t.border}`,
+          borderRadius: t.r['2xl'],
+          cursor: 'pointer', fontFamily: t.font,
+          transition: 'border-color 200ms ease',
+        }}
+      >
+        {/* Preview — 3D slide stack, top corners match card radius */}
+        <div style={{
+          height: 136,
+          background: previewGrad,
+          borderRadius: `${t.r['2xl']} ${t.r['2xl']} 0 0`,
+          overflow: 'hidden',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+        }}>
+          <SlideStack color={color} />
+        </div>
+
+        {/* Content */}
+        <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {template.accent && (
+              <div style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                padding: '3px 8px',
+                background: bg || t.accentDim,
+                borderRadius: t.r.sm,
+                border: `1px solid ${color}1a`,
+              }}>
+                <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
+                <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                  {template.accent}
+                </span>
+              </div>
+            )}
+          </div>
+          <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: 0, letterSpacing: '-0.01em' }}>
+            {template.name}
+          </h3>
+          <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+            {formatDate(template.created_at)}
+          </p>
+        </div>
       </div>
 
-      {/* Content */}
-      <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {template.accent && (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              padding: '3px 8px',
-              background: bg || t.accentDim,
-              borderRadius: t.r.sm,
-              border: `1px solid ${color}1a`,
-            }}>
-              <div style={{ width: 4, height: 4, borderRadius: '50%', background: color }} />
-              <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                {template.accent}
-              </span>
-            </div>
-          )}
-        </div>
-        <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: 0, letterSpacing: '-0.01em' }}>
-          {template.name}
-        </h3>
-        <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-          {formatDate(template.created_at)}
-        </p>
-      </div>
+      {/* Three-dot button */}
+      <button
+        onClick={(e) => { e.stopPropagation(); setMenuPos({ x: e.clientX, y: e.clientY }); }}
+        style={{
+          position: 'absolute', top: 8, right: 8,
+          width: 26, height: 26,
+          background: 'rgba(0,0,0,0.45)',
+          border: 'none', borderRadius: t.r.md,
+          cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2.5,
+          opacity: hov ? 1 : 0,
+          transition: 'opacity 150ms ease',
+          backdropFilter: 'blur(4px)',
+          zIndex: 2,
+        }}
+      >
+        {[0, 1, 2].map(i => (
+          <div key={i} style={{ width: 3, height: 3, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
+        ))}
+      </button>
+
+      {menuPos && (
+        <CardContextMenu
+          pos={menuPos}
+          onClose={() => setMenuPos(null)}
+          onOpen={() => { onClick(); setMenuPos(null); }}
+          onDelete={onDelete ? () => { onDelete(); setMenuPos(null); } : null}
+        />
+      )}
     </div>
   );
 }
@@ -367,6 +410,57 @@ function ContextMenuItem({ children, onClick, danger }) {
   );
 }
 
+function CardContextMenu({ pos, onClose, onOpen, onDelete }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    function onPointerDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  const menuWidth = 140;
+  const menuHeight = onDelete ? 76 : 40;
+  const x = pos.x + menuWidth > window.innerWidth ? pos.x - menuWidth : pos.x;
+  const y = pos.y + menuHeight > window.innerHeight ? pos.y - menuHeight : pos.y;
+
+  return createPortal(
+    <div
+      ref={ref}
+      onClick={e => e.stopPropagation()}
+      style={{
+        position: 'fixed', top: y, left: x,
+        zIndex: 1000,
+        background: t.surface1,
+        border: `1px solid ${t.border}`,
+        borderRadius: t.r.xl,
+        padding: 4,
+        minWidth: menuWidth,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.28)',
+        fontFamily: t.font,
+      }}
+    >
+      <ContextMenuItem onClick={onOpen}>Open</ContextMenuItem>
+      {onDelete && (
+        <>
+          <div style={{ height: 1, background: t.border, margin: '3px 4px' }} />
+          <ContextMenuItem onClick={onDelete} danger>Delete</ContextMenuItem>
+        </>
+      )}
+    </div>,
+    document.body
+  );
+}
+
 /* ── Section header ────────────────────────────────────────── */
 function SectionHeader({ title, count, action }) {
   return (
@@ -418,7 +512,7 @@ function CtaButton({ children, onClick, primary, disabled, title }) {
         borderRadius: t.r.lg,
         fontSize: 13, fontWeight: 500, fontFamily: t.font,
         cursor: disabled ? 'not-allowed' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
+        transform: pressed && !disabled ? 'scale(0.99)' : 'scale(1)',
         transition: t.trans,
         display: 'flex', alignItems: 'center', gap: 6,
         opacity: disabled ? 0.5 : 1,
@@ -454,9 +548,10 @@ function SkeletonCard({ tall }) {
 }
 
 /* ── Presentation card ─────────────────────────────────────── */
-function PresentationCard({ presentation, onClick, delay = 0 }) {
+function PresentationCard({ presentation, onClick, onDelete, delay = 0 }) {
   const [revealed, setRevealed] = useState(false);
   const [hov, setHov] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
   const cardRef = useRef(null);
   const color = accentColors[presentation.templates?.accent] || t.accent;
 
@@ -476,61 +571,98 @@ function PresentationCard({ presentation, onClick, delay = 0 }) {
   return (
     <div
       ref={cardRef}
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
       style={{
-        display: 'flex', flexDirection: 'column',
-        background: t.surface1,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r['2xl'],
-        cursor: 'pointer', fontFamily: t.font,
+        position: 'relative',
         transform: `translateY(${revealed ? 0 : 12}px)`,
         opacity: revealed ? 1 : 0,
-        transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}, border-color 200ms ease`,
+        transition: `opacity 600ms ${t.ease}, transform 600ms ${t.ease}`,
         transitionDelay: revealed ? `${delay}ms` : '0ms',
-        overflow: 'hidden',
       }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
     >
-      {/* Color strip */}
-      <div style={{
-        height: 4,
-        background: `linear-gradient(90deg, ${color}80, ${color}20)`,
-        flexShrink: 0,
-      }} />
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => { if (e.key === 'Enter') onClick?.(); }}
+        style={{
+          display: 'flex', flexDirection: 'column',
+          background: t.surface1,
+          border: `1px solid ${hov ? t.borderHover : t.border}`,
+          borderRadius: t.r['2xl'],
+          cursor: 'pointer', fontFamily: t.font,
+          transition: 'border-color 200ms ease',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Color strip */}
+        <div style={{
+          height: 4,
+          background: `linear-gradient(90deg, ${color}80, ${color}20)`,
+          flexShrink: 0,
+        }} />
 
-      <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {/* Header row */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ flex: 1 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: '0 0 3px', letterSpacing: '-0.01em' }}>
-              {presentation.name}
-            </h3>
-            <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-              {presentation.templates?.name || 'Unknown template'}
-            </p>
+        <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Header row */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ flex: 1 }}>
+              <h3 style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: '0 0 3px', letterSpacing: '-0.01em' }}>
+                {presentation.name}
+              </h3>
+              <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+                {presentation.templates?.name || 'Unknown template'}
+              </p>
+            </div>
+            <span style={{
+              fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em',
+              padding: '2px 6px', borderRadius: t.r.sm, flexShrink: 0,
+              background: isAuto ? 'rgba(72,187,120,0.12)' : 'rgba(99,179,237,0.12)',
+              border: `1px solid ${isAuto ? 'rgba(72,187,120,0.25)' : 'rgba(99,179,237,0.25)'}`,
+              color: isAuto ? '#9ae6b4' : '#90cdf4',
+            }}>
+              {isAuto ? 'auto' : 'manual'}
+            </span>
           </div>
-          <span style={{
-            fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em',
-            padding: '2px 6px', borderRadius: t.r.sm, flexShrink: 0,
-            background: isAuto ? 'rgba(72,187,120,0.12)' : 'rgba(99,179,237,0.12)',
-            border: `1px solid ${isAuto ? 'rgba(72,187,120,0.25)' : 'rgba(99,179,237,0.25)'}`,
-            color: isAuto ? '#9ae6b4' : '#90cdf4',
-          }}>
-            {isAuto ? 'auto' : 'manual'}
-          </span>
-        </div>
 
-        {/* Date */}
-        {presentation.scheduled_for && (
-          <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
-            {new Date(presentation.scheduled_for).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-          </p>
-        )}
+          {/* Date */}
+          {presentation.scheduled_for && (
+            <p style={{ fontSize: 11, color: t.textMuted, margin: 0 }}>
+              {new Date(presentation.scheduled_for).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+            </p>
+          )}
+        </div>
       </div>
+
+      {/* Three-dot button */}
+      <button
+        onClick={(e) => { e.stopPropagation(); setMenuPos({ x: e.clientX, y: e.clientY }); }}
+        style={{
+          position: 'absolute', top: 12, right: 12,
+          width: 26, height: 26,
+          background: 'rgba(0,0,0,0.45)',
+          border: 'none', borderRadius: t.r.md,
+          cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2.5,
+          opacity: hov ? 1 : 0,
+          transition: 'opacity 150ms ease',
+          backdropFilter: 'blur(4px)',
+          zIndex: 2,
+        }}
+      >
+        {[0, 1, 2].map(i => (
+          <div key={i} style={{ width: 3, height: 3, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
+        ))}
+      </button>
+
+      {menuPos && (
+        <CardContextMenu
+          pos={menuPos}
+          onClose={() => setMenuPos(null)}
+          onOpen={() => { onClick(); setMenuPos(null); }}
+          onDelete={onDelete ? () => { onDelete(); setMenuPos(null); } : null}
+        />
+      )}
     </div>
   );
 }
@@ -540,7 +672,6 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
   const { user } = useAuth();
   const [templates, setTemplates] = useState([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
 
@@ -558,19 +689,26 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
       });
   }, [projectId]);
 
-  const handleCreate = async () => {
-    if (!name.trim() || !selectedTemplateId) return;
+  // Auto-create immediately when there is exactly one published template
+  useEffect(() => {
+    if (!loadingTemplates && templates.length === 1) {
+      doCreate(templates[0]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingTemplates]);
+
+  const doCreate = async (selectedTemplate) => {
     setBusy(true);
-    const selectedTemplate = templates.find(t => t.id === selectedTemplateId);
+    const name = `Presentation — ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
     const { data, error } = await supabase
       .from('presentations')
       .insert({
-        template_id: selectedTemplateId,
+        template_id: selectedTemplate.id,
         project_id: projectId,
-        name: name.trim(),
+        name,
         source: 'manual',
         created_by: user?.id ?? null,
-        template_version: selectedTemplate?.version || 1,
+        template_version: selectedTemplate.version || 1,
       })
       .select('id, name, source, scheduled_for, created_at, template_id, templates(name, accent)')
       .single();
@@ -578,13 +716,38 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
     if (!error && data) onCreated(data);
   };
 
+  const handleCreate = () => {
+    const tmpl = templates.find(tmpl => tmpl.id === selectedTemplateId);
+    if (tmpl) doCreate(tmpl);
+  };
+
+  // Single template: just show a creating state, auto-submit handled by effect
+  if (!loadingTemplates && templates.length === 1) {
+    return createPortal(
+      <>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.65)' }} />
+        <div style={{
+          position: 'fixed', top: '50%', left: '50%',
+          transform: 'translate(-50%, -50%)',
+          zIndex: 101, width: 280,
+          background: t.surface1, border: `1px solid ${t.border}`,
+          borderRadius: t.r['2xl'], padding: '24px',
+          fontFamily: t.font, color: t.textMuted, fontSize: 13, textAlign: 'center',
+        }}>
+          Creating presentation…
+        </div>
+      </>,
+      document.body
+    );
+  }
+
   return createPortal(
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.65)' }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%',
         transform: 'translate(-50%, -50%)',
-        zIndex: 101, width: 400,
+        zIndex: 101, width: 360,
         background: t.surface1, border: `1px solid ${t.border}`,
         borderRadius: t.r['2xl'], padding: '24px',
         fontFamily: t.font, display: 'flex', flexDirection: 'column', gap: 20,
@@ -599,6 +762,7 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
             <div style={{ fontSize: 12, color: t.textMuted }}>No published templates in this project yet.</div>
           ) : (
             <select
+              autoFocus
               value={selectedTemplateId}
               onChange={e => setSelectedTemplateId(e.target.value)}
               style={{
@@ -614,22 +778,6 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
           )}
         </label>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 12, color: t.textSub }}>Name</span>
-          <input
-            autoFocus
-            value={name}
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') handleCreate(); }}
-            placeholder="e.g. Weekly Update — Apr 14"
-            style={{
-              background: t.surface2, border: `1px solid ${t.border}`,
-              borderRadius: t.r.md, padding: '9px 12px',
-              fontSize: 13, color: t.text, fontFamily: t.font, outline: 'none',
-            }}
-          />
-        </label>
-
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button
             onClick={onClose}
@@ -643,14 +791,14 @@ function NewPresentationModal({ projectId, onClose, onCreated }) {
           </button>
           <button
             onClick={handleCreate}
-            disabled={!name.trim() || !selectedTemplateId || busy || loadingTemplates}
+            disabled={!selectedTemplateId || busy || loadingTemplates}
             style={{
               padding: '8px 18px',
-              background: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? t.surface3 : t.accent,
-              color: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? t.textMuted : t.btnPrimaryText,
+              background: (!selectedTemplateId || busy || loadingTemplates) ? t.surface3 : t.accent,
+              color: (!selectedTemplateId || busy || loadingTemplates) ? t.textMuted : t.btnPrimaryText,
               border: 'none', borderRadius: t.r.lg,
               fontSize: 13, fontWeight: 600, fontFamily: t.font,
-              cursor: (!name.trim() || !selectedTemplateId || busy || loadingTemplates) ? 'default' : 'pointer',
+              cursor: (!selectedTemplateId || busy || loadingTemplates) ? 'default' : 'pointer',
             }}
           >
             {busy ? 'Creating…' : 'Create'}
@@ -671,6 +819,8 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
   const [loading,    setLoading]    = useState(true);
   const [presentations, setPresentations] = useState([]);
   const [showNewPresModal, setShowNewPresModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'template'|'presentation', item }
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const fetchAll = useCallback(async () => {
     if (!projectId) return;
@@ -740,6 +890,22 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
     }
   }, []);
 
+  const handleDeleteTemplate = useCallback(async (tmpl) => {
+    setDeleteBusy(true);
+    const { error } = await supabase.from('templates').delete().eq('id', tmpl.id);
+    if (!error) setTemplates(prev => prev.filter(t => t.id !== tmpl.id));
+    setDeleteBusy(false);
+    setDeleteTarget(null);
+  }, []);
+
+  const handleDeletePresentation = useCallback(async (pres) => {
+    setDeleteBusy(true);
+    const { error } = await supabase.from('presentations').delete().eq('id', pres.id);
+    if (!error) setPresentations(prev => prev.filter(p => p.id !== pres.id));
+    setDeleteBusy(false);
+    setDeleteTarget(null);
+  }, []);
+
   const handleDuplicateDeck = useCallback(async (deck) => {
     const newSlug = `${deck.slug}-copy-${Date.now().toString(36)}`;
     const { data, error } = await supabase.from('decks').insert({
@@ -788,10 +954,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
               title={templatesFull ? `Free plan allows ${maxTemplates} template` : undefined}
               onClick={() => !templatesFull && navigate(`/app/${orgSlug}/${projectSlug}/create-template`)}
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
-                <path d="M4 6h4M6 4v4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-              </svg>
+              <PencilSimple size={13} weight="bold" />
               Generate template
             </CtaButton>
             <CtaButton
@@ -800,9 +963,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
               title={decksFull ? `Free plan allows ${maxDecks} decks` : undefined}
               onClick={() => !decksFull && navigate(`/app/${orgSlug}/${projectSlug}/create`)}
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M6 1L7 4.5L10.5 6L7 7L6 10.5L5 7L1.5 6L5 5L6 1Z" fill="currentColor"/>
-              </svg>
+              <Sparkle size={13} weight="bold" />
               Generate deck
             </CtaButton>
           </div>
@@ -835,6 +996,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
                   template={tmpl}
                   delay={i * 60}
                   onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/templates/${tmpl.slug}`)}
+                  onDelete={() => setDeleteTarget({ type: 'template', item: tmpl })}
                 />
               ))}
             </div>
@@ -848,9 +1010,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
             count={loading ? null : presentations.length}
             action={
               <CtaButton onClick={() => setShowNewPresModal(true)}>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+                <Plus size={13} weight="bold" />
                 New presentation
               </CtaButton>
             }
@@ -879,6 +1039,7 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
                   presentation={pres}
                   delay={i * 60}
                   onClick={() => navigate(`/app/${orgSlug}/${projectSlug}/presentations/${pres.id}`)}
+                  onDelete={() => setDeleteTarget({ type: 'presentation', item: pres })}
                 />
               ))}
             </div>
@@ -894,6 +1055,24 @@ export default function ProjectContent({ projectId, projectName, orgSlug, projec
               setShowNewPresModal(false);
               navigate(`/app/${orgSlug}/${projectSlug}/presentations/${pres.id}`);
             }}
+          />
+        )}
+
+        {deleteTarget && (
+          <ConfirmDeleteModal
+            title={deleteTarget.type === 'template' ? 'Delete template' : 'Delete presentation'}
+            name={deleteTarget.item.name}
+            description={
+              deleteTarget.type === 'template'
+                ? 'This will permanently delete the template and all its sections.'
+                : 'This will permanently delete the presentation and all its fill data.'
+            }
+            busy={deleteBusy}
+            onConfirm={() => {
+              if (deleteTarget.type === 'template') handleDeleteTemplate(deleteTarget.item);
+              else handleDeletePresentation(deleteTarget.item);
+            }}
+            onClose={() => !deleteBusy && setDeleteTarget(null)}
           />
         )}
 

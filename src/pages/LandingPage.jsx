@@ -25,7 +25,7 @@ export default function LandingPage() {
       fontFamily: t.font,
     }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <LogoMark size={36} />
+        <LogoMark size={36} onClick={() => navigate('/')} />
         <p style={{ fontSize: 15, color: t.textMuted, margin: 0 }}>
           Beautiful product presentations for your team.
         </p>
@@ -43,7 +43,7 @@ function GetStartedButton({ onClick }) {
       style={{
         padding: '10px 28px',
         background: t.accent,
-        color: '#000',
+        color: t.btnPrimaryText,
         border: 'none',
         borderRadius: t.r.lg,
         fontSize: 14,

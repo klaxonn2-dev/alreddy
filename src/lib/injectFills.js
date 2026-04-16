@@ -23,6 +23,19 @@ export function injectFills(slideHtml, inputs = {}) {
     doc.head.prepend(meta);
   }
 
+  // Viewport: tell the browser the slide is 1280px wide so it scales to fit the iframe
+  if (!doc.querySelector('meta[name="viewport"]')) {
+    const vp = doc.createElement('meta');
+    vp.name = 'viewport';
+    vp.content = 'width=1280, initial-scale=1';
+    doc.head.prepend(vp);
+  }
+
+  // Strip default body margin/padding and prevent scrollbars
+  const noScroll = doc.createElement('style');
+  noScroll.textContent = 'html,body{margin:0!important;padding:0!important;overflow:hidden!important;}';
+  doc.head.appendChild(noScroll);
+
   // Inject fill values into data-fill-key slots
   for (const [key, value] of Object.entries(inputs)) {
     if (!value) continue;

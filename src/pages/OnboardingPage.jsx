@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
 import UserMenu from '../components/UserMenu';
+import Button from '../components/Button';
+import Input from '../components/Input';
 
 function generateSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
@@ -104,21 +106,15 @@ export default function OnboardingPage() {
 
         {/* Input */}
         {step === 1 ? (
-          <OField
-            label="Organization name"
-            value={orgName}
-            onChange={setOrgName}
-            placeholder="Acme Inc."
-            autoFocus
-          />
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Organization name</span>
+            <Input value={orgName} onChange={e => setOrgName(e.target.value)} placeholder="Acme Inc." autoFocus />
+          </label>
         ) : (
-          <OField
-            label="Project name"
-            value={projectName}
-            onChange={setProjectName}
-            placeholder="My first project"
-            autoFocus
-          />
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Project name</span>
+            <Input value={projectName} onChange={e => setProjectName(e.target.value)} placeholder="My first project" autoFocus />
+          </label>
         )}
 
         {error && (
@@ -127,19 +123,17 @@ export default function OnboardingPage() {
 
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <GhostBtn onClick={() => navigate('/app')} disabled={busy}>Cancel</GhostBtn>
+          <Button variant="ghost" onClick={() => navigate('/app')} disabled={busy}>Cancel</Button>
           <div style={{ display: 'flex', gap: 8 }}>
             {step === 2 && (
-              <GhostBtn onClick={() => setStep(1)} disabled={busy}>Back</GhostBtn>
+              <Button variant="secondary" onClick={() => setStep(1)} disabled={busy}>Back</Button>
             )}
             {step === 1 ? (
-              <PrimaryBtn onClick={() => setStep(2)} disabled={!orgName.trim()}>
-                Next →
-              </PrimaryBtn>
+              <Button onClick={() => setStep(2)} disabled={!orgName.trim()}>Next →</Button>
             ) : (
-              <PrimaryBtn onClick={handleCreate} disabled={!projectName.trim() || busy}>
-                {busy ? 'Creating…' : 'Create workspace'}
-              </PrimaryBtn>
+              <Button onClick={handleCreate} disabled={!projectName.trim()} busy={busy}>
+                Create workspace
+              </Button>
             )}
           </div>
         </div>
@@ -148,81 +142,3 @@ export default function OnboardingPage() {
   );
 }
 
-function OField({ label, value, onChange, placeholder, autoFocus }) {
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>{label}</span>
-      <input
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        style={{
-          background: t.surface2, border: `1px solid ${t.border}`,
-          borderRadius: t.r.md, padding: '9px 12px',
-          fontSize: 14, color: t.text, fontFamily: t.font,
-          outline: 'none', width: '100%',
-        }}
-        onFocus={e => { e.target.style.borderColor = t.accent; }}
-        onBlur={e => { e.target.style.borderColor = t.border; }}
-      />
-    </label>
-  );
-}
-
-function PrimaryBtn({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '9px 20px',
-        background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
-        color: disabled ? t.textMuted : t.btnPrimaryText,
-        border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-
-
-function GhostBtn({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '9px 16px',
-        background: hov ? t.surface2 : 'transparent',
-        color: t.textSub,
-        border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.lg,
-        fontSize: 13, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {children}
-    </button>
-  );
-}

@@ -1,10 +1,23 @@
 // src/pages/DesignSystemPage.jsx
 import { useState } from 'react';
 import { t, accentColors } from '../tokens';
+import BoringAvatar from 'boring-avatars';
+
+/* ── Avatar — Boring Pixel ─────────────────────────────── */
+const BORING_COLORS = ['#0f0e0d', '#e8620a', '#f5a623', '#e8c890', '#f8f0e0'];
+const PixelAvatar = ({ name, size = 40 }) => (
+  <BoringAvatar size={size} name={name} variant="pixel" colors={BORING_COLORS} square={false} />
+);
+
+const CONCEPT_NAMES = ['Anna Koval', 'Dmytro Bondar', 'Sofia Melnyk', 'Ivan Petrenko', 'Olga Shevchenko', 'Roman Lysenko'];
 import { useTheme } from '../context/ThemeContext';
 import SegmentedControl from '../components/SegmentedControl';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import Toggle from '../components/Toggle';
+import Checkbox from '../components/Checkbox';
+import Radio from '../components/Radio';
+import Avatar from '../components/Avatar';
 import {
   House, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, CaretLeft, CaretRight,
   MagnifyingGlass, Plus, Minus, X, Check, PencilSimple, Trash, Copy, Download,
@@ -283,7 +296,7 @@ export default function DesignSystemPage() {
 
         {/* Accent palette */}
         <Section label="Accent palette (per-project)">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
             {Object.entries(accentColors).map(([name, hex]) => (
               <div key={name} style={{ borderRadius: 12, overflow: 'hidden', border: `1px solid ${t.border}` }}>
                 <div style={{ height: 72, background: hex }} />
@@ -478,6 +491,12 @@ function UIPreview() {
   const [inputErr, setInputErr] = useState('');
   const [iconWeight, setIconWeight] = useState('bold');
   const [iconSearch, setIconSearch] = useState('');
+  const [tog1, setTog1] = useState(true);
+  const [tog2, setTog2] = useState(false);
+  const [chk1, setChk1] = useState(true);
+  const [chk2, setChk2] = useState(false);
+  const [chk3, setChk3] = useState(false);
+  const [radio, setRadio] = useState('b');
 
   return (
     <div style={{ padding: '40px 80px 80px', fontFamily: t.font }}>
@@ -517,6 +536,25 @@ function UIPreview() {
               <Button variant="secondary"  leadingIcon={Upload}>Upload</Button>
               <Button variant="ghost"      leadingIcon={MagnifyingGlass}>Search</Button>
               <Button variant="danger"     leadingIcon={Trash}>Delete</Button>
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Icon only</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Button variant="primary"   leadingIcon={Plus} />
+              <Button variant="secondary" leadingIcon={Gear} />
+              <Button variant="ghost"     leadingIcon={MagnifyingGlass} />
+              <Button variant="danger"    leadingIcon={Trash} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Icon only — sizes</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <Button size="sm" variant="secondary" leadingIcon={Plus} />
+              <Button size="md" variant="secondary" leadingIcon={Plus} />
+              <Button size="lg" variant="secondary" leadingIcon={Plus} />
             </div>
           </div>
 
@@ -574,6 +612,135 @@ function UIPreview() {
             />
           </div>
 
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Toggle">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>On / Off</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Toggle checked={tog1} onChange={setTog1} />
+              <Toggle checked={tog2} onChange={setTog2} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Sizes</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Toggle checked={tog1} onChange={setTog1} size="sm" />
+              <Toggle checked={tog1} onChange={setTog1} size="md" />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Toggle checked={true}  disabled />
+              <Toggle checked={false} disabled />
+            </div>
+          </div>
+
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Checkbox">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Checked / Unchecked</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Checkbox checked={chk1} onChange={setChk1} />
+              <Checkbox checked={chk2} onChange={setChk2} />
+              <Checkbox checked={chk3} onChange={setChk3} indeterminate />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Checkbox checked={true}  disabled />
+              <Checkbox checked={false} disabled />
+            </div>
+          </div>
+
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Radio">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Group</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Radio checked={radio === 'a'} onChange={() => setRadio('a')} />
+              <Radio checked={radio === 'b'} onChange={() => setRadio('b')} />
+              <Radio checked={radio === 'c'} onChange={() => setRadio('c')} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Disabled</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Radio checked={true}  disabled />
+              <Radio checked={false} disabled />
+            </div>
+          </div>
+
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Avatar">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Sizes</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Avatar name="Maksym Lozianko" size="xs" />
+              <Avatar name="Maksym Lozianko" size="sm" />
+              <Avatar name="Maksym Lozianko" size="md" />
+              <Avatar name="Maksym Lozianko" size="lg" />
+              <Avatar name="Maksym Lozianko" size="xl" />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Initials colors</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <Avatar name="Anna Koval" />
+              <Avatar name="Dmytro Bondar" />
+              <Avatar name="Sofia Melnyk" />
+              <Avatar name="Ivan Petrenko" />
+              <Avatar name="Olga Shevchenko" />
+              <Avatar name="Roman Lysenko" />
+              <Avatar name="Kate Moroz" />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Status dot</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Avatar name="Anna Koval"    online={true}  />
+              <Avatar name="Dmytro Bondar" online={false} />
+              <Avatar name="Sofia Melnyk" online={true}  />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>Fallback</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <Avatar />
+              <Avatar name="Single" />
+            </div>
+          </div>
+
+        </div>
+      </PreviewSection>
+
+      <PreviewSection label="Avatar">
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {CONCEPT_NAMES.map(name => <PixelAvatar key={name} name={name} size={40} />)}
         </div>
       </PreviewSection>
 

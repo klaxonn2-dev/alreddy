@@ -4,6 +4,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import Button from '../components/Button';
+import Input from '../components/Input';
+import { Plus } from '@phosphor-icons/react';
 
 function generateSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'project';
@@ -91,7 +94,7 @@ export default function OrgDashboard() {
             Projects
           </h1>
         </div>
-        <NewProjectBtn onClick={() => setShowModal(true)} />
+        <Button leadingIcon={Plus} onClick={() => setShowModal(true)}>New project</Button>
       </div>
 
       {projects.length === 0 ? (
@@ -130,30 +133,6 @@ export default function OrgDashboard() {
   );
 }
 
-function NewProjectBtn({ onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px',
-        background: hov ? t.accentHover : t.accent,
-        color: t.btnPrimaryText, border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      + New project
-    </button>
-  );
-}
 
 function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
   const [name, setName] = useState('');
@@ -164,7 +143,7 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
   }, []);
-  const limit = org.plan_limits?.max_projects ?? 1;
+  const limit = org.plan_limits?.max_projects ?? 2;
   const atLimit = existingCount >= limit;
 
   const handleCreate = async () => {
@@ -217,19 +196,12 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
         ) : (
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 500, color: t.textSub }}>Project name</span>
-            <input
+            <Input
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="My new project"
               autoFocus
               onKeyDown={e => { if (e.key === 'Enter') handleCreate(); }}
-              style={{
-                background: t.surface2, border: `1px solid ${t.border}`,
-                borderRadius: t.r.md, padding: '9px 12px',
-                fontSize: 14, color: t.text, fontFamily: t.font, outline: 'none',
-              }}
-              onFocus={e => { e.target.style.borderColor = t.accent; }}
-              onBlur={e => { e.target.style.borderColor = t.border; }}
             />
           </label>
         )}
@@ -237,11 +209,9 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
         {error && <p style={{ fontSize: 12, color: '#f56565', margin: 0 }}>{error}</p>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <ModalGhostBtn onClick={onClose}>Cancel</ModalGhostBtn>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           {!atLimit && (
-            <ModalPrimaryBtn onClick={handleCreate} disabled={!name.trim() || busy}>
-              {busy ? 'Creating…' : 'Create'}
-            </ModalPrimaryBtn>
+            <Button onClick={handleCreate} disabled={!name.trim()} busy={busy}>Create</Button>
           )}
         </div>
       </div>
@@ -250,49 +220,6 @@ function NewProjectModal({ org, existingCount, user, onClose, onCreate }) {
   );
 }
 
-function ModalPrimaryBtn({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button onClick={onClick} disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 18px', background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
-        color: disabled ? t.textMuted : '#000', border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}>
-      {children}
-    </button>
-  );
-}
-
-function ModalGhostBtn({ children, onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px', background: hov ? t.surface2 : 'transparent',
-        color: t.textSub, border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.lg, fontSize: 13, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}>
-      {children}
-    </button>
-  );
-}
 
 function ProjectCard({ project, delay, onClick }) {
   const [hov, setHov] = useState(false);

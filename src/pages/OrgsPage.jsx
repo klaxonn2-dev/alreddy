@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
 import UserMenu from '../components/UserMenu';
+import Button from '../components/Button';
+import { Plus } from '@phosphor-icons/react';
 
 export default function OrgsPage() {
   const { user, signOut } = useAuth();
@@ -70,7 +72,7 @@ export default function OrgsPage() {
               <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', color: t.text, margin: 0 }}>
                 Your organizations
               </h1>
-              <NewOrgBtn onClick={() => navigate('/app/new')} />
+              <Button leadingIcon={Plus} onClick={() => navigate('/app/new')}>New organization</Button>
             </div>
 
             {orgs.length === 0 ? (
@@ -135,31 +137,6 @@ function OrgRow({ org, delay, onClick }) {
         </div>
       </div>
       <span style={{ fontSize: 16, color: t.textMuted }}>→</span>
-    </button>
-  );
-}
-
-function NewOrgBtn({ onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px',
-        background: hov ? t.accentHover : t.accent,
-        color: t.btnPrimaryText, border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      + New organization
     </button>
   );
 }

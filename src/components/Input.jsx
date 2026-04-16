@@ -21,6 +21,7 @@ export default function Input({
   error = false,
   disabled = false,
   type = 'text',
+  style: containerStyle,
   ...rest
 }) {
   const [focused, setFocused] = useState(false);
@@ -42,7 +43,7 @@ export default function Input({
   const LeadingIcon = leadingIcon;
 
   return (
-    <div style={{ position: 'relative', width: '100%' }}>
+    <div style={{ position: 'relative', width: '100%', ...containerStyle }}>
       {LeadingIcon && (
         <LeadingIcon
           size={16}

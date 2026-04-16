@@ -4,6 +4,9 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import Button from '../components/Button';
+import Input from '../components/Input';
+import { UserPlus } from '@phosphor-icons/react';
 
 export default function OrgMembers() {
   const { orgSlug } = useParams();
@@ -146,8 +149,8 @@ export default function OrgMembers() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <SearchInput value={search} onChange={setSearch} />
-          <InviteBtn onClick={() => setShowInvite(true)} atLimit={atLimit} />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search members…" style={{ width: 200 }} />
+          <Button leadingIcon={UserPlus} onClick={() => setShowInvite(true)} disabled={atLimit}>Invite</Button>
         </div>
       </div>
 
@@ -354,50 +357,6 @@ function RemoveBtn({ onClick }) {
   );
 }
 
-function SearchInput({ value, onChange }) {
-  return (
-    <input
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder="Search members…"
-      style={{
-        background: t.surface2, border: `1px solid ${t.border}`,
-        borderRadius: t.r.lg, padding: '7px 12px',
-        fontSize: 12, color: t.text, fontFamily: t.font, outline: 'none',
-        width: 200,
-      }}
-      onFocus={e => { e.target.style.borderColor = t.accent; }}
-      onBlur={e => { e.target.style.borderColor = t.border; }}
-    />
-  );
-}
-
-function InviteBtn({ onClick, atLimit }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px',
-        background: atLimit ? t.surface2 : hov ? t.accentHover : t.accent,
-        color: atLimit ? t.textMuted : '#000',
-        border: atLimit ? `1px solid ${t.border}` : 'none',
-        borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      + Invite
-    </button>
-  );
-}
 
 function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, onInviteSent }) {
   const [email, setEmail] = useState('');
@@ -506,22 +465,14 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <ModalGhostBtn onClick={onClose}>Close</ModalGhostBtn>
-              <ModalPrimaryBtn onClick={onClose} disabled={false}>Upgrade plan</ModalPrimaryBtn>
+              <Button variant="secondary" onClick={onClose}>Close</Button>
+              <Button onClick={onClose}>Upgrade plan</Button>
             </div>
           </>
         ) : !link ? (
           <>
             <ModalField label="Email address">
-              <input
-                type="email" value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="colleague@company.com"
-                autoFocus
-                style={inputStyle}
-                onFocus={e => { e.target.style.borderColor = t.accent; }}
-                onBlur={e => { e.target.style.borderColor = t.border; }}
-              />
+              <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="colleague@company.com" autoFocus />
             </ModalField>
 
             <ModalField label="Org role">
@@ -545,10 +496,8 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
             {error && <p style={{ fontSize: 12, color: '#f56565', margin: 0 }}>{error}</p>}
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
-              <ModalGhostBtn onClick={onClose}>Cancel</ModalGhostBtn>
-              <ModalPrimaryBtn onClick={handleInvite} disabled={!email.trim() || busy}>
-                {busy ? 'Creating…' : 'Generate invite link'}
-              </ModalPrimaryBtn>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button onClick={handleInvite} disabled={!email.trim()} busy={busy}>Generate invite link</Button>
             </div>
           </>
         ) : (
@@ -564,10 +513,8 @@ function InviteModal({ org, projects, user, memberCount, maxMembers, onClose, on
               {link}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <ModalGhostBtn onClick={onClose}>Close</ModalGhostBtn>
-              <ModalPrimaryBtn onClick={handleCopy} disabled={false}>
-                {copied ? 'Copied!' : 'Copy link'}
-              </ModalPrimaryBtn>
+              <Button variant="secondary" onClick={onClose}>Close</Button>
+              <Button onClick={handleCopy}>{copied ? 'Copied!' : 'Copy link'}</Button>
             </div>
           </>
         )}
@@ -593,46 +540,3 @@ function ModalField({ label, children }) {
   );
 }
 
-function ModalPrimaryBtn({ children, onClick, disabled }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button onClick={onClick} disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 18px', background: disabled ? t.surface3 : hov ? t.accentHover : t.accent,
-        color: disabled ? t.textMuted : '#000', border: 'none', borderRadius: t.r.lg,
-        fontSize: 13, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}>
-      {children}
-    </button>
-  );
-}
-
-function ModalGhostBtn({ children, onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '8px 16px', background: hov ? t.surface2 : 'transparent',
-        color: t.textSub, border: `1px solid ${hov ? t.borderHover : t.border}`,
-        borderRadius: t.r.lg, fontSize: 13, fontFamily: t.font,
-        cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}>
-      {children}
-    </button>
-  );
-}

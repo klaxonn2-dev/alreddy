@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
 import LogoMark from '../components/LogoMark';
+import Button from '../components/Button';
 
 export default function InvitePage() {
   const { token } = useParams();
@@ -85,7 +86,7 @@ export default function InvitePage() {
         padding: '36px 32px 32px',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24,
       }}>
-        <LogoMark size={24} />
+        <LogoMark size={24} onClick={() => navigate('/')} />
 
         {status === 'loading' && (
           <>
@@ -144,7 +145,9 @@ export default function InvitePage() {
               </p>
             </div>
 
-            <AcceptBtn onClick={handleAccept} busy={busy} />
+            <Button onClick={handleAccept} busy={busy} style={{ width: '100%', justifyContent: 'center' }}>
+              Accept invitation
+            </Button>
 
             <p style={{ fontSize: 11, color: t.textMuted, textAlign: 'center', margin: 0 }}>
               Accepting as <strong style={{ color: t.textSub }}>{user?.email}</strong>
@@ -163,59 +166,8 @@ function StatusCard({ title, body, action, onAction }) {
         <h2 style={{ fontSize: 18, fontWeight: 700, color: t.text, margin: '0 0 8px' }}>{title}</h2>
         <p style={{ fontSize: 13, color: t.textSub, margin: 0 }}>{body}</p>
       </div>
-      <ActionBtn onClick={onAction}>{action}</ActionBtn>
+      <Button variant="secondary" onClick={onAction}>{action}</Button>
     </div>
   );
 }
 
-function AcceptBtn({ onClick, busy }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      disabled={busy}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!busy) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        width: '100%', padding: '11px 0',
-        background: busy ? t.surface3 : hov ? t.accentHover : t.accent,
-        color: busy ? t.textMuted : '#000',
-        border: 'none', borderRadius: t.r.lg,
-        fontSize: 14, fontWeight: 600, fontFamily: t.font,
-        cursor: busy ? 'default' : 'pointer',
-        transform: pressed && !busy ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {busy ? 'Joining\u2026' : 'Accept invitation'}
-    </button>
-  );
-}
-
-function ActionBtn({ children, onClick }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        padding: '9px 20px',
-        background: hov ? t.surface3 : t.surface2,
-        color: t.text, border: `1px solid ${t.border}`,
-        borderRadius: t.r.lg, fontSize: 13, fontWeight: 500,
-        fontFamily: t.font, cursor: 'pointer',
-        transform: pressed ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-      }}
-    >
-      {children}
-    </button>
-  );
-}

@@ -4,6 +4,23 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../tokens';
+import Button from '../components/Button';
+import SegmentedControl from '../components/SegmentedControl';
+
+const BILLING_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  {
+    value: 'yearly',
+    label: (
+      <>
+        Yearly{' '}
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#4ade80', background: '#4ade8018', borderRadius: 4, padding: '1px 5px' }}>
+          −20%
+        </span>
+      </>
+    ),
+  },
+];
 
 const PLANS = [
   {
@@ -109,7 +126,7 @@ export default function BillingPage() {
   }, [orgSlug, user]);
 
   const plan   = org?.plan_limits?.plan ?? 'free';
-  const limits = org?.plan_limits || { max_projects: 1, max_members: 5, max_templates: 1, max_decks: 3 };
+  const limits = org?.plan_limits || { max_projects: 2, max_members: 5, max_templates: 1, max_decks: 3 };
   const currentPlanIdx = PLAN_ORDER.indexOf(plan);
 
   const AI_TOKEN_DEFAULTS = { free: 50000, pro: 500000, business: 2000000 };
@@ -166,35 +183,7 @@ export default function BillingPage() {
       {/* Billing toggle */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: 0 }}>Choose a plan</p>
-        <div style={{
-          display: 'flex', alignItems: 'center',
-          background: t.surface2, border: `1px solid ${t.border}`,
-          borderRadius: t.r.lg, padding: 3, gap: 2,
-        }}>
-          {['monthly', 'yearly'].map(b => (
-            <button
-              key={b}
-              onClick={() => setBilling(b)}
-              style={{
-                padding: '4px 12px',
-                background: billing === b ? t.surface3 : 'transparent',
-                border: 'none', borderRadius: t.r.md,
-                fontSize: 12, fontWeight: billing === b ? 600 : 400,
-                color: billing === b ? t.text : t.textMuted,
-                cursor: 'pointer', fontFamily: t.font, transition: t.trans,
-                display: 'flex', alignItems: 'center', gap: 5,
-              }}
-            >
-              {b === 'yearly' ? 'Yearly' : 'Monthly'}
-              {b === 'yearly' && (
-                <span style={{
-                  fontSize: 10, fontWeight: 700, color: '#4ade80',
-                  background: '#4ade8018', borderRadius: 4, padding: '1px 5px',
-                }}>−20%</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl options={BILLING_OPTIONS} value={billing} onChange={setBilling} />
       </div>
 
       {/* Plan cards */}
@@ -230,7 +219,6 @@ export default function BillingPage() {
 }
 
 function PlanCard({ plan, price, billing, isCurrent, isUpgrade, onSelect }) {
-  const [hov, setHov] = useState(false);
   const isRecommended = plan.recommended;
 
   return (
@@ -289,27 +277,14 @@ function PlanCard({ plan, price, billing, isCurrent, isUpgrade, onSelect }) {
         ))}
       </div>
 
-      <button
-        onClick={onSelect}
-        onMouseEnter={() => setHov(true)}
-        onMouseLeave={() => setHov(false)}
+      <Button
+        variant={isUpgrade ? 'primary' : 'secondary'}
         disabled={isCurrent || !isUpgrade}
-        style={{
-          padding: '8px 12px', width: '100%',
-          background: isCurrent
-            ? t.surface2
-            : isUpgrade
-              ? (hov ? t.accentHover : t.accent)
-              : t.surface2,
-          color: isCurrent ? t.textMuted : isUpgrade ? '#000' : t.textMuted,
-          border: 'none', borderRadius: t.r.md,
-          fontSize: 12, fontWeight: 600, fontFamily: t.font,
-          cursor: isCurrent || !isUpgrade ? 'default' : 'pointer',
-          transition: t.trans,
-        }}
+        onClick={onSelect}
+        style={{ width: '100%', justifyContent: 'center' }}
       >
         {isCurrent ? 'Current plan' : isUpgrade ? `Upgrade to ${plan.name}` : 'Downgrade'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -350,33 +325,8 @@ function UpgradeModal({ plan, billing, setBilling, onClose }) {
         </p>
 
         {/* Billing toggle */}
-        <div style={{
-          display: 'flex', background: t.surface2,
-          border: `1px solid ${t.border}`, borderRadius: t.r.lg,
-          padding: 3, gap: 2, marginBottom: 20,
-        }}>
-          {['monthly', 'yearly'].map(b => (
-            <button
-              key={b}
-              onClick={() => setBilling(b)}
-              style={{
-                flex: 1, padding: '6px 0',
-                background: billing === b ? t.surface3 : 'transparent',
-                border: 'none', borderRadius: t.r.md,
-                fontSize: 12, fontWeight: billing === b ? 600 : 400,
-                color: billing === b ? t.text : t.textMuted,
-                cursor: 'pointer', fontFamily: t.font, transition: t.trans,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-              }}
-            >
-              {b === 'yearly' ? 'Yearly' : 'Monthly'}
-              {b === 'yearly' && (
-                <span style={{ fontSize: 10, fontWeight: 700, color: '#4ade80', background: '#4ade8018', borderRadius: 4, padding: '1px 5px' }}>
-                  −20%
-                </span>
-              )}
-            </button>
-          ))}
+        <div style={{ marginBottom: 20 }}>
+          <SegmentedControl options={BILLING_OPTIONS} value={billing} onChange={setBilling} />
         </div>
 
         {/* Price */}
@@ -413,30 +363,12 @@ function UpgradeModal({ plan, billing, setBilling, onClose }) {
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={onClose}
-              style={{
-                flex: 1, padding: '9px 0',
-                background: 'transparent', color: t.textSub,
-                border: `1px solid ${t.border}`, borderRadius: t.r.md,
-                fontSize: 13, fontWeight: 500, fontFamily: t.font, cursor: 'pointer',
-                transition: t.trans,
-              }}
-            >
+            <Button variant="secondary" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>
               Cancel
-            </button>
-            <button
-              onClick={() => setShowComingSoon(true)}
-              style={{
-                flex: 2, padding: '9px 0',
-                background: t.accent, color: t.btnPrimaryText,
-                border: 'none', borderRadius: t.r.md,
-                fontSize: 13, fontWeight: 600, fontFamily: t.font, cursor: 'pointer',
-                transition: t.trans,
-              }}
-            >
+            </Button>
+            <Button onClick={() => setShowComingSoon(true)} style={{ flex: 2, justifyContent: 'center' }}>
               Continue to payment →
-            </button>
+            </Button>
           </div>
         )}
       </div>

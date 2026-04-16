@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { t, accentColors, accentBg } from '../tokens';
+import Button from '../components/Button';
 
-const ACCENTS = ['coral', 'lime', 'blue', 'violet', 'pink'];
+const ACCENTS = ['violet', 'sky', 'teal', 'lime', 'amber', 'rose', 'lavender', 'azure', 'mint', 'sage', 'honey', 'blush'];
 
 export default function CreateDeckPage() {
   const { orgSlug, projectSlug } = useParams();
@@ -146,13 +147,9 @@ export default function CreateDeckPage() {
             <p style={{ fontSize: 13, color: '#f56565', margin: 0 }}>{error}</p>
           )}
 
-          <GenerateBtn
-            onClick={handleGenerate}
-            disabled={!prompt.trim() || busy || !project}
-            busy={busy}
-            phase={phase}
-            accent={accent}
-          />
+          <Button onClick={handleGenerate} disabled={!prompt.trim() || !project} busy={busy}>
+            {busy ? (phase === 'building' ? 'Building slides…' : 'Thinking…') : 'Generate deck'}
+          </Button>
         </div>
     </div>
   );
@@ -189,64 +186,6 @@ function AccentSwatch({ name, active, disabled, onClick }) {
   );
 }
 
-function GenerateBtn({ onClick, disabled, busy, phase, accent }) {
-  const [hov, setHov] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const color = accentColors[accent];
-
-  const label = busy
-    ? phase === 'building' ? 'Building slides…' : 'Thinking…'
-    : 'Generate deck';
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => { setHov(false); setPressed(false); }}
-      onMouseDown={() => { if (!disabled) setPressed(true); }}
-      onMouseUp={() => setPressed(false)}
-      style={{
-        alignSelf: 'flex-start',
-        padding: '10px 20px',
-        background: disabled ? t.surface2 : hov ? `${color}cc` : color,
-        color: disabled ? t.textMuted : '#fff',
-        border: 'none', borderRadius: t.r.lg,
-        fontSize: 14, fontWeight: 600, fontFamily: t.font,
-        cursor: disabled ? 'default' : 'pointer',
-        transform: pressed && !disabled ? 'scale(0.97)' : 'scale(1)',
-        transition: t.trans,
-        display: 'flex', alignItems: 'center', gap: 8,
-      }}
-    >
-      {busy
-        ? <Spinner />
-        : (
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M7 1L8.5 5.5L13 7L8.5 8.5L7 13L5.5 8.5L1 7L5.5 5.5L7 1Z" fill="currentColor"/>
-          </svg>
-        )
-      }
-      {label}
-    </button>
-  );
-}
-
-function Spinner() {
-  return (
-    <>
-      <style>{`@keyframes cdp-spin { to { transform: rotate(360deg); } }`}</style>
-      <span style={{
-        width: 12, height: 12, borderRadius: '50%',
-        border: '1.5px solid rgba(255,255,255,0.3)',
-        borderTopColor: '#fff',
-        display: 'inline-block',
-        animation: 'cdp-spin 0.7s linear infinite',
-        flexShrink: 0,
-      }} />
-    </>
-  );
-}
 
 function BackBtn({ onClick }) {
   const [hov, setHov] = useState(false);

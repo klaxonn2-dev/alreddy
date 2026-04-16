@@ -22,8 +22,8 @@ function applyToDOM(mode) {
 }
 
 function applySchemeToDOM(scheme) {
-  if (scheme === 'neutral') {
-    document.documentElement.dataset.scheme = 'neutral';
+  if (scheme && scheme !== 'color') {
+    document.documentElement.dataset.scheme = scheme;
   } else {
     delete document.documentElement.dataset.scheme;
   }
