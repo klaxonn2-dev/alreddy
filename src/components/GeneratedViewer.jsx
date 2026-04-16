@@ -4,6 +4,15 @@ import { supabase } from '../lib/supabase';
 import { t } from '../tokens';
 import LogoMark from './LogoMark';
 
+// Compute iframe scale so 1440×810 content fits the viewer container.
+// Mirrors the container's maxWidth CSS: min(heightBased * 16/9, viewportWidth - padding).
+function computeScale(isFullscreen) {
+  if (isFullscreen) return Math.min(window.innerWidth / 1440, window.innerHeight / 810);
+  const topBar = 52, pad = 48;
+  const widthFromHeight = (window.innerHeight - topBar - pad) * 16 / 9;
+  return Math.min(widthFromHeight, window.innerWidth - pad) / 1440;
+}
+
 // Build a self-contained HTML document for the deck.
 // Loads slide-templates.js and slide-styles.css from the origin,
 // then renders all slides with keyboard-driven + postMessage navigation.
@@ -85,8 +94,7 @@ export default function GeneratedViewer() {
 
   const iframeRef = useRef(null);
   const containerRef = useRef(null);
-  const [slideWrapperEl, setSlideWrapperEl] = useState(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(() => computeScale(false));
 
   // Fetch deck + slides
   useEffect(() => {
@@ -166,16 +174,16 @@ export default function GeneratedViewer() {
     return () => document.removeEventListener('fullscreenchange', handler);
   }, []);
 
-  // Scale iframe content to fit container — re-runs when the wrapper mounts after loading
+  // Recompute scale on window resize and fullscreen toggle
   useEffect(() => {
-    if (!slideWrapperEl) return;
-    const observer = new ResizeObserver(entries => {
-      const width = entries[0]?.contentRect.width;
-      if (width) setScale(width / 1440);
-    });
-    observer.observe(slideWrapperEl);
-    return () => observer.disconnect();
-  }, [slideWrapperEl]);
+    const onResize = () => setScale(computeScale(isFullscreen));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    setScale(computeScale(isFullscreen));
+  }, [isFullscreen]);
 
   if (loading) return <LoadingScreen />;
   if (error) return <ErrorScreen message={error} onBack={() => navigate(-1)} />;
@@ -256,7 +264,6 @@ export default function GeneratedViewer() {
         position: 'relative',
       }}>
         <div
-          ref={setSlideWrapperEl}
           style={{
             width: '100%', maxWidth: isFullscreen ? '100%' : 'min(calc((100dvh - 52px - 48px) * 16/9), 100%)',
             aspectRatio: '16/9',
