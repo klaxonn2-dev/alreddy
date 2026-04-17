@@ -3,28 +3,9 @@
  * No network calls. Takes slide JSON, returns scores.
  */
 
-// ---------------------------------------------------------------------------
-// Slide type schemas — required fields per type
-// ---------------------------------------------------------------------------
-const REQUIRED_FIELDS: Record<string, string[]> = {
-  'title':                  ['heading'],
-  'section-divider-color':  ['heading'],
-  'section-divider-dark':   ['heading'],
-  'what-why':               ['tag', 'tag_color', 'heading', 'what', 'why'],
-  'results':                ['heading', 'control', 'treatment'],
-  'metric-grid':            ['heading', 'outcome', 'metrics'],
-  'feature-intro':          ['tag', 'tag_color', 'heading', 'description'],
-  'feature-flow':           ['heading', 'steps'],
-  'before-after':           ['heading', 'before', 'after'],
-  'okr':                    ['heading', 'items'],
-  'chart':                  ['heading', 'chart_type', 'data'],
-  'plans':                  ['heading', 'items'],
-  'team-grid':              ['heading', 'members'],
-  'closing':                [],
-  'limits':                 ['heading', 'tiers'],
-};
-
-const VALID_TYPES = new Set(Object.keys(REQUIRED_FIELDS));
+// REQUIRED_FIELDS is the shared source of truth — also used by _shared/slide-schema.ts
+// to build the discriminated union for EMIT_SLIDES_TOOL.
+import { REQUIRED_FIELDS, VALID_TYPES } from '../supabase/functions/_shared/slide-schema.ts';
 
 // ---------------------------------------------------------------------------
 // Anti-pattern lists (from DESIGN.md §8 + playbook)

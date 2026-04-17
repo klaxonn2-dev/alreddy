@@ -5,6 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@^2';
 import { safeFetch } from '../_shared/ssrf.ts';
 import { critiqueAndResolve } from '../_shared/critique.ts';
 import { logUsage } from '../_shared/usage.ts';
+import { buildSlideUnionSchema } from '../_shared/slide-schema.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -221,7 +222,7 @@ Rules:
 - Start with a section-divider slide to introduce the team`;
 
 // ---------------------------------------------------------------------------
-// emit_slides tool definition
+// emit_slides tool definition — discriminated union from _shared/slide-schema.ts
 // ---------------------------------------------------------------------------
 const EMIT_SLIDES_TOOL = {
   name: 'emit_slides',
@@ -230,27 +231,7 @@ const EMIT_SLIDES_TOOL = {
     type: 'object',
     required: ['slides'],
     properties: {
-      slides: {
-        type: 'array',
-        minItems: 1,
-        maxItems: 8,
-        items: {
-          type: 'object',
-          required: ['type', 'data'],
-          properties: {
-            type: {
-              type: 'string',
-              enum: [
-                'title', 'section-divider-color', 'section-divider-dark',
-                'what-why', 'results', 'metric-grid', 'feature-intro',
-                'feature-flow', 'before-after', 'okr', 'chart', 'plans',
-                'team-grid', 'closing', 'limits',
-              ],
-            },
-            data: { type: 'object' },
-          },
-        },
-      },
+      slides: buildSlideUnionSchema(),
     },
   },
 };
