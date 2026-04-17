@@ -1,0 +1,533 @@
+{
+  "summary": {
+    "run_date": "2026-04-17T13:44:58.518Z",
+    "branch": "quality/phase-a-evals",
+    "total_fixtures": 12,
+    "executed": 12,
+    "tier1_pass": 9,
+    "tier1_fail": 3,
+    "mean_latency_ms": 36029
+  },
+  "results": [
+    {
+      "fixture_id": "adversarial-empty-fields",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 2,
+      "latency_ms": 7751,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-color",
+            "feature-intro"
+          ],
+          "totalSlides": 2
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "adversarial-mixed-languages",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 4,
+      "latency_ms": 28203,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "feature-intro",
+            "what-why",
+            "plans"
+          ],
+          "totalSlides": 4
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "adversarial-url-only",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 4,
+      "latency_ms": 17714,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "what-why",
+            "feature-flow",
+            "closing"
+          ],
+          "totalSlides": 4
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 1,
+          "cited": 1,
+          "details": [
+            {
+              "url": "https://en.wikipedia.org/wiki/Online_dating_service",
+              "cited": true
+            }
+          ]
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "adversarial-very-long-input",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 5,
+      "latency_ms": 33553,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 0.8,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "before-after",
+            "metric-grid",
+            "what-why"
+          ],
+          "totalSlides": 5
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "deck-detailed-prompt",
+      "type": "generate-slides",
+      "error": null,
+      "slide_count": 9,
+      "latency_ms": 63575,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "title",
+            "what-why",
+            "feature-flow",
+            "metric-grid",
+            "results",
+            "before-after",
+            "chart",
+            "plans",
+            "closing"
+          ],
+          "totalSlides": 9
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "deck-medium-prompt",
+      "type": "generate-slides",
+      "error": null,
+      "slide_count": 10,
+      "latency_ms": 51143,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 0.9,
+          "uniqueTypes": [
+            "title",
+            "what-why",
+            "results",
+            "before-after",
+            "feature-flow",
+            "okr",
+            "section-divider-dark",
+            "plans",
+            "closing"
+          ],
+          "totalSlides": 10
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "deck-short-prompt",
+      "type": "generate-slides",
+      "error": null,
+      "slide_count": 10,
+      "latency_ms": 55909,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "title",
+            "okr",
+            "what-why",
+            "feature-flow",
+            "feature-intro",
+            "before-after",
+            "results",
+            "chart",
+            "plans",
+            "closing"
+          ],
+          "totalSlides": 10
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "happy-path-4section-fill",
+      "type": "generate-section-batch",
+      "error": null,
+      "slide_count": 13,
+      "latency_ms": 70531,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 0.69,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "title",
+            "section-divider-color",
+            "chart",
+            "results",
+            "metric-grid",
+            "feature-intro",
+            "okr",
+            "plans"
+          ],
+          "totalSlides": 13
+        },
+        "lengthSanity": {
+          "pass": false,
+          "slideCountOk": false,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": false
+      }
+    },
+    {
+      "fixture_id": "happy-path-5section-fill",
+      "type": "generate-section-batch",
+      "error": null,
+      "slide_count": 14,
+      "latency_ms": 67055,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 0.64,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "title",
+            "section-divider-color",
+            "metric-grid",
+            "feature-intro",
+            "before-after",
+            "feature-flow",
+            "plans",
+            "closing"
+          ],
+          "totalSlides": 14
+        },
+        "lengthSanity": {
+          "pass": false,
+          "slideCountOk": false,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": false
+      }
+    },
+    {
+      "fixture_id": "section-dynamic-ab-test",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 5,
+      "latency_ms": 18992,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-color",
+            "what-why",
+            "results",
+            "metric-grid",
+            "plans"
+          ],
+          "totalSlides": 5
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "section-dynamic-with-url",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 3,
+      "latency_ms": 10341,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 0,
+          "hits": []
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-color",
+            "feature-intro",
+            "feature-flow"
+          ],
+          "totalSlides": 3
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 0,
+          "checked": 1,
+          "cited": 0,
+          "details": [
+            {
+              "url": "https://en.wikipedia.org/wiki/Big_Five_personality_traits",
+              "cited": false
+            }
+          ]
+        },
+        "pass": true
+      }
+    },
+    {
+      "fixture_id": "section-static-team-intro",
+      "type": "generate-section",
+      "error": null,
+      "slide_count": 3,
+      "latency_ms": 7579,
+      "tier1": {
+        "schemaValidity": {
+          "score": 1,
+          "violations": []
+        },
+        "antiPatterns": {
+          "hitCount": 3,
+          "hits": [
+            {
+              "slideIndex": 1,
+              "field": "data.members[0].emoji",
+              "pattern": "emoji",
+              "snippet": "🎯"
+            },
+            {
+              "slideIndex": 1,
+              "field": "data.members[1].emoji",
+              "pattern": "emoji",
+              "snippet": "⚙️"
+            },
+            {
+              "slideIndex": 1,
+              "field": "data.members[2].emoji",
+              "pattern": "emoji",
+              "snippet": "📊"
+            }
+          ]
+        },
+        "structuralDiversity": {
+          "score": 1,
+          "uniqueTypes": [
+            "section-divider-dark",
+            "team-grid",
+            "feature-intro"
+          ],
+          "totalSlides": 3
+        },
+        "lengthSanity": {
+          "pass": true,
+          "slideCountOk": true,
+          "violations": []
+        },
+        "citationCoverage": {
+          "score": 1,
+          "checked": 0,
+          "cited": 0,
+          "details": []
+        },
+        "pass": false
+      }
+    }
+  ]
+}
