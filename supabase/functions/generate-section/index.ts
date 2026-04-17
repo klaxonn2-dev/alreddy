@@ -16,6 +16,13 @@ const supabase = createClient(
 const LLM_V2 = Deno.env.get('LLM_V2') === 'true';
 
 // ---------------------------------------------------------------------------
+// Phase C: cross-section style contract cache (5-minute TTL)
+// Deno persists module-level state across warm invocations.
+// ---------------------------------------------------------------------------
+type StyleCacheEntry = { contract: string; expiresAt: number };
+const styleContractCache = new Map<string, StyleCacheEntry>();
+const STYLE_CACHE_TTL_MS = 5 * 60 * 1000;
+
 // Slide type schemas (used in system prompt + tool definition)
 // ---------------------------------------------------------------------------
 const SLIDE_TYPES_DOC = `
@@ -340,6 +347,75 @@ async function safeFetch(rawUrl: string): Promise<string | null> {
 }
 
 // ---------------------------------------------------------------------------
+// Phase C: build style contract from sibling section fills
+// ---------------------------------------------------------------------------
+async function getOrBuildStyleContract(templateId: string, currentFillId: string): Promise<string> {
+  if (!templateId) return '';
+
+  // Check cache
+  const cached = styleContractCache.get(templateId);
+  if (cached && cached.expiresAt > Date.now()) return cached.contract;
+
+  // Query up to 3 ready sibling fills (different from current, ordered by fill order_index)
+  const { data: siblings } = await supabase
+    .from('section_fills')
+    .select(`
+      id, slides, order_index,
+      template_sections!inner (
+        order_index, template_id
+      )
+    `)
+    .neq('id', currentFillId)
+    .eq('status', 'ready')
+    .eq('template_sections.template_id', templateId)
+    .order('order_index', { ascending: true })
+    .limit(3);
+
+  if (!siblings?.length) return '';
+
+  // Extract stylistic signals from sibling slides
+  const allHeadings: string[] = [];
+  const allDescriptions: string[] = [];
+  const allTypes: string[] = [];
+  const allTagColors: string[] = [];
+
+  for (const sibling of siblings) {
+    const slides = (sibling.slides ?? []) as Array<{ type: string; data: Record<string, unknown> }>;
+    for (const slide of slides) {
+      allTypes.push(slide.type);
+      if (slide.data?.heading) allHeadings.push(slide.data.heading as string);
+      if (slide.data?.description) allDescriptions.push(slide.data.description as string);
+      if (slide.data?.subheading) allDescriptions.push(slide.data.subheading as string);
+      if (slide.data?.tag_color) allTagColors.push(slide.data.tag_color as string);
+    }
+  }
+
+  if (!allHeadings.length) return '';
+
+  // Summarise tone from headings (length distribution, capitalisation, punctuation style)
+  const avgHeadingLen = Math.round(allHeadings.reduce((s, h) => s + h.length, 0) / allHeadings.length);
+  const hasSentenceCase = allHeadings.some(h => /[a-z]/.test(h));
+  const toneDescriptor = avgHeadingLen <= 30 ? 'short punchy headings' : 'longer descriptive headings';
+  const caseDescriptor = hasSentenceCase ? 'sentence case' : 'title case';
+
+  // Most used tag color across siblings
+  const colorCounts = allTagColors.reduce((acc, c) => ({ ...acc, [c]: (acc[c] ?? 0) + 1 }), {} as Record<string, number>);
+  const dominantColor = Object.entries(colorCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+
+  // Sample headings (up to 4) for the model to pattern-match on
+  const sampleHeadings = allHeadings.slice(0, 4).map(h => `  - "${h}"`).join('\n');
+
+  const contract = `Voice: ${toneDescriptor}, ${caseDescriptor}, professional direct language (no marketing superlatives).
+${dominantColor ? `Dominant tag color used so far: ${dominantColor} — prefer to keep accent consistent unless the section type requires contrast.` : ''}
+Heading style samples from other sections (match this rhythm):
+${sampleHeadings}
+Existing headings in this deck (do NOT repeat them): ${allHeadings.join(' | ')}`;
+
+  styleContractCache.set(templateId, { contract, expiresAt: Date.now() + STYLE_CACHE_TTL_MS });
+  return contract;
+}
+
+// ---------------------------------------------------------------------------
 // V2: call Anthropic with thinking + tool use
 // ---------------------------------------------------------------------------
 type Slide = { type: string; data: unknown };
@@ -533,7 +609,7 @@ Deno.serve(async (req) => {
       template_sections!inner (
         ai_prompt, fields_definition,
         templates!inner (
-          team_configs, project_id
+          id, team_configs, project_id
         )
       )
     `)
@@ -586,15 +662,20 @@ Deno.serve(async (req) => {
       // V2 path: Sonnet + thinking + tool use + XML user message + URL fetch
       // -----------------------------------------------------------------------
 
-      // Fetch URL inputs in parallel
-      const urlFetches = new Map<string, string | null>();
+      // Phase C: fetch cross-section style contract + URL inputs in parallel
+      const templateId: string = (fill.template_sections as any).templates.id ?? '';
       const urlFields = fieldsDefinition.filter(f => f.type === 'url');
-      await Promise.all(urlFields.map(async (f) => {
-        const val = (fill.inputs as Record<string, string>)[f.key];
-        if (!val?.startsWith('https://')) return;
-        const content = await safeFetch(val);
-        urlFetches.set(f.key, content);
-      }));
+
+      const [styleContract, urlFetchPairs] = await Promise.all([
+        getOrBuildStyleContract(templateId, section_fill_id),
+        Promise.all(urlFields.map(async (f) => {
+          const val = (fill.inputs as Record<string, string>)[f.key];
+          const content = val?.startsWith('https://') ? await safeFetch(val) : null;
+          return [f.key, content] as [string, string | null];
+        })),
+      ]);
+
+      const urlFetches = new Map<string, string | null>(urlFetchPairs);
 
       // Build XML user message
       const fieldNodes = fieldsDefinition.map((f) => {
@@ -612,15 +693,20 @@ Deno.serve(async (req) => {
         return fieldTag;
       }).join('\n');
 
+      const priorStyleTag = styleContract
+        ? `<prior_sections_style>\n${styleContract}\n</prior_sections_style>\n`
+        : '';
+
       const userMessage = `<section_goal>${section.ai_prompt || 'Generate professional slides that clearly present this team\'s information.'}</section_goal>
 <team_context>${JSON.stringify({ name: fill.team_name, accent: (teamConfig as any).accent })}</team_context>
-<inputs>
+${priorStyleTag}<inputs>
 ${fieldNodes}
 </inputs>
 <constraints>
 Respond only by calling the emit_slides tool.
 Honor all rules in <anti_patterns>.
 Match the voice and specificity of <examples>.
+${styleContract ? 'Match the voice and heading rhythm described in <prior_sections_style>.' : ''}
 Generate 2–6 slides. Start with a section-divider.
 </constraints>`;
 
