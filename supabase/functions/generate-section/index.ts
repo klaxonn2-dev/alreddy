@@ -2,6 +2,7 @@
 // Phase B rewrite — quality improvements gated behind LLM_V2=true
 // Deploy: npx supabase functions deploy generate-section --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@^2';
+import { safeFetch } from '../_shared/ssrf.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -252,99 +253,8 @@ const EMIT_SLIDES_TOOL = {
 };
 
 // ---------------------------------------------------------------------------
-// SSRF-safe URL fetch
+// SSRF-safe URL fetch — implementation in ../_shared/ssrf.ts (imported above)
 // ---------------------------------------------------------------------------
-const PRIVATE_IP_PATTERNS = [
-  /^10\.\d+\.\d+\.\d+$/,
-  /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/,
-  /^192\.168\.\d+\.\d+$/,
-  /^127\.\d+\.\d+\.\d+$/,
-  /^169\.254\.\d+\.\d+$/,
-  /^::1$/,
-  /^fe80:/i,
-  /^fc00:/i,
-  /^fd[0-9a-f]{2}:/i,
-];
-
-const CLOUD_METADATA_IPS = new Set([
-  '169.254.169.254', // AWS/GCP/Azure metadata
-  '100.100.100.200', // Alibaba Cloud metadata
-]);
-
-function isPrivateOrMetadataHost(hostname: string): boolean {
-  if (
-    hostname === 'localhost' ||
-    hostname.endsWith('.local') ||
-    hostname.endsWith('.internal') ||
-    hostname.endsWith('.localhost')
-  ) return true;
-  if (CLOUD_METADATA_IPS.has(hostname)) return true;
-  for (const pattern of PRIVATE_IP_PATTERNS) {
-    if (pattern.test(hostname)) return true;
-  }
-  return false;
-}
-
-async function safeFetch(rawUrl: string): Promise<string | null> {
-  let parsed: URL;
-  try { parsed = new URL(rawUrl); } catch { return null; }
-
-  if (parsed.protocol !== 'https:') return null;
-  if (isPrivateOrMetadataHost(parsed.hostname)) return null;
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10_000);
-
-  try {
-    let response = await fetch(parsed.href, {
-      signal: controller.signal,
-      redirect: 'follow',
-      headers: { 'User-Agent': 'Hily-EvalBot/1.0' },
-    });
-
-    // Follow up to 2 redirects (fetch does this automatically; validate final URL)
-    const finalUrl = response.url;
-    try {
-      const finalParsed = new URL(finalUrl);
-      if (finalParsed.protocol !== 'https:' || isPrivateOrMetadataHost(finalParsed.hostname)) return null;
-    } catch { return null; }
-
-    const contentType = response.headers.get('content-type') ?? '';
-    const allowed = ['text/html', 'text/plain', 'application/xhtml+xml', 'application/pdf'];
-    if (!allowed.some(t => contentType.includes(t))) return null;
-
-    // 200 KB cap
-    const reader = response.body?.getReader();
-    if (!reader) return null;
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > 200_000) { reader.cancel(); break; }
-      chunks.push(value);
-    }
-
-    const raw = new TextDecoder().decode(
-      chunks.reduce((acc, c) => { const out = new Uint8Array(acc.length + c.length); out.set(acc); out.set(c, acc.length); return out; }, new Uint8Array(0))
-    );
-
-    // Strip HTML tags for plain text extraction
-    return raw
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s{3,}/g, ' ')
-      .trim()
-      .slice(0, 6000); // trim to ~6K chars for context efficiency
-
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Phase C: build style contract from sibling section fills
