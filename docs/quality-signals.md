@@ -4,6 +4,45 @@ How to monitor generation quality in production after the Phase A–E improvemen
 
 ---
 
+## How to test generation quality manually
+
+Two scenarios to verify V2 improvements in the live product:
+
+**1. Quick deck (generate-slides)**
+
+Open the "Create new deck" page and enter a prompt with specific metrics, e.g.:
+> "Product update for Hily Q2 2026. We shipped AI match explanations (+6.1% swipe rate), video intros (2.3x message rate), safety score badge (+31% matches). DAU 2.6M, ARR $4.2M."
+
+Expected V2 behaviour:
+- 8–12 slides, no emoji, no round fake numbers
+- Specific metrics from the prompt appear on slides (not invented ones)
+- Generation takes ~50–80s (normal — Sonnet + thinking)
+
+**2. Section fill (generate-section)**
+
+Open any template → fill in one section's fields → generate.
+
+Expected V2 behaviour:
+- Slide types match the content (not always the same generic layout)
+- No "Elevate", "Seamless", "John Doe", or "Acme Corp"
+- Generation takes ~20–40s
+
+**3. Edge function logs (if something looks wrong)**
+
+```bash
+npx supabase functions logs generate-section --project-ref pppfjhtsbhzdarcrlymt
+npx supabase functions logs generate-slides --project-ref pppfjhtsbhzdarcrlymt
+```
+
+**4. Automated eval (run any time)**
+
+```bash
+npm run eval          # tier-1 only, ~7 min, free
+npm run eval:judge    # tier-1 + tier-2 LLM judge, ~15 min, costs ~$0.50
+```
+
+---
+
 ## Edit-rate signal (passive, real-world)
 
 The best long-term signal is: **how much do users edit AI-generated slides?**
