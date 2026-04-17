@@ -1,0 +1,130 @@
+# Quality Signals — AI Generation
+
+How to monitor generation quality in production after the Phase A–E improvements ship.
+
+---
+
+## Edit-rate signal (passive, real-world)
+
+The best long-term signal is: **how much do users edit AI-generated slides?**
+
+A section fill that is accepted as-is has high AI quality. A fill where every slide gets edited has low quality.
+
+### Migration
+
+`025_generation_metadata.sql` adds two columns to the `slides` table:
+
+| Column | Type | Set by |
+|--------|------|--------|
+| `generated_at` | TIMESTAMPTZ | Trigger on INSERT (first creation) |
+| `last_edited_at` | TIMESTAMPTZ | Trigger on UPDATE when `data` JSONB changes |
+
+### Dashboard query
+
+Run this in the Supabase SQL editor to find sections with the highest edit rates:
+
+```sql
+-- Slide edit rate per deck (last 30 days)
+SELECT
+  d.title,
+  d.slug,
+  COUNT(s.id)                                        AS total_slides,
+  COUNT(s.last_edited_at)                            AS edited_slides,
+  ROUND(COUNT(s.last_edited_at)::numeric
+        / NULLIF(COUNT(s.id), 0) * 100, 1)           AS edit_rate_pct,
+  MIN(s.generated_at)                                AS first_generated
+FROM decks d
+JOIN slides s ON s.deck_id = d.id
+WHERE s.generated_at > now() - INTERVAL '30 days'
+GROUP BY d.id, d.title, d.slug
+ORDER BY edit_rate_pct DESC
+LIMIT 20;
+```
+
+**Interpretation:**
+- `edit_rate_pct > 60%` — generation quality is low for this deck type
+- `edit_rate_pct < 20%` — generation quality is high
+- Target after Phase B–E: mean edit rate drops below 30% within 2–3 weeks
+
+---
+
+## Eval runner (deterministic, run each commit)
+
+```bash
+# Set up evals/.env (see evals/.env.example)
+npm run eval
+```
+
+Writes `evals/results-YYYY-MM-DD.json` with tier-1 scores per fixture.
+
+**Tier-1 pass criteria:**
+- `schemaValidity = 1` — all slides have valid type and required fields
+- `antiPatterns.hitCount ≤ 1` per deck
+- `lengthSanity.pass = true` — correct slide count, headings ≤ 80 chars
+- `citationCoverage ≥ 0.8` for URL-input fixtures
+
+---
+
+## LLM-as-judge (expensive, run at phase boundaries)
+
+```bash
+npm run eval:judge   # requires ANTHROPIC_API_KEY in evals/.env
+```
+
+Uses `claude-opus-4-6` as judge per the rubric in `evals/judge-rubric.md`.
+
+**Phase B target means (across all fixtures):**
+| Dimension | Target |
+|-----------|--------|
+| narrative_coherence | ≥ 4.0 / 5 |
+| specificity | ≥ 4.0 / 5 |
+| internal_consistency | ≥ 4.0 / 5 |
+| citation_grounding | ≥ 4.0 / 5 |
+
+---
+
+## Activating the improvements
+
+All quality improvements are gated behind environment flags in Supabase Edge Function secrets:
+
+| Flag | Default | Effect |
+|------|---------|--------|
+| `LLM_V2=true` | not set (V1 active) | Enables Phase B–D improvements: Sonnet 4.6, thinking, tool use, anti-patterns, URL fetch, few-shot |
+| `LLM_REFINE=false` | `true` | Disables Phase E critique/resolve loop (emergency kill switch only) |
+
+**To activate:**
+```bash
+npx supabase secrets set LLM_V2=true --project-ref pppfjhtsbhzdarcrlymt
+```
+
+**To rollback:**
+```bash
+npx supabase secrets set LLM_V2=false --project-ref pppfjhtsbhzdarcrlymt
+```
+
+No redeploy needed — Deno reads secrets at request time.
+
+---
+
+## Cost expectations
+
+| Path | Cost / call | Latency p50 |
+|------|-------------|-------------|
+| V1 (Haiku, no changes) | ~$0.005 | ~5s |
+| V2 generate-section (Sonnet + thinking) | ~$0.05–0.08 | ~35s |
+| V2 generate-slides (outline + deck + critique) | ~$0.07–0.12 | ~50–80s |
+
+For an internal tool: ~$0.08/section fill is acceptable. If external users are added, revisit.
+
+---
+
+## Monitoring anti-pattern resolution (Phase E)
+
+Phase E logs violation counts. Check Supabase Edge Function logs for:
+
+```
+[Phase E] Critique found N violation(s)
+[Phase E] Violations resolved
+```
+
+After 2 weeks in production: if the mean is < 0.5 violations/deck at critique stage, Phase E is catching nothing new and the main generation prompt is doing the work. Phase E can be disabled with `LLM_REFINE=false`.
