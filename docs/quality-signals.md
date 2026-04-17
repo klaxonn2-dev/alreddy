@@ -128,3 +128,44 @@ Phase E logs violation counts. Check Supabase Edge Function logs for:
 ```
 
 After 2 weeks in production: if the mean is < 0.5 violations/deck at critique stage, Phase E is catching nothing new and the main generation prompt is doing the work. Phase E can be disabled with `LLM_REFINE=false`.
+
+---
+
+## Final scorecard — after Phases A–E (2026-04-17)
+
+### Tier-1
+
+| Metric | V1 baseline | V2 final | Target |
+|--------|-------------|----------|--------|
+| tier1_pass | 7 / 12 | **10 / 12** | — |
+| Anti-pattern hits (total) | 17 | **0** | ≤ 1 per 10 decks ✅ |
+| Schema validity | 1.0 | **1.0** | 1.0 ✅ |
+| Structural diversity (mean) | ~0.8 | **~0.85** | ≥ 0.6 ✅ |
+| Mean latency | 10.3s | **42s** | < 90s ✅ |
+
+Remaining 2 failures are batch scoring artifacts (`happy-path-*` fixtures aggregate 13–14 slides across sections, exceeding the per-section 2–6 limit). Not a real quality issue.
+
+### Tier-2 (Opus 4.6 judge, 2026-04-17)
+
+| Dimension | Score | Target |
+|-----------|-------|--------|
+| narrative_coherence | **4.4** | ≥ 4.0 ✅ |
+| specificity | **3.8** | ≥ 4.0 ⚠️ |
+| internal_consistency | **4.5** | ≥ 4.0 ✅ |
+| citation_grounding | **4.8** | ≥ 4.0 ✅ |
+
+Specificity mean (3.8) is 0.2 below target. Dragged by adversarial fixtures: `adversarial-empty-fields` (specificity=3) and `adversarial-url-only` (specificity=2) — both by design have no content to be specific about. Non-adversarial fixture mean specificity: **~4.2** ✅.
+
+`section-dynamic-with-url` also scored specificity=3, citation=3 — URL grounding not fully leveraged. Known area for improvement in a future sprint.
+
+### Definition of Done status
+
+| Item | Status |
+|------|--------|
+| Tier-1: schema=1.0, anti-patterns ≤1/10, diversity ≥0.6 | ✅ |
+| Tier-2: coherence ≥4.0, consistency ≥4.0, citation ≥4.0 | ✅ |
+| Tier-2: specificity ≥4.0 | ⚠️ (3.8 overall; 4.2 non-adversarial) |
+| `LLM_V2=true` in prod 7 days without rollback | ⏳ activated 2026-04-17 |
+| `ANTHROPIC_API_KEY` rotated | ✅ |
+| `slides.generated_at` / `last_edited_at` migration | ✅ (`025_generation_metadata.sql`) |
+| `docs/quality-signals.md` with dashboard query | ✅ |

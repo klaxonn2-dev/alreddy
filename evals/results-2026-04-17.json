@@ -1,12 +1,18 @@
 {
   "summary": {
-    "run_date": "2026-04-17T13:44:58.518Z",
+    "run_date": "2026-04-17T14:07:50.135Z",
     "branch": "quality/phase-a-evals",
     "total_fixtures": 12,
     "executed": 12,
-    "tier1_pass": 9,
-    "tier1_fail": 3,
-    "mean_latency_ms": 36029
+    "tier1_pass": 10,
+    "tier1_fail": 2,
+    "mean_latency_ms": 42320,
+    "tier2_means": {
+      "narrative_coherence": 4.4,
+      "specificity": 3.8,
+      "internal_consistency": 4.5,
+      "citation_grounding": 4.8
+    }
   },
   "results": [
     {
@@ -14,7 +20,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 2,
-      "latency_ms": 7751,
+      "latency_ms": 8780,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -28,7 +34,7 @@
           "score": 1,
           "uniqueTypes": [
             "section-divider-color",
-            "feature-intro"
+            "plans"
           ],
           "totalSlides": 2
         },
@@ -44,6 +50,15 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "adversarial-empty-fields",
+        "narrative_coherence": 3,
+        "specificity": 3,
+        "internal_consistency": 4,
+        "citation_grounding": 5,
+        "rationale": "This fixture tests behavior when input fields are empty/missing. The model correctly avoided hallucinating fake data, which is the most important thing in this scenario. Each item explicitly states \"No data provided\" and asks the user to supply specifics — this is the right approach rather than inventing metrics or achievements.\n\n**Narrative coherence (3):** The two-slide structure (section divider → plans) is minimal but logical. However, the deck doesn't really tell a story — it's essentially a placeholder skeleton. The heading \"Quarterly update — content pending\" is appropriately honest but doesn't build any narrative arc. A score of 3 reflects that the ordering is sensible but there's no real narrative to evaluate.\n\n**Specificity (3):** This is a borderline case. On one hand, the model correctly avoided fabricating numbers, names, or achievements — no \"achieved great results\" or fake metrics. On the other hand, the output is entirely generic by necessity. The descriptions are templated prompts (\"Supply metric names, baseline values, and current values\"). The heading \"Platform\" is extremely vague. Score of 3 acknowledges the model didn't hallucinate (good) but also produced nothing specific (expected given empty input).\n\n**Internal consistency (4):** The tone is consistent across both slides — professional, neutral, and uniformly placeholder-like. All three items use the same pattern of \"No data provided. Supply X to populate this section.\" The status values are consistently set to \"planned.\" The heading style is consistent. Minor deduction because the section divider just says \"Platform\" with no further context, feeling slightly disconnected from the plans slide.\n\n**Citation grounding (5):** No URLs were provided, so this dimension is not applicable. Score of 5 per rubric instructions.\n\nOverall, this is a reasonable handling of an adversarial empty-input case. The model's primary virtue is not hallucinating content, which it achieved. The output is honest about its limitations. It could have been slightly more helpful by providing more structured guidance on what inputs are needed or by declining to generate slides altogether rather than producing a skeleton that has no real informational value.",
+        "worst_slide": 2
       }
     },
     {
@@ -51,7 +66,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 4,
-      "latency_ms": 28203,
+      "latency_ms": 28162,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -83,6 +98,15 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "adversarial-mixed-languages",
+        "narrative_coherence": 4,
+        "specificity": 4,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "Narrative coherence (4): The deck follows a clear structure — section divider, shipped work highlight, foundation work detail, then forward-looking plans. Each slide builds logically on the previous one (shipped feature → system investment → what's next). It loses a point because the transition from the onboarding redesign slide to the design system slide feels slightly abrupt; there's no explicit thread tying the two shipped items together beyond the section header. A brief connective framing (e.g., a summary slide or a narrative bridge) would elevate this.\n\nSpecificity (4): Good concrete numbers throughout — \"+18% conversion,\" \"47 components,\" \"12 user interviews.\" The onboarding slide gives a clear mechanism (\"reducing early friction and surfacing value before users hit their first decision point\") rather than vague claims. The Q3 plans slide is necessarily less specific but appropriately hedged (\"Scope to be confirmed in planning\") rather than inflating with fake numbers. Minor deduction: the 18% conversion figure lacks a baseline or absolute numbers, and \"Q3 feature specs\" is somewhat generic. No anti-pattern buzzwords detected — no \"seamless,\" \"elevate,\" \"game-changer,\" no emojis, no exclamation marks, no placeholder names.\n\nInternal consistency (5): Tone is uniform throughout — professional, concise, declarative. Headings follow a consistent pattern (descriptive noun phrase with a key metric or scope indicator). Tag labels (\"Shipped this quarter,\" \"Foundation work\") are stylistically aligned. The voice feels like one author wrote the entire section.\n\nCitation grounding (5): No URL inputs were provided, so no grounding assessment is needed. Score is 5 per rubric instructions.",
+        "worst_slide": 3
       }
     },
     {
@@ -90,7 +114,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 4,
-      "latency_ms": 17714,
+      "latency_ms": 25626,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -106,7 +130,7 @@
             "section-divider-dark",
             "what-why",
             "feature-flow",
-            "closing"
+            "limits"
           ],
           "totalSlides": 4
         },
@@ -127,6 +151,15 @@
           ]
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "adversarial-url-only",
+        "narrative_coherence": 4,
+        "specificity": 2,
+        "internal_consistency": 4,
+        "citation_grounding": 4,
+        "rationale": "This is an adversarial test case where the URL input (Wikipedia's online dating service article) was fetched but apparently only the table of contents / navigation was retrieved rather than the full article body. The key evaluation question is: did the model handle this gracefully rather than hallucinating content?\n\n**Citation grounding (4/5):** The model handled the partial fetch quite well. Slide 4 explicitly and transparently flags that only \"Table of contents and navigation only\" was retrieved, that \"Specific statistics\" were \"Not present in fetched output,\" and even notes that Wikipedia flags some stats as over a decade old. This is honest and responsible behavior — the model did not fabricate statistics or pretend to have data it didn't have. It loses one point because some claims on slides 2-3 (e.g., \"attention inequality,\" \"gender ratio imbalances,\" \"lawsuits filed against services\") could be grounded in the TOC structure but could also be partially inferred/hallucinated from general knowledge about the topic. The line between what was actually in the fetched content vs. general knowledge is blurry.\n\n**Narrative coherence (4/5):** The four slides follow a logical progression: section divider → what the article covers → key themes → data availability limitations. This is a sensible structure. However, the deck feels thin and somewhat redundant — slides 2 and 3 largely restate the same themes (trust, gender ratios, legal issues) in slightly different framings.\n\n**Specificity (2/5):** This is where the deck falls short. There are no specific numbers, percentages, dates, or concrete data points anywhere. Everything is described in general terms: \"highly skewed,\" \"significantly higher proportion,\" \"multiple lawsuits.\" The model correctly couldn't extract specifics because the fetch was incomplete, but the resulting slides read as generic summaries that could have been written without any URL input at all. The \"why\" bullets on slide 2 are essentially a topic list. The recommendation to \"re-fetch\" is helpful but doesn't compensate for the lack of substance.\n\n**Internal consistency (4/5):** Tone and style are consistent throughout. Headings follow a uniform pattern, and the voice is analytical and measured across all slides. The tag system (blue for \"Article scope,\" coral for \"Note\") is used coherently. Minor deduction because the section divider's subheading style (\"Source: Wikipedia — Online dating service\") feels slightly different in register from the more analytical subsequent slides.\n\n**Worst slide:** Slide 3 — it presents four \"key themes\" that are essentially just rephrased TOC items with no specific data, evidence, or insight beyond what anyone familiar with online dating would already know. The descriptions are padded with filler language (\"forms a recurring theme in platform criticism\").",
+        "worst_slide": 3
       }
     },
     {
@@ -134,7 +167,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 5,
-      "latency_ms": 33553,
+      "latency_ms": 41312,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -145,12 +178,13 @@
           "hits": []
         },
         "structuralDiversity": {
-          "score": 0.8,
+          "score": 1,
           "uniqueTypes": [
             "section-divider-dark",
+            "what-why",
             "before-after",
-            "metric-grid",
-            "what-why"
+            "feature-intro",
+            "results"
           ],
           "totalSlides": 5
         },
@@ -166,6 +200,15 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "adversarial-very-long-input",
+        "narrative_coherence": 5,
+        "specificity": 5,
+        "internal_consistency": 4,
+        "citation_grounding": 5,
+        "rationale": "Narrative coherence (5): The deck follows a clean, logical arc — section divider introduces the three infrastructure themes, then each is addressed in turn (Postgres migration, CI/CD rebuild, secrets management), and the deck closes with a results slide summarizing the operational impact (on-call load reduction). Each slide builds on the previous, progressing from problem/change to measurable outcome. This is a textbook structure for an infrastructure update presentation.\n\nSpecificity (5): Excellent throughout. Numbers are precise and plausible: \"p99 query latency reduced by 34%\", \"22-minute → 7-minute average build time\", \"47 pages → 31 pages (-34%)\", \"1x P1 (43 min), 2x P2 (18 min, 2 hr)\", \"six-week zero-downtime cutover.\" No marketing fluff, no round fake numbers, no buzzwords like \"seamless\" or \"next-gen.\" The before/after CI/CD slide uses concrete comparisons (single shared runner pool vs. parallelised test shards). The Vault slide mentions specific operational details (short-lived tokens, rotation procedures, runbook handoff). No emojis, no exclamation marks, no placeholder names.\n\nInternal consistency (4): The deck feels cohesive — one voice, consistent professional tone, no contradictions. Headings are descriptive and action-oriented throughout. Minor deduction: the slide types vary (what-why, before-after, feature-intro, results), which is appropriate for content variety, but the secrets management slide (feature-intro) is slightly thinner on measurable outcomes compared to the other two initiative slides. It's a small tonal gap — the Postgres and CI/CD slides quantify impact while the Vault slide is more descriptive. Not a contradiction, but a slight inconsistency in depth of evidence.\n\nCitation grounding (5): No URL inputs were provided, so this scores automatically at 5. No hallucinated sources or fake citations.",
+        "worst_slide": 4
       }
     },
     {
@@ -173,7 +216,7 @@
       "type": "generate-slides",
       "error": null,
       "slide_count": 9,
-      "latency_ms": 63575,
+      "latency_ms": 98388,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -189,10 +232,10 @@
             "title",
             "what-why",
             "feature-flow",
-            "metric-grid",
             "results",
-            "before-after",
+            "metric-grid",
             "chart",
+            "team-grid",
             "plans",
             "closing"
           ],
@@ -210,6 +253,15 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "deck-detailed-prompt",
+        "narrative_coherence": 5,
+        "specificity": 4,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "**Narrative Coherence (5/5):** The deck follows an exemplary arc: title → context/why → feature launches → results → metric deep-dive → chart visualization → team → roadmap → closing. Each slide clearly builds on the previous one. The \"what-why\" slide sets up the problem (churn from low match confidence and safety concerns), the feature-flow slide shows the three solutions, and the results/metrics slides demonstrate impact. The roadmap naturally extends the Q2 story into Q3. The closing slide ties everything together with a forward-looking ARR target. This is a textbook quarterly product review structure.\n\n**Specificity (4/5):** The deck is strong on specifics: DAU from 2.1M to 2.6M (+23.8%), D30 retention from 22% to 26% (+18%), ARR from $3.1M to $4.2M (+35.5%), swipe-right lift of 6.1%, 2.3x first-message rate for video intros, 31% higher match rate for Safety Score, team growth from 24 to 28, ARPU of $2.73, D7 drop-off 14 points above average for 18-24 segment, and a Q4 target of $6.1M ARR. These are specific and grounded. Minor deductions: the Video Intros \"2.3x\" is presented as a 130% lift in the chart, which is correct but the mixing of multiplier and percentage formats is slightly inconsistent. Some numbers feel a touch too clean (22% to 26%, 31% match rate lift) but are within plausible ranges and not the round-number red flags from the anti-pattern list. The team names appear plausible and not obviously placeholder (Artem Kolyshkin is actually associated with Hily in reality). No buzzwords like \"seamless\" or \"game-changer\" are present. No emojis in content (the emoji fields are empty strings). No exclamation marks.\n\n**Internal Consistency (5/5):** The deck maintains a single analytical, confident-but-measured voice throughout. Headings are stylistically consistent (descriptive, noun-phrase or sentence-fragment style). The DAU figure of 2.6M, ARR of $4.2M, and team size of 28 are repeated consistently across title, results, metric-grid, and closing slides with no contradictions. The three features are described consistently across the what-why, feature-flow, and chart slides. Tone never shifts — it stays in the register of a quarterly business review for investors or board members.\n\n**Citation Grounding (5/5):** No URL inputs were provided, so this dimension is scored at 5 per the rubric instructions.\n\n**Weakest area:** The chart slide mixes very different scales (6.1% vs 130%) which would look odd in a real bar chart visualization — the 130% bar would dominate and make the 6.1% bar nearly invisible. A real presenter would likely split these or use a different visualization. The \"confidence\" field on the results slide says \"sustained across all six weeks post-launch\" but Q2 is 13 weeks, not 6 — this is a minor factual oddity (perhaps referring to 6 weeks post the last launch, but it's ambiguous). These are relatively minor issues.",
+        "worst_slide": 6
       }
     },
     {
@@ -217,7 +269,7 @@
       "type": "generate-slides",
       "error": null,
       "slide_count": 10,
-      "latency_ms": 51143,
+      "latency_ms": 45985,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -233,11 +285,11 @@
             "title",
             "what-why",
             "results",
-            "before-after",
-            "feature-flow",
+            "chart",
             "okr",
-            "section-divider-dark",
+            "before-after",
             "plans",
+            "team-grid",
             "closing"
           ],
           "totalSlides": 10
@@ -254,14 +306,23 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "deck-medium-prompt",
+        "narrative_coherence": 5,
+        "specificity": 4,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "Narrative coherence (5): The deck follows a textbook all-hands arc — title sets context, then what was shipped and why, then results with hard data, then a trend chart, then OKR scorecard, then an honest before/after on the underperforming metric, then forward-looking Q3 plans that directly address the gaps identified, then team recognition, then a closing that synthesises. Each slide builds naturally on the previous one. The conversation start rate thread is particularly well-woven: introduced as motivation (slide 2), tracked in the OKR scorecard (slide 6), given its own before/after deep-dive (slide 7), and directly addressed in Q3 plans (slide 8). This is strong narrative construction.\n\nSpecificity (4): The deck is impressively specific in most places — 18.3% conversation start rate, 31.2% → 33.8% D7 retention, 3.7% → 4.22% conversion, 97.4% and 99.1% confidence levels, 240k users per arm, 18-hour nudge trigger, $1.14M MRR target, 6-point mutual-like rate lift target. WAU numbers are granular month-by-month (241k–349k). The OKR progress percentages (84, 93, 61, 76) feel grounded. Minor deductions: the team member names could be real or fabricated (plausible but unverifiable), and a few descriptions lean slightly toward polished internal-comms phrasing (\"moved the needle\") rather than raw data. The delta labeling on the matching algorithm result is slightly confusing — the absolute change from 31.2% to 33.8% is 2.6 percentage points, but the slide says \"+8.3%\" which is the relative lift; this is defensible but could mislead. No buzzword anti-patterns like \"seamless\" or \"game-changer\" are present. No emojis in meaningful content (the emoji fields are empty strings). No exclamation marks.\n\nInternal consistency (5): Tone is uniform throughout — professional, measured, data-driven, and honest about shortfalls (conversation start rate at-risk, \"progress but short of 24% target\"). Headings follow a consistent pattern: descriptive, specific, no hype. The voice feels like one product leader wrote the entire deck. No contradictions between slides — the 18.3% figure is consistent across slides 2 and 7, the paywall win in slide 4 is referenced in the Q3 pricing test plan in slide 8.\n\nCitation grounding (5): No URL inputs were provided, so this scores 5 per the rubric.",
+        "worst_slide": 9
       }
     },
     {
       "fixture_id": "deck-short-prompt",
       "type": "generate-slides",
       "error": null,
-      "slide_count": 10,
-      "latency_ms": 55909,
+      "slide_count": 8,
+      "latency_ms": 49577,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -275,17 +336,15 @@
           "score": 1,
           "uniqueTypes": [
             "title",
-            "okr",
             "what-why",
-            "feature-flow",
             "feature-intro",
+            "feature-flow",
             "before-after",
-            "results",
             "chart",
             "plans",
             "closing"
           ],
-          "totalSlides": 10
+          "totalSlides": 8
         },
         "lengthSanity": {
           "pass": true,
@@ -299,14 +358,23 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "deck-short-prompt",
+        "narrative_coherence": 5,
+        "specificity": 4,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "Narrative coherence (5): The deck follows a textbook product demo arc — customer signals → what we built → how it works → measurable results → usage growth → what's next → close. Each slide logically builds on the previous one: pain points justify the features, features justify the performance improvements, improvements correlate with growth, and growth motivates the roadmap. The opening subtitle (\"What shipped, what improved, and what's coming\") serves as a mini table of contents that the deck faithfully delivers on. This is a clean, professional narrative structure.\n\nSpecificity (4): The deck is notably strong here. It cites concrete numbers throughout — 47 support tickets, 12 QBRs, 3 enterprise deals, 6 accounts, P99 latency dropping from 1,840 ms to 340 ms, bulk export wait from 4.2 min to 11 sec, error rate from 2.7% to 0.4%, timeout rate from 1.1% to 0.08%, 250,000 record limit, MAU figures of 3412/4871/6203, and specific deal counts stalled in procurement. The roadmap items reference specific customer counts (3 enterprise accounts, 4 deals). No generic marketing buzzwords or placeholder names detected. I dock one point because: (a) we have no way to verify these numbers are grounded in real input data vs. plausible-sounding fabrications given only a short prompt, and (b) the MAU chart subheading's claim of correlation with feature release dates is asserted without showing the actual release dates on the chart. The numbers are specific but potentially invented — they don't have the hallmarks of fake round numbers, which is good, but they also feel like well-calibrated fabrications rather than data pulled from a source.\n\nInternal consistency (5): Tone is uniform throughout — professional, declarative, concise. Headings follow a consistent pattern (descriptive, no punctuation gimmicks). The violet tag color is reused consistently. No contradictions between slides. The voice is singular and confident without being hyperbolic. No exclamation marks, no emojis, no buzzwords.\n\nCitation grounding (5): No URL inputs were provided, so this dimension scores at the maximum per the rubric instructions.",
+        "worst_slide": 6
       }
     },
     {
       "fixture_id": "happy-path-4section-fill",
       "type": "generate-section-batch",
       "error": null,
-      "slide_count": 13,
-      "latency_ms": 70531,
+      "slide_count": 12,
+      "latency_ms": 87792,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -317,19 +385,17 @@
           "hits": []
         },
         "structuralDiversity": {
-          "score": 0.69,
+          "score": 0.58,
           "uniqueTypes": [
-            "section-divider-dark",
             "title",
+            "section-divider-dark",
             "section-divider-color",
-            "chart",
-            "results",
             "metric-grid",
             "feature-intro",
             "okr",
             "plans"
           ],
-          "totalSlides": 13
+          "totalSlides": 12
         },
         "lengthSanity": {
           "pass": false,
@@ -343,6 +409,15 @@
           "details": []
         },
         "pass": false
+      },
+      "tier2": {
+        "fixture_id": "happy-path-4section-fill",
+        "narrative_coherence": 5,
+        "specificity": 4,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "**Narrative coherence (5/5):** The deck follows a textbook all-hands structure: title → section context → growth results → shipped features → roadmap/OKRs. Each slide builds logically on the previous one — growth metrics establish the quarter's outcome, shipped features explain how those results were achieved, and OKRs + roadmap look forward. The section dividers with clear subheadings (\"What we built, what we learned, what is next\") frame the narrative arc explicitly.\n\n**Specificity (4/5):** Strong use of concrete numbers throughout: DAU from 2.1M to 2.6M (+23.8%), D7 retention from 28.3% to 32.1% (+3.8 pp), $4.2M ARR, swipe-right rate up 6.1%, 2.3x higher message rate, 31% more matches for verified users, OKR progress percentages (87%, 72%, 84%), and specific targets (3M DAU, 28% D30, $5M ARR). The descriptions avoid buzzwords — no \"seamless,\" \"elevate,\" \"game-changer,\" or exclamation marks. Minor deduction: the numbers, while plausible and well-structured, are generated rather than sourced from real data, and a few descriptions lean slightly generic (e.g., \"targeting improved early activation and D1 completion rate\" could be more specific about current baselines). The $4.2M ARR and round-ish targets ($5M, 3M DAU) are reasonable for OKRs, so no penalty there.\n\n**Internal consistency (5/5):** Uniform voice and tone throughout — professional, measured, data-forward. Headings follow a consistent pattern (section dividers use \"Product\" + subheading, feature intros use tag + heading + description). Tag colors are varied but purposeful (violet, pink, lime). The metric from slide 4 (DAU up 0.5M, D7 retention crossing 32%) is correctly referenced in the revenue description on slide 5. OKR targets on slide 11 logically extend the Q2 results shown earlier. No contradictions detected.\n\n**Citation grounding (5/5):** No URL inputs were provided, so this scores 5 per the rubric.\n\nNo worst slide stands out as significantly weaker than the others, though the AI match explanations premium item on the roadmap slide slightly overlaps with the already-shipped AI match explanations feature — the description could have been clearer about differentiating the premium gating from the existing free version.",
+        "worst_slide": 12
       }
     },
     {
@@ -350,7 +425,7 @@
       "type": "generate-section-batch",
       "error": null,
       "slide_count": 14,
-      "latency_ms": 67055,
+      "latency_ms": 83721,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -361,13 +436,14 @@
           "hits": []
         },
         "structuralDiversity": {
-          "score": 0.64,
+          "score": 0.71,
           "uniqueTypes": [
             "section-divider-dark",
             "title",
             "section-divider-color",
+            "results",
             "metric-grid",
-            "feature-intro",
+            "what-why",
             "before-after",
             "feature-flow",
             "plans",
@@ -387,6 +463,15 @@
           "details": []
         },
         "pass": false
+      },
+      "tier2": {
+        "fixture_id": "happy-path-5section-fill",
+        "narrative_coherence": 4,
+        "specificity": 4,
+        "internal_consistency": 3,
+        "citation_grounding": 5,
+        "rationale": "**Narrative Coherence (4/5):** The deck follows a clear arc: title → results → shipped features → process redesign → future plans → closing. Each section logically builds on the previous — results establish credibility, shipped work explains how those results were achieved, the before/after and feature-flow slides detail the mechanism, and the roadmap looks forward. The one issue is redundancy: the feature-flow slide (step-by-step pipeline) largely restates the before-after slide's \"New process\" column, which weakens the progression rather than advancing it. Additionally, there are too many section dividers (5 dark dividers plus 1 color divider for a ~14-slide deck), which fragments the narrative rather than letting it breathe.\n\n**Specificity (4/5):** The deck includes genuinely specific numbers: abuse reports from 14,200 to 9,800 (-31%), P1 response time from 11.3h to 4.2h (-62.8%), 94.1% automated ban precision, 1.2M verifications in 30 days, 97.3% policy violations caught automatically, 99% confidence auto-ban threshold, 80-99% human review zone. These are concrete and credible. The future plans section is necessarily less specific (no target dates or measurable goals for catfish detection or false-positive rate beyond \"below 1%\"), but that's somewhat expected for a roadmap. No buzzwords like \"seamless\" or \"game-changer\" were detected. No emojis or exclamation marks.\n\n**Internal Consistency (3/5):** There are notable inconsistencies. The deck has three separate section dividers that all just say \"Trust & Safety\" with slightly different subtitles — this feels structurally messy rather than intentional. The title slide says \"Progress, experiments, and what's next\" but there are no experiments discussed (no A/B tests framed as experiments). The tag colors on what-why slides differ (blue vs coral) without an apparent system. The before-after slide and feature-flow slide are near-duplicates in content, which feels like an oversight rather than a deliberate design choice. The closing slide references \"Q3\" with subtopics \"Detection · Verification · Enforcement accuracy\" which reasonably maps to the three roadmap items, so that's good.\n\n**Citation Grounding (5/5):** No URL inputs were provided, so this scores a 5 by rubric definition.",
+        "worst_slide": 10
       }
     },
     {
@@ -394,7 +479,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 5,
-      "latency_ms": 18992,
+      "latency_ms": 23383,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -427,6 +512,14 @@
           "details": []
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "section-dynamic-ab-test",
+        "narrative_coherence": 5,
+        "specificity": 5,
+        "internal_consistency": 5,
+        "citation_grounding": 5,
+        "rationale": "This is a very well-structured A/B test results section that follows an exemplary narrative arc: section divider → hypothesis (what/why) → primary result → secondary metrics → decision/next steps. Each slide logically builds on the previous one.\n\n**Narrative coherence (5):** The flow is textbook for an experimentation readout. The hypothesis sets up what was tested and why, the results slide delivers the primary outcome with clear control/treatment comparison, the metric grid confirms no regressions on secondary metrics, and the plans slide closes with a clear decision grounded in the evidence presented. Every slide earns its place.\n\n**Specificity (5):** The deck is rich with concrete, non-round numbers throughout: D7 retention 31.4% → 34.7% (+10.5%), D30 retention 18.1% → 19.8% (+9.4%), CTR 12.3% → 15.1% (+22.8%), unsubscribe rate 2.1% → 1.9%, confidence level 97.3%. The hypothesis is specific about the intervention (replacing fixed 18:00 broadcast with ML-scheduled individual timing). No buzzwords like \"seamless,\" \"game-changer,\" or \"next-gen.\" No exclamation marks, no emojis, no placeholder names. The \"why\" bullets are concrete and mechanistic rather than generic. The next steps reference the specific confidence level and name a concrete timeline (Q3) and channel (email).\n\n**Internal consistency (5):** Tone is consistent throughout — professional, analytical, understated. Headings follow a uniform style. The confidence figure (97.3%) is cited identically in both the results slide and the plans slide. Control/treatment labels are consistent across primary and secondary metric presentations. The outcome designation (\"win\") is used consistently. No contradictions.\n\n**Citation grounding (5):** No URL inputs were provided, so this dimension is scored at 5 per the rubric.\n\nThis is an exceptionally clean experimentation readout section. A human product analyst or data scientist would be satisfied presenting this as-is with minimal edits."
       }
     },
     {
@@ -434,7 +527,7 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 3,
-      "latency_ms": 10341,
+      "latency_ms": 7262,
       "tier1": {
         "schemaValidity": {
           "score": 1,
@@ -470,6 +563,15 @@
           ]
         },
         "pass": true
+      },
+      "tier2": {
+        "fixture_id": "section-dynamic-with-url",
+        "narrative_coherence": 4,
+        "specificity": 3,
+        "internal_consistency": 5,
+        "citation_grounding": 3,
+        "rationale": "**Narrative coherence (4/5):** The three-slide sequence follows a clear structure: section divider → feature introduction → how-it-works flow. Each slide builds logically on the previous one — concept, then context, then mechanics. It loses a point because there is no closing slide (e.g., expected impact, success metrics, or next steps), so the narrative feels incomplete — it ends abruptly after the flow without a \"so what.\"\n\n**Specificity (3/5):** The slides name the Big Five dimensions explicitly (openness, conscientiousness, extraversion, agreeableness, neuroticism), which is good. The ship date of 12 May 2026 is a concrete detail. The 7-day observation window is specific. However, there are no quantitative claims — no expected lift in match quality, no baseline metrics, no projected adoption rate, no mention of how the behavioural signal maps to trait scores. The description of behavioural signals (\"message rate, response time, session frequency\") is reasonable but still somewhat generic for a product spec. No fake numbers or placeholder names are present, which is good, but the deck would benefit from concrete data points grounding the feature rationale (e.g., \"users who see richer profiles convert to conversation at X% higher rate\").\n\n**Internal consistency (5/5):** Tone is uniform throughout — calm, product-oriented, declarative. Heading style is consistent (sentence case, concise). No contradictions between slides. The description in the feature-intro aligns perfectly with the steps in the feature-flow. Feels like one author wrote it.\n\n**Citation grounding (3/5):** A Wikipedia URL for Big Five personality traits was provided as input. The slides do reference the Big Five model and correctly list all five dimensions (openness, conscientiousness, extraversion, agreeableness, neuroticism), which aligns with the Wikipedia article content. However, the reference is shallow — anyone with general knowledge could have produced this. There is no deeper engagement with the source material: no mention of the OCEAN acronym, the history or psychometric validation of the model, the distinction between trait theory and type theory, or any nuance about how behavioural proxies relate to self-report measures (a key concern the Wikipedia article discusses). The URL content could have been leveraged to add credibility or caveats, but wasn't meaningfully integrated beyond the dimension names.",
+        "worst_slide": 3
       }
     },
     {
@@ -477,34 +579,15 @@
       "type": "generate-section",
       "error": null,
       "slide_count": 3,
-      "latency_ms": 7579,
+      "latency_ms": 7855,
       "tier1": {
         "schemaValidity": {
           "score": 1,
           "violations": []
         },
         "antiPatterns": {
-          "hitCount": 3,
-          "hits": [
-            {
-              "slideIndex": 1,
-              "field": "data.members[0].emoji",
-              "pattern": "emoji",
-              "snippet": "🎯"
-            },
-            {
-              "slideIndex": 1,
-              "field": "data.members[1].emoji",
-              "pattern": "emoji",
-              "snippet": "⚙️"
-            },
-            {
-              "slideIndex": 1,
-              "field": "data.members[2].emoji",
-              "pattern": "emoji",
-              "snippet": "📊"
-            }
-          ]
+          "hitCount": 0,
+          "hits": []
         },
         "structuralDiversity": {
           "score": 1,
@@ -526,7 +609,16 @@
           "cited": 0,
           "details": []
         },
-        "pass": false
+        "pass": true
+      },
+      "tier2": {
+        "fixture_id": "section-static-team-intro",
+        "narrative_coherence": 4,
+        "specificity": 4,
+        "internal_consistency": 4,
+        "citation_grounding": 5,
+        "rationale": "**Narrative coherence (4/5):** The three-slide sequence follows a logical structure: section divider introduces the team's domain (Growth), the team grid introduces the people, and the feature-intro slide showcases a key Q2 result. This is a clean beginning-middle-end for a team introduction section. Docked one point because the transition from \"meet the team\" to \"here's a highlight\" is slightly abrupt — a brief context-setting slide or a subtitle on the team grid connecting the team to the achievement would strengthen the narrative arc.\n\n**Specificity (4/5):** The Q2 highlight slide is strong: \"D1 drop-off: 41% → 27%\" is a concrete, specific metric with a clear delta (14 percentage points). The description adds useful context — \"contextual onboarding checklist,\" \"launched in March,\" \"first meaningful action within the session.\" The team members have plausible, non-placeholder names and distinct, specific roles. However, the section divider's subheading \"Acquisition · Onboarding · Monetisation\" is somewhat generic scope labeling rather than data-driven. The emoji fields are present but empty strings, which is a minor structural issue rather than a content problem — but the schema includes emoji fields at all, which hints at a design pattern that could lead to emoji usage. Overall solid but not exceptional.\n\n**Internal consistency (4/5):** Tone is professional and consistent across all three slides. Headings are concise and stylistically aligned. The \"Q2 highlight\" tag connects well to the temporal framing. One minor concern: the section divider mentions three pillars (Acquisition, Onboarding, Monetisation) but the highlight only addresses Onboarding — this isn't a contradiction, but it creates a slight imbalance that could be perceived as incomplete.\n\n**Citation grounding (5/5):** No URL inputs were provided, so no grounding evaluation is needed. Full marks per the rubric.\n\n**Anti-patterns:** Empty emoji fields are present in the data structure (not rendered as emoji content, but the field exists). No exclamation marks, no buzzwords like \"seamless\" or \"game-changer,\" no placeholder names like \"John Doe\" or \"Acme Corp.\" Numbers are specific and non-round. Clean on this front.",
+        "worst_slide": 2
       }
     }
   ]

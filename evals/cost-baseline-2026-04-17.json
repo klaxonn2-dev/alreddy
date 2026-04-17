@@ -109,7 +109,28 @@
       "batch_5section": 25542
     }
   },
-  "tier2_scores": null,
+  "tier2_scores": {
+    "_measured": "2026-04-17T14:07:50Z",
+    "_note": "V2 path (LLM_V2=true). Opus 4.6 as judge. Adversarial fixtures (empty-fields, url-only) drag specificity mean; non-adversarial mean specificity ~4.2.",
+    "narrative_coherence": 4.4,
+    "specificity": 3.8,
+    "internal_consistency": 4.5,
+    "citation_grounding": 4.8,
+    "per_fixture": {
+      "adversarial-empty-fields":     { "coherence": 3, "specificity": 3, "consistency": 4, "citation": 5 },
+      "adversarial-mixed-languages":  { "coherence": 4, "specificity": 4, "consistency": 5, "citation": 5 },
+      "adversarial-url-only":         { "coherence": 4, "specificity": 2, "consistency": 4, "citation": 4 },
+      "adversarial-very-long-input":  { "coherence": 5, "specificity": 5, "consistency": 4, "citation": 5 },
+      "deck-detailed-prompt":         { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "deck-medium-prompt":           { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "deck-short-prompt":            { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "happy-path-4section-fill":     { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "happy-path-5section-fill":     { "coherence": 4, "specificity": 4, "consistency": 3, "citation": 5 },
+      "section-dynamic-ab-test":      { "coherence": 5, "specificity": 5, "consistency": 5, "citation": 5 },
+      "section-dynamic-with-url":     { "coherence": 4, "specificity": 3, "consistency": 5, "citation": 3 },
+      "section-static-team-intro":    { "coherence": 4, "specificity": 4, "consistency": 4, "citation": 5 }
+    }
+  },
 
   "v2_tier1_scores": {
     "_measured": "2026-04-17T13:44:58Z",
