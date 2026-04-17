@@ -126,7 +126,7 @@ export default function BillingPage() {
   }, [orgSlug, user]);
 
   const plan   = org?.plan_limits?.plan ?? 'free';
-  const limits = org?.plan_limits || { max_projects: 2, max_members: 5, max_templates: 1, max_decks: 3 };
+  const limits = org?.plan_limits || { max_projects: 2, max_members: 5, max_templates: -1, max_decks: -1 };
   const currentPlanIdx = PLAN_ORDER.indexOf(plan);
 
   const AI_TOKEN_DEFAULTS = { free: 50000, pro: 500000, business: 2000000 };
