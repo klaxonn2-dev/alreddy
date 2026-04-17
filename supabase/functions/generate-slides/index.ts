@@ -51,7 +51,7 @@ Available slide types and required data schemas:
 "okr"                   → { "heading": string, "items": [{ "title": string, "value": number (0–100), "status": "on-track"|"at-risk"|"behind" }] }
 "chart"                 → { "heading": string, "subheading"?: string, "chart_type": "bar", "data": [{ "label": string, "value": number, "highlight"?: boolean }] }
 "plans"                 → { "heading": string, "items": [{ "title": string, "description": string, "status": "planned"|"in-progress" }] }
-"team-grid"             → { "heading": string, "members": [{ "name": string, "role": string, "emoji": "" }] }  // emoji MUST be empty string — never populate with actual emoji characters
+"team-grid"             → { "heading": string, "members": [{ "name": string, "role": string }] }
 "closing"               → { "heading"?: string, "subheading"?: string }
 "limits"                → { "heading": string, "tag"?: string, "tag_color"?: "lime"|"pink"|"blue"|"violet"|"coral", "tiers": [{ "label": string, "value": string, "highlighted"?: boolean }], "offer"?: { "label": string, "text": string } }
 `.trim();

@@ -45,7 +45,7 @@ Available slide types and required data schemas:
 "okr"                   → { "heading": string, "items": [{ "title": string, "value": number (0–100), "status": "on-track"|"at-risk"|"behind" }] }
 "chart"                 → { "heading": string, "subheading"?: string, "chart_type": "bar", "data": [{ "label": string, "value": number, "highlight"?: boolean }] }
 "plans"                 → { "heading": string, "items": [{ "title": string, "description": string, "status": "planned"|"in-progress" }] }
-"team-grid"             → { "heading": string, "members": [{ "name": string, "role": string, "emoji": "" }] }  // emoji MUST be empty string — never populate with actual emoji characters
+"team-grid"             → { "heading": string, "members": [{ "name": string, "role": string }] }
 "closing"               → { "heading"?: string, "subheading"?: string }
 "limits"                → { "heading": string, "tag"?: string, "tag_color"?: "lime"|"pink"|"blue"|"violet"|"coral", "tiers": [{ "label": string, "value": string, "highlighted"?: boolean }], "offer"?: { "label": string, "text": string } }
 `.trim();
@@ -89,9 +89,9 @@ const FEW_SHOT_EXAMPLES = `
   { "type": "team-grid", "data": {
       "heading": "The team",
       "members": [
-        { "name": "Oksana Bondar",    "role": "Product Lead",     "emoji": "" },
-        { "name": "Dmytro Koval",     "role": "Growth Engineer",  "emoji": "" },
-        { "name": "Yulia Marchenko",  "role": "Data Analyst",     "emoji": "" }
+        { "name": "Oksana Bondar",    "role": "Product Lead" },
+        { "name": "Dmytro Koval",     "role": "Growth Engineer" },
+        { "name": "Yulia Marchenko",  "role": "Data Analyst" }
       ]
     }
   },
@@ -241,6 +241,18 @@ const EMIT_SLIDES_TOOL = {
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
+// XML injection defense
+// ---------------------------------------------------------------------------
+function xmlEscape(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+// ---------------------------------------------------------------------------
 // Phase C: build style contract from sibling section fills
 // ---------------------------------------------------------------------------
 async function getOrBuildStyleContract(templateId: string, currentFillId: string): Promise<string> {
@@ -269,7 +281,6 @@ async function getOrBuildStyleContract(templateId: string, currentFillId: string
 
   // Extract stylistic signals from sibling slides
   const allHeadings: string[] = [];
-  const allDescriptions: string[] = [];
   const allTypes: string[] = [];
   const allTagColors: string[] = [];
 
@@ -278,8 +289,6 @@ async function getOrBuildStyleContract(templateId: string, currentFillId: string
     for (const slide of slides) {
       allTypes.push(slide.type);
       if (slide.data?.heading) allHeadings.push(slide.data.heading as string);
-      if (slide.data?.description) allDescriptions.push(slide.data.description as string);
-      if (slide.data?.subheading) allDescriptions.push(slide.data.subheading as string);
       if (slide.data?.tag_color) allTagColors.push(slide.data.tag_color as string);
     }
   }
@@ -298,12 +307,14 @@ async function getOrBuildStyleContract(templateId: string, currentFillId: string
 
   // Sample headings (up to 4) for the model to pattern-match on
   const sampleHeadings = allHeadings.slice(0, 4).map(h => `  - "${h}"`).join('\n');
+  // Cap "do not repeat" list at 20 most recent to keep prompt size bounded
+  const dedupHeadings = allHeadings.slice(-20);
 
   const contract = `Voice: ${toneDescriptor}, ${caseDescriptor}, professional direct language (no marketing superlatives).
 ${dominantColor ? `Dominant tag color used so far: ${dominantColor} — prefer to keep accent consistent unless the section type requires contrast.` : ''}
 Heading style samples from other sections (match this rhythm):
 ${sampleHeadings}
-Existing headings in this deck (do NOT repeat them): ${allHeadings.join(' | ')}`;
+Existing headings in this deck (do NOT repeat them): ${dedupHeadings.join(' | ')}`;
 
   styleContractCache.set(templateId, { contract, expiresAt: Date.now() + STYLE_CACHE_TTL_MS });
   return contract;
@@ -592,16 +603,16 @@ Deno.serve(async (req) => {
 
       const urlFetches = new Map<string, string | null>(urlFetchPairs);
 
-      // Build XML user message
+      // Build XML user message (user-supplied values escaped to prevent XML injection)
       const fieldNodes = fieldsDefinition.map((f) => {
         const val = (fill.inputs as Record<string, string>)[f.key] ?? '';
-        const fieldTag = `  <field key="${f.key}" type="${f.type}" label="${f.label}">${val || '(not provided)'}</field>`;
+        const fieldTag = `  <field key="${xmlEscape(f.key)}" type="${xmlEscape(f.type)}" label="${xmlEscape(f.label)}">${xmlEscape(val) || '(not provided)'}</field>`;
 
         if (f.type === 'url' && val?.startsWith('https://')) {
           const fetched = urlFetches.get(f.key);
           const fetchedTag = fetched
-            ? `  <fetched_content url="${val}" status="ok">${fetched.slice(0, 3000)}</fetched_content>`
-            : `  <fetched_content url="${val}" status="fetch_failed">Unable to retrieve — flag this in output instead of inventing content</fetched_content>`;
+            ? `  <fetched_content url="${xmlEscape(val)}" status="ok">${xmlEscape(fetched.slice(0, 3000))}</fetched_content>`
+            : `  <fetched_content url="${xmlEscape(val)}" status="fetch_failed">Unable to retrieve — flag this in output instead of inventing content</fetched_content>`;
           return `${fieldTag}\n${fetchedTag}`;
         }
 
@@ -612,8 +623,8 @@ Deno.serve(async (req) => {
         ? `<prior_sections_style>\n${styleContract}\n</prior_sections_style>\n`
         : '';
 
-      const userMessage = `<section_goal>${section.ai_prompt || 'Generate professional slides that clearly present this team\'s information.'}</section_goal>
-<team_context>${JSON.stringify({ name: fill.team_name, accent: (teamConfig as any).accent })}</team_context>
+      const userMessage = `<section_goal>${xmlEscape(section.ai_prompt || 'Generate professional slides that clearly present this team\'s information.')}</section_goal>
+<team_context>${JSON.stringify({ name: xmlEscape(fill.team_name), accent: xmlEscape((teamConfig as any).accent ?? '') })}</team_context>
 ${priorStyleTag}<inputs>
 ${fieldNodes}
 </inputs>
