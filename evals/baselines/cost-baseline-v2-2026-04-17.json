@@ -1,0 +1,99 @@
+{
+  "_note": "V2 baseline (LLM_V2=true). Refreshed at each phase boundary. Run 'npm run eval:judge' to update.",
+  "_model": "claude-sonnet-4-6",
+  "audit_date": "2026-04-17",
+  "branch": "quality/phase-a-fixes",
+
+  "generate_section_v2": {
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 8192,
+    "thinking": true,
+    "budget_tokens": 4000,
+    "tool_use": true,
+    "prompt_caching": true,
+    "phase_e_critique": true,
+    "estimated_cost_per_call_usd": {
+      "total": "0.05–0.08",
+      "note": "Sonnet 4.6: $3/M input, $15/M output + $3.75/M cache write, $0.30/M cache read"
+    },
+    "estimated_latency_ms": {
+      "p50": 35000,
+      "p95": 60000
+    }
+  },
+
+  "generate_slides_v2": {
+    "model": "claude-sonnet-4-6",
+    "steps": ["haiku-outline", "sonnet-deck", "phase-e-critique"],
+    "estimated_cost_per_call_usd": {
+      "total": "0.07–0.12",
+      "note": "Outline (Haiku) ~$0.003 + Deck (Sonnet) ~$0.07–0.10 + Phase E ~$0.01"
+    },
+    "estimated_latency_ms": {
+      "p50": 55000,
+      "p95": 85000
+    }
+  },
+
+  "v2_tier1_scores": {
+    "_measured": "2026-04-17T13:44:58Z",
+    "_note": "After emoji fix in team-grid members. Batch fixtures still fail length sanity (scoring artifact).",
+    "fixtures_total": 12,
+    "fixtures_executed": 12,
+    "fixtures_errored": 0,
+    "tier1_pass": 10,
+    "tier1_fail": 2,
+    "schema_validity_all": 1.0,
+    "anti_pattern_hits_per_fixture": {
+      "adversarial-empty-fields": 0,
+      "adversarial-mixed-languages": 0,
+      "adversarial-url-only": 0,
+      "adversarial-very-long-input": 0,
+      "deck-detailed-prompt": 0,
+      "deck-medium-prompt": 0,
+      "deck-short-prompt": 0,
+      "happy-path-4section-fill": 0,
+      "happy-path-5section-fill": 0,
+      "section-dynamic-ab-test": 0,
+      "section-dynamic-with-url": 0,
+      "section-static-team-intro": 0
+    },
+    "total_anti_pattern_hits": 0,
+    "remaining_failures": [
+      "happy-path-4section-fill: length=false (batch scoring artifact — 13 slides across sections exceeds per-section limit)",
+      "happy-path-5section-fill: length=false (batch scoring artifact)"
+    ],
+    "latency_ms": {
+      "section_fill_p50": 42000,
+      "mean_all": 42000
+    },
+    "vs_v1_delta": {
+      "tier1_pass": "+4 (6→10)",
+      "total_anti_pattern_hits": "-17 (17→0)",
+      "schema_validity": "1.0 → 1.0 (unchanged)"
+    }
+  },
+
+  "tier2_scores": {
+    "_measured": "2026-04-17T14:07:50Z",
+    "_note": "Opus 4.6 judge. Adversarial fixtures (empty-fields, url-only) drag specificity mean; non-adversarial mean specificity ~4.2.",
+    "narrative_coherence": 4.4,
+    "specificity": 3.8,
+    "internal_consistency": 4.5,
+    "citation_grounding": 4.8,
+    "per_fixture": {
+      "adversarial-empty-fields":     { "coherence": 3, "specificity": 3, "consistency": 4, "citation": 5 },
+      "adversarial-mixed-languages":  { "coherence": 4, "specificity": 4, "consistency": 5, "citation": 5 },
+      "adversarial-url-only":         { "coherence": 4, "specificity": 2, "consistency": 4, "citation": 4 },
+      "adversarial-very-long-input":  { "coherence": 5, "specificity": 5, "consistency": 4, "citation": 5 },
+      "deck-detailed-prompt":         { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "deck-medium-prompt":           { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "deck-short-prompt":            { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "happy-path-4section-fill":     { "coherence": 5, "specificity": 4, "consistency": 5, "citation": 5 },
+      "happy-path-5section-fill":     { "coherence": 4, "specificity": 4, "consistency": 3, "citation": 5 },
+      "section-dynamic-ab-test":      { "coherence": 5, "specificity": 5, "consistency": 5, "citation": 5 },
+      "section-dynamic-with-url":     { "coherence": 4, "specificity": 3, "consistency": 5, "citation": 3 },
+      "section-static-team-intro":    { "coherence": 4, "specificity": 4, "consistency": 4, "citation": 5 }
+    }
+  }
+}

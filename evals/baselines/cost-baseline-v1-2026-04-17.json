@@ -1,0 +1,112 @@
+{
+  "_note": "V1 baseline (LLM_V2=false). Frozen 2026-04-17. Never overwrite — historical reference only.",
+  "_model": "claude-haiku-4-5-20251001",
+  "audit_date": "2026-04-17",
+  "branch": "v2/main",
+
+  "generate_section": {
+    "model": "claude-haiku-4-5-20251001",
+    "max_tokens": 4096,
+    "temperature": null,
+    "thinking": false,
+    "tool_use": false,
+    "caching": false,
+    "prompt_caching": false,
+    "estimated_tokens": {
+      "system_prompt_tokens": 950,
+      "user_message_tokens": 250,
+      "response_tokens_typical": 1100,
+      "total_typical": 2300
+    },
+    "estimated_cost_per_call_usd": {
+      "input": 0.00076,
+      "output": 0.0044,
+      "total": 0.0052,
+      "note": "Haiku 4.5: $0.80/M input, $4.00/M output"
+    },
+    "estimated_latency_ms": {
+      "p50": 4000,
+      "p95": 9000
+    }
+  },
+
+  "generate_slides": {
+    "model": "claude-haiku-4-5-20251001",
+    "max_tokens": 4096,
+    "temperature": null,
+    "thinking": false,
+    "tool_use": false,
+    "caching": false,
+    "estimated_tokens": {
+      "system_prompt_tokens": 1050,
+      "user_message_tokens": 80,
+      "response_tokens_typical": 1800,
+      "total_typical": 2930
+    },
+    "estimated_cost_per_call_usd": {
+      "input": 0.00092,
+      "output": 0.0072,
+      "total": 0.0081,
+      "note": "Haiku 4.5: $0.80/M input, $4.00/M output"
+    },
+    "estimated_latency_ms": {
+      "p50": 5000,
+      "p95": 11000
+    }
+  },
+
+  "cost_per_4section_deck_usd": {
+    "estimate": 0.021,
+    "note": "4 × generate-section calls"
+  },
+
+  "known_issues_at_baseline": [
+    "P1: Model is claude-haiku — too weak for structured slide composition",
+    "P2: No prompt caching — static system prompt sent every call",
+    "P3: JSON parsing via regex fallback — parse failures possible",
+    "P4: No few-shot examples",
+    "P5: DESIGN.md §8 anti-patterns not injected into prompt",
+    "P6: No extended thinking",
+    "P7: User message is flat label:value, no XML tags",
+    "P8: max_tokens 4096 — tight for 6-slide sections",
+    "P9: No cross-section context",
+    "P10: Temperature not set (defaults to 1.0 on API)",
+    "P11: URL/image fields flattened to text string",
+    "P12: No retry/critique loop",
+    "P13: generate-slides prompt is 'Generate a presentation deck about: ${prompt}' — no intake decomposition"
+  ],
+
+  "tier1_scores": {
+    "_measured": "2026-04-17T13:32:18Z",
+    "_note": "V1 path (LLM_V2=false). Batch fixtures (happy-path-*) score combined slides against per-section limits — length=false is a scoring artifact, not a real quality issue.",
+    "fixtures_total": 12,
+    "fixtures_executed": 11,
+    "fixtures_errored": 1,
+    "_error_detail": "deck-detailed-prompt: decks_accent_check constraint — V1 function bug unrelated to generation quality",
+    "tier1_pass": 6,
+    "tier1_fail": 5,
+    "schema_validity_all": 1.0,
+    "anti_pattern_hits_per_fixture": {
+      "adversarial-empty-fields": 1,
+      "adversarial-mixed-languages": 0,
+      "adversarial-url-only": 0,
+      "adversarial-very-long-input": 2,
+      "deck-medium-prompt": 6,
+      "deck-short-prompt": 0,
+      "happy-path-4section-fill": 4,
+      "happy-path-5section-fill": 1,
+      "section-dynamic-ab-test": 0,
+      "section-dynamic-with-url": 0,
+      "section-static-team-intro": 3
+    },
+    "total_anti_pattern_hits": 17,
+    "mean_anti_pattern_hits_per_fixture": 1.5,
+    "latency_ms": {
+      "section_fill_p50": 5000,
+      "section_fill_p95": 7000,
+      "deck_p50": 12000,
+      "batch_4section": 16737,
+      "batch_5section": 25542
+    }
+  }
+}

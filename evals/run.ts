@@ -4,6 +4,7 @@
  * Usage:
  *   npm run eval                  # tier-1 only (cheap, run every commit)
  *   npm run eval:judge            # tier-1 + tier-2 (expensive, run at phase boundaries)
+ *   npm run eval -- --keep-fixtures  # skip cleanup (debug: inspect test data in DB)
  *
  * Required env (set in evals/.env or shell):
  *   SUPABASE_URL            e.g. https://xxx.supabase.co
@@ -25,7 +26,8 @@ import { scoreTier1, type Slide } from './score.js';
 const __dir = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dir, 'fixtures');
 const RESULTS_PATH = join(__dir, `results-${new Date().toISOString().slice(0, 10)}.json`);
-const RUN_JUDGE = process.argv.includes('--judge');
+const RUN_JUDGE      = process.argv.includes('--judge');
+const KEEP_FIXTURES  = process.argv.includes('--keep-fixtures');
 
 function env(key: string, required = true): string {
   const val = process.env[key];
@@ -182,10 +184,12 @@ async function callGenerateSection(setup: {
     console.warn(`  generate-section returned error: ${await res.text()}`);
   }
 
-  // 3. Cleanup via service role (fire and forget)
-  dbDelete('section_fills', fill.id as string).catch(() => {});
-  dbDelete('template_sections', section.id as string).catch(() => {});
-  dbDelete('templates', template.id as string).catch(() => {});
+  // 3. Cleanup — skip when --keep-fixtures is set (useful for debugging)
+  if (!KEEP_FIXTURES) {
+    try { await dbDelete('section_fills', fill.id as string); } catch (e) { console.error('  cleanup section_fills failed:', e); }
+    try { await dbDelete('template_sections', section.id as string); } catch (e) { console.error('  cleanup template_sections failed:', e); }
+    try { await dbDelete('templates', template.id as string); } catch (e) { console.error('  cleanup templates failed:', e); }
+  }
 
   return { slides, engine_used };
 }
