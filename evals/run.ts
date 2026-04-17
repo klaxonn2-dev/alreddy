@@ -46,12 +46,13 @@ try {
   }
 } catch { /* no .env file, rely on shell env */ }
 
-const SUPABASE_URL      = env('SUPABASE_URL');
-const SUPABASE_ANON_KEY = env('SUPABASE_ANON_KEY');
-const TEST_EMAIL        = env('TEST_USER_EMAIL');
-const TEST_PASSWORD     = env('TEST_USER_PASSWORD');
-const TEST_PROJECT_ID   = env('TEST_PROJECT_ID');
-const ANTHROPIC_KEY     = env('ANTHROPIC_API_KEY', RUN_JUDGE);
+const SUPABASE_URL          = env('SUPABASE_URL');
+const SUPABASE_ANON_KEY     = env('SUPABASE_ANON_KEY');
+const SUPABASE_SERVICE_KEY  = env('SUPABASE_SERVICE_ROLE_KEY');  // used for DB setup/teardown (bypasses RLS)
+const TEST_EMAIL            = env('TEST_USER_EMAIL');
+const TEST_PASSWORD         = env('TEST_USER_PASSWORD');
+const TEST_PROJECT_ID       = env('TEST_PROJECT_ID');
+const ANTHROPIC_KEY         = env('ANTHROPIC_API_KEY', RUN_JUDGE);
 
 const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
 
@@ -78,19 +79,21 @@ async function getJwt(): Promise<string> {
 // ---------------------------------------------------------------------------
 // Supabase REST helpers
 // ---------------------------------------------------------------------------
-function restHeaders(jwt: string) {
+
+// Service role headers — bypass RLS, used only for test data setup/teardown
+function adminHeaders() {
   return {
     'Content-Type': 'application/json',
-    'apikey': SUPABASE_ANON_KEY,
-    'Authorization': `Bearer ${jwt}`,
+    'apikey': SUPABASE_SERVICE_KEY,
+    'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
     'Prefer': 'return=representation',
   };
 }
 
-async function dbInsert(table: string, row: Record<string, unknown>, jwt: string): Promise<Record<string, unknown>> {
+async function dbInsert(table: string, row: Record<string, unknown>): Promise<Record<string, unknown>> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
     method: 'POST',
-    headers: restHeaders(jwt),
+    headers: adminHeaders(),
     body: JSON.stringify(row),
   });
   if (!res.ok) throw new Error(`INSERT ${table} failed: ${await res.text()}`);
@@ -98,11 +101,19 @@ async function dbInsert(table: string, row: Record<string, unknown>, jwt: string
   return Array.isArray(data) ? data[0] : data;
 }
 
-async function dbDelete(table: string, id: string, jwt: string): Promise<void> {
+async function dbDelete(table: string, id: string): Promise<void> {
   await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
     method: 'DELETE',
-    headers: restHeaders(jwt),
+    headers: adminHeaders(),
   });
+}
+
+async function dbFetch(path: string): Promise<unknown[]> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error(`GET ${path} failed: ${await res.text()}`);
+  return res.json();
 }
 
 // ---------------------------------------------------------------------------
@@ -114,16 +125,11 @@ async function callGenerateSlides(prompt: string, accent: string, jwt: string): 
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
     body: JSON.stringify({ prompt, project_id: TEST_PROJECT_ID, accent }),
   });
-  // generate-slides returns deck_id/slug/slide_count — we need to fetch slides separately
   if (!res.ok) throw new Error(`generate-slides failed: ${await res.text()}`);
   const { deck_id } = await res.json();
 
-  // Fetch the slides
-  const slidesRes = await fetch(`${SUPABASE_URL}/rest/v1/slides?deck_id=eq.${deck_id}&order=position.asc`, {
-    headers: restHeaders(jwt),
-  });
-  if (!slidesRes.ok) throw new Error(`Fetching slides failed: ${await slidesRes.text()}`);
-  const rows = await slidesRes.json() as Array<{ slide_type: string; data: unknown }>;
+  // Fetch slides via service role (bypasses RLS for read)
+  const rows = await dbFetch(`slides?deck_id=eq.${deck_id}&order=position.asc`) as Array<{ slide_type: string; data: unknown }>;
   return rows.map(r => ({ type: r.slide_type, data: r.data as Record<string, unknown> }));
 }
 
@@ -133,15 +139,14 @@ async function callGenerateSection(setup: {
   team_name: string;
   team_accent: string;
   inputs: Record<string, string>;
-}, jwt: string): Promise<Slide[]> {
-  // 1. Create a minimal template + template_section + section_fill
-  // We need a template_id — create a throwaway template in TEST_PROJECT_ID
+}, jwt: string): Promise<{ slides: Slide[]; engine_used: string }> {
+  // 1. Create test data via service role (bypasses RLS)
   const template = await dbInsert('templates', {
     name: `__eval_${Date.now()}`,
     slug: `eval-${Date.now()}`,
     project_id: TEST_PROJECT_ID,
     team_configs: [{ name: setup.team_name, accent: setup.team_accent, cover_url: '' }],
-  }, jwt);
+  });
 
   const section = await dbInsert('template_sections', {
     template_id: template.id,
@@ -150,16 +155,16 @@ async function callGenerateSection(setup: {
     type: 'dynamic',
     fields_definition: setup.fields_definition,
     ai_prompt: setup.ai_prompt,
-  }, jwt);
+  });
 
   const fill = await dbInsert('section_fills', {
     template_section_id: section.id,
     team_name: setup.team_name,
     status: 'draft',
     inputs: setup.inputs,
-  }, jwt);
+  });
 
-  // 2. Call generate-section
+  // 2. Call generate-section with user JWT (function checks membership)
   const res = await fetch(`${FUNCTIONS_URL}/generate-section`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
@@ -167,23 +172,22 @@ async function callGenerateSection(setup: {
   });
 
   let slides: Slide[] = [];
+  let engine_used = 'unknown';
   if (res.ok) {
-    // Fetch the generated slides from section_fills
-    const fillRes = await fetch(`${SUPABASE_URL}/rest/v1/section_fills?id=eq.${fill.id}`, {
-      headers: restHeaders(jwt),
-    });
-    const [fillRow] = await fillRes.json() as Array<{ slides: Slide[] }>;
+    const respJson = await res.json().catch(() => ({}));
+    engine_used = (respJson as { engine_used?: string }).engine_used ?? 'unknown';
+    const [fillRow] = await dbFetch(`section_fills?id=eq.${fill.id}`) as Array<{ slides: Slide[] }>;
     slides = fillRow?.slides ?? [];
   } else {
     console.warn(`  generate-section returned error: ${await res.text()}`);
   }
 
-  // 3. Cleanup (fire and forget, ignore errors)
-  dbDelete('section_fills', fill.id as string, jwt).catch(() => {});
-  dbDelete('template_sections', section.id as string, jwt).catch(() => {});
-  dbDelete('templates', template.id as string, jwt).catch(() => {});
+  // 3. Cleanup via service role (fire and forget)
+  dbDelete('section_fills', fill.id as string).catch(() => {});
+  dbDelete('template_sections', section.id as string).catch(() => {});
+  dbDelete('templates', template.id as string).catch(() => {});
 
-  return slides;
+  return { slides, engine_used };
 }
 
 // ---------------------------------------------------------------------------
@@ -260,6 +264,7 @@ async function main() {
 
     let slides: Slide[] = [];
     let error: string | null = null;
+    let engineUsed: string | null = null;
     const startMs = Date.now();
 
     try {
@@ -267,13 +272,18 @@ async function main() {
         slides = await callGenerateSlides(fixture.call.prompt, fixture.call.accent, jwt);
 
       } else if (fixture.type === 'generate-section') {
-        slides = await callGenerateSection(fixture.setup, jwt);
+        const r = await callGenerateSection(fixture.setup, jwt);
+        slides = r.slides;
+        engineUsed = r.engine_used;
 
       } else if (fixture.type === 'generate-section-batch') {
         // Run each section sequentially and concatenate slides
         for (const sectionSetup of fixture.sections) {
-          const sectionSlides = await callGenerateSection(sectionSetup, jwt);
-          slides.push(...sectionSlides);
+          const r = await callGenerateSection(sectionSetup, jwt);
+          slides.push(...r.slides);
+          // Mark as fallback if any section fell back
+          if (r.engine_used === 'v1_fallback') engineUsed = 'v1_fallback';
+          else if (engineUsed === null) engineUsed = r.engine_used;
         }
       }
     } catch (e) {
@@ -296,16 +306,21 @@ async function main() {
       console.log(`  tier1: ${icon} schema=${tier1.schemaValidity.score} anti=${tier1.antiPatterns.hitCount} diversity=${tier1.structuralDiversity.score} length=${tier1.lengthSanity.pass}`);
     }
 
+    const v2Failure = engineUsed !== null && engineUsed !== 'v2';
+    if (v2Failure) console.warn(`  ⚠ engine_used=${engineUsed} — excluded from tier2 stats`);
+
     const result: Record<string, unknown> = {
       fixture_id: fixture.id,
       type: fixture.type,
       error,
       slide_count: slides.length,
       latency_ms: latencyMs,
+      engine_used: engineUsed,
+      v2_failure: v2Failure || undefined,
       tier1,
     };
 
-    if (RUN_JUDGE && slides.length > 0) {
+    if (RUN_JUDGE && slides.length > 0 && !v2Failure) {
       console.log('  Running judge…');
       result.tier2 = await runJudge(fixture.id, slides, urlInputs);
       const t2 = result.tier2 as Record<string, number>;
@@ -333,7 +348,8 @@ async function main() {
   };
 
   if (RUN_JUDGE) {
-    const judged = results.filter(r => r.tier2 && !(r.tier2 as { error?: string }).error);
+    // Exclude V1-fallback results — they inflate/deflate V2 stats dishonestly
+    const judged = results.filter(r => r.tier2 && !(r.tier2 as { error?: string }).error && !r.v2_failure);
     const dims = ['narrative_coherence', 'specificity', 'internal_consistency', 'citation_grounding'];
     const means: Record<string, number> = {};
     for (const dim of dims) {

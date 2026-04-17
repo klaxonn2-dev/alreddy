@@ -565,6 +565,7 @@ Deno.serve(async (req) => {
   await supabase.from('section_fills').update({ status: 'generating' }).eq('id', section_fill_id);
 
   let slides: Slide[] = [];
+  let engineUsed: 'v2' | 'v2_retry' | 'v1_fallback' | 'v1' = LLM_V2 ? 'v2' : 'v1';
 
   try {
     if (LLM_V2) {
@@ -625,6 +626,7 @@ Generate 2–6 slides. Start with a section-divider.
       // Fallback to V1 Haiku if V2 fails completely
       if (slides.length === 0) {
         console.warn('[V2] Both attempts returned no slides — falling back to V1 Haiku');
+        engineUsed = 'v1_fallback';
         const v1System = V1_SYSTEM_PROMPT_BASE.replace('{{AI_PROMPT}}', section.ai_prompt || '');
         const v1User = fieldsDefinition
           .map(f => `${f.label}: ${(fill.inputs as Record<string, string>)[f.key] || '(not provided)'}`)
@@ -680,7 +682,7 @@ Generate slides for this team section.`;
   }
 
   return new Response(
-    JSON.stringify({ slide_count: slides.length, v2: LLM_V2 }),
+    JSON.stringify({ slide_count: slides.length, engine_used: engineUsed, v2_attempted: LLM_V2 }),
     { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   );
 });
