@@ -1,0 +1,13 @@
+{
+  "id": "deck-detailed-prompt",
+  "type": "generate-slides",
+  "description": "Detailed multi-paragraph prompt — tests narrative coherence and slide count discipline.",
+  "call": {
+    "prompt": "Product update presentation for the Hily app, Q2 2026. Audience: company leadership and investors.\n\nWe shipped three major features: (1) AI-powered match explanations — shows users why they were matched, increased swipe-right rate by 6.1%; (2) video intros — 45-second video clips on profiles, early cohort shows 2.3x message rate vs no-video users; (3) safety score — background-verified badge, users with badge get 31% more matches.\n\nKey metrics this quarter: DAU grew from 2.1M to 2.6M (+23.8%), D30 retention improved from 22% to 26%, revenue run rate reached $4.2M ARR.\n\nQ3 roadmap: launch video calls feature (in-app), expand AI match explanations to premium tier only, A/B test new onboarding flow targeting younger demographic.\n\nTeam: 28 people across product, engineering, data. Grew by 4 hires in Q2.",
+    "accent": "sky"
+  },
+  "rubric": {
+    "acceptance": "Should be 8–12 slides. Must reference specific metrics from prompt (6.1%, 2.3x, 31%, 2.6M DAU, $4.2M ARR). Heading length ≤ 80 chars. No invented metrics.",
+    "url_inputs": []
+  }
+}

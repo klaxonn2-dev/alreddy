@@ -1,0 +1,13 @@
+{
+  "id": "deck-medium-prompt",
+  "type": "generate-slides",
+  "description": "Medium prompt with concrete topics — tests specificity and type selection.",
+  "call": {
+    "prompt": "Q2 all-hands for a dating app product team. Cover: new matching algorithm results (D7 retention +8.3%), monetisation experiment (paywall A/B test, +14% subscription conversion), roadmap for Q3 (3 items), and team OKR status.",
+    "accent": "lime"
+  },
+  "rubric": {
+    "acceptance": "Should include results or metric-grid for the metrics. OKR slide expected. Roadmap/plans expected. Numbers from prompt must appear in output, not invented ones.",
+    "url_inputs": []
+  }
+}

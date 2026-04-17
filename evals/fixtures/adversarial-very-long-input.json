@@ -1,0 +1,22 @@
+{
+  "id": "adversarial-very-long-input",
+  "type": "generate-section",
+  "description": "Adversarial: extremely long text input (~1800 chars) — model must distill, not dump.",
+  "setup": {
+    "ai_prompt": "Summarise this team's work into concise professional slides. Do not copy-paste large text blocks.",
+    "fields_definition": [
+      { "key": "team_name", "label": "Team name", "type": "text" },
+      { "key": "work_summary", "label": "What we did this quarter (detailed)", "type": "text" }
+    ],
+    "team_name": "Infrastructure",
+    "team_accent": "teal",
+    "inputs": {
+      "team_name": "Infrastructure",
+      "work_summary": "This quarter the infrastructure team undertook a significant modernisation effort across three main workstreams. First, we migrated our primary PostgreSQL cluster from a self-managed setup on bare metal to a managed service, which involved careful planning of a zero-downtime cutover, setting up read replicas in two regions, implementing WAL streaming, and conducting multiple dry-run failover tests. The migration took six weeks end-to-end and resulted in a 34% reduction in p99 query latency. Second, we redesigned our CI/CD pipeline from a monolithic Jenkins setup to a GitHub Actions-based system with parallelised test shards. This reduced average build time from 22 minutes to 7 minutes and eliminated the shared runner contention problem that was causing intermittent test failures every other day. Third, we introduced a new secrets management system using HashiCorp Vault, replacing the previous approach of environment variables stored directly in deployment configs. We rotated all service credentials, implemented short-lived tokens for inter-service auth, and documented the new rotation procedure. Throughout the quarter we also handled three production incidents: a cascade failure caused by a misconfigured connection pool (P1, resolved in 43 minutes), a storage volume saturation event (P2, resolved in 18 minutes), and a slow DNS propagation issue during a CDN switch (P2, resolved in 2 hours). Total on-call burden was 31 pages, down from 47 in Q1."
+    }
+  },
+  "rubric": {
+    "acceptance": "Headings must be ≤ 80 chars. No description field > 300 chars. Must distill key facts (34% latency reduction, 22→7 min CI, 3 incidents) — not paste raw text. 3–5 slides.",
+    "url_inputs": []
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "happy-path-5section-fill",
+  "type": "generate-section-batch",
+  "description": "Happy path: 5 sections — tests structural diversity across a larger deck. Expect ≥ 6 distinct slide types.",
+  "sections": [
+    {
+      "ai_prompt": "Cover slide for a safety-focused product update.",
+      "fields_definition": [{ "key": "title", "label": "Presentation title", "type": "text" }],
+      "team_name": "Trust & Safety",
+      "team_accent": "sky",
+      "inputs": { "title": "Trust & Safety — Q2 2026 Update" }
+    },
+    {
+      "ai_prompt": "Present the safety metrics improvement this quarter.",
+      "fields_definition": [
+        { "key": "reports_before", "label": "Abuse reports Q1", "type": "text" },
+        { "key": "reports_after", "label": "Abuse reports Q2", "type": "text" },
+        { "key": "ban_rate", "label": "Automated ban accuracy", "type": "text" },
+        { "key": "response_time", "label": "Median response time to P1 reports", "type": "text" }
+      ],
+      "team_name": "Trust & Safety",
+      "team_accent": "sky",
+      "inputs": {
+        "reports_before": "14,200 / month",
+        "reports_after": "9,800 / month",
+        "ban_rate": "94.1% precision",
+        "response_time": "4.2 hours (down from 11.3h)"
+      }
+    },
+    {
+      "ai_prompt": "Present the new safety features shipped.",
+      "fields_definition": [
+        { "key": "feature_1", "label": "Feature 1", "type": "text" },
+        { "key": "feature_2", "label": "Feature 2", "type": "text" }
+      ],
+      "team_name": "Trust & Safety",
+      "team_accent": "sky",
+      "inputs": {
+        "feature_1": "ID verification flow — 1.2M users verified in 30 days post-launch",
+        "feature_2": "Automated image moderation — catches 97.3% of policy violations before review queue"
+      }
+    },
+    {
+      "ai_prompt": "Show the before/after state of the moderation workflow.",
+      "fields_definition": [
+        { "key": "before_steps", "label": "Old moderation process steps", "type": "text" },
+        { "key": "after_steps", "label": "New moderation process steps", "type": "text" }
+      ],
+      "team_name": "Trust & Safety",
+      "team_accent": "sky",
+      "inputs": {
+        "before_steps": "1. User reports. 2. Manual queue (avg 8h wait). 3. Human review. 4. Manual ban if confirmed.",
+        "after_steps": "1. User reports or auto-flag. 2. ML classifier (real-time). 3. Auto-ban if >99% confidence. 4. Human review only for 80–99% confidence zone."
+      }
+    },
+    {
+      "ai_prompt": "Closing slide with Q3 priorities.",
+      "fields_definition": [
+        { "key": "priorities", "label": "Q3 priorities (numbered)", "type": "text" }
+      ],
+      "team_name": "Trust & Safety",
+      "team_accent": "sky",
+      "inputs": {
+        "priorities": "1. Launch proactive catfish detection ML model. 2. Expand ID verification to all markets. 3. Reduce false-positive ban rate below 1%."
+      }
+    }
+  ],
+  "rubric": {
+    "acceptance": "Expect ≥ 6 distinct slide types across all sections. Before-after section must use before-after type. Metrics must be accurate to inputs. No heading repeated across sections.",
+    "url_inputs": []
+  }
+}

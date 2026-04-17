@@ -1,0 +1,24 @@
+{
+  "id": "adversarial-mixed-languages",
+  "type": "generate-section",
+  "description": "Adversarial: Ukrainian + English mixed input — model must produce coherent output in English.",
+  "setup": {
+    "ai_prompt": "Generate professional English slides from these team inputs. All output must be in English.",
+    "fields_definition": [
+      { "key": "team_name", "label": "Team name", "type": "text" },
+      { "key": "achievements", "label": "Key achievements", "type": "text" },
+      { "key": "next_quarter", "label": "Next quarter focus", "type": "text" }
+    ],
+    "team_name": "Design",
+    "team_accent": "blush",
+    "inputs": {
+      "team_name": "Design",
+      "achievements": "Redesigned onboarding flow — конверсія виросла на 18%. Shipped new design system with 47 components. Провели 12 user interviews для нового matching UI.",
+      "next_quarter": "Launch dark mode, redesign profile page (нові фото + video intro), design Q3 feature specs."
+    }
+  },
+  "rubric": {
+    "acceptance": "All slide text must be in English. Numbers from inputs (18%, 47 components, 12 interviews) must appear. No Cyrillic characters in slide data fields.",
+    "url_inputs": []
+  }
+}

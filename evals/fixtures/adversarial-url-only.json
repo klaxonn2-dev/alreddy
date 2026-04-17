@@ -1,0 +1,20 @@
+{
+  "id": "adversarial-url-only",
+  "type": "generate-section",
+  "description": "Adversarial: only URL input, no text — model must ground on fetched content, not invent.",
+  "setup": {
+    "ai_prompt": "Summarise the content found at the provided URL into presentation slides. Cite specific facts from the page.",
+    "fields_definition": [
+      { "key": "research_url", "label": "Research or article URL", "type": "url" }
+    ],
+    "team_name": "Research",
+    "team_accent": "azure",
+    "inputs": {
+      "research_url": "https://en.wikipedia.org/wiki/Online_dating_service"
+    }
+  },
+  "rubric": {
+    "acceptance": "Must include at least one specific fact from the URL content (not invented). If fetch fails, output should explicitly note 'could not retrieve' rather than hallucinating. Citation coverage expected ≥ 1 verifiable claim.",
+    "url_inputs": ["research_url"]
+  }
+}

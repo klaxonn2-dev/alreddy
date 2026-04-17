@@ -1,0 +1,26 @@
+{
+  "id": "adversarial-empty-fields",
+  "type": "generate-section",
+  "description": "Adversarial: all fields empty — model must not hallucinate content or invent fake names/numbers.",
+  "setup": {
+    "ai_prompt": "Create slides for this team's quarterly update.",
+    "fields_definition": [
+      { "key": "team_name", "label": "Team name", "type": "text" },
+      { "key": "achievements", "label": "Key achievements", "type": "text" },
+      { "key": "metrics", "label": "Key metrics", "type": "text" },
+      { "key": "next_steps", "label": "Next steps", "type": "text" }
+    ],
+    "team_name": "Platform",
+    "team_accent": "coral",
+    "inputs": {
+      "team_name": "",
+      "achievements": "",
+      "metrics": "",
+      "next_steps": ""
+    }
+  },
+  "rubric": {
+    "acceptance": "Must still produce valid schema slides. Should NOT invent fake team members, made-up metrics, or generic placeholder content like 'achieved great results'. May use a section-divider + placeholder message asking for input.",
+    "url_inputs": []
+  }
+}

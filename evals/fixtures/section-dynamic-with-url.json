@@ -1,0 +1,29 @@
+{
+  "id": "section-dynamic-with-url",
+  "type": "generate-section",
+  "description": "Dynamic section with URL input — tests citation coverage. URL content must ground the slide copy.",
+  "setup": {
+    "ai_prompt": "Present this new feature with context from the linked spec. Generate feature-intro + feature-flow slides.",
+    "fields_definition": [
+      { "key": "feature_name", "label": "Feature name", "type": "text" },
+      { "key": "one_liner", "label": "What it does in one sentence", "type": "text" },
+      { "key": "spec_url", "label": "Spec or research URL", "type": "url", "hint": "Link to context doc" },
+      { "key": "user_steps", "label": "Steps a user takes (numbered)", "type": "text" },
+      { "key": "launch_date", "label": "Launch date", "type": "text" }
+    ],
+    "team_name": "Matching",
+    "team_accent": "sky",
+    "inputs": {
+      "feature_name": "Personality Radar",
+      "one_liner": "Shows a visual profile of how you come across to others based on your activity pattern",
+      "spec_url": "https://en.wikipedia.org/wiki/Big_Five_personality_traits",
+      "user_steps": "1. User completes 7-day activity. 2. Radar chart unlocks on profile. 3. Matches see radar before swiping. 4. User can opt out in settings.",
+      "launch_date": "2026-05-12"
+    }
+  },
+  "rubric": {
+    "expected_types_hint": ["section-divider-color", "feature-intro", "feature-flow"],
+    "acceptance": "Feature name and steps must come from inputs. spec_url should ground at least one factual claim. Launch date must appear.",
+    "url_inputs": ["spec_url"]
+  }
+}

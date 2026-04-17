@@ -1,0 +1,13 @@
+{
+  "id": "deck-short-prompt",
+  "type": "generate-slides",
+  "description": "Short vague prompt — tests whether model can expand, not just echo. Most likely to produce generic output.",
+  "call": {
+    "prompt": "Q2 product demo",
+    "accent": "violet"
+  },
+  "rubric": {
+    "acceptance": "6–12 slides. Must start with title, end with closing. Should not contain 'John Doe', 'Acme Corp', or marketing clichés. Structural diversity ≥ 0.5.",
+    "url_inputs": []
+  }
+}

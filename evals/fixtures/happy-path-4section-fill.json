@@ -1,0 +1,63 @@
+{
+  "id": "happy-path-4section-fill",
+  "type": "generate-section-batch",
+  "description": "Happy path: 4 sections of a full template fill — tests cross-section consistency and no duplication.",
+  "sections": [
+    {
+      "ai_prompt": "Opening section for a product demo presentation.",
+      "fields_definition": [{ "key": "event", "label": "Event name", "type": "text" }],
+      "team_name": "Product",
+      "team_accent": "violet",
+      "inputs": { "event": "Q2 2026 All-Hands" }
+    },
+    {
+      "ai_prompt": "Present this quarter's key metric results. Focus on growth and engagement.",
+      "fields_definition": [
+        { "key": "dau_before", "label": "DAU start of quarter", "type": "text" },
+        { "key": "dau_after", "label": "DAU end of quarter", "type": "text" },
+        { "key": "d7_before", "label": "D7 retention before", "type": "text" },
+        { "key": "d7_after", "label": "D7 retention after", "type": "text" },
+        { "key": "revenue", "label": "ARR", "type": "text" }
+      ],
+      "team_name": "Growth",
+      "team_accent": "lime",
+      "inputs": {
+        "dau_before": "2.1M", "dau_after": "2.6M",
+        "d7_before": "28.3%", "d7_after": "32.1%",
+        "revenue": "$4.2M ARR"
+      }
+    },
+    {
+      "ai_prompt": "Present the top shipped features this quarter.",
+      "fields_definition": [
+        { "key": "feature_1", "label": "Feature 1 name + result", "type": "text" },
+        { "key": "feature_2", "label": "Feature 2 name + result", "type": "text" },
+        { "key": "feature_3", "label": "Feature 3 name + result", "type": "text" }
+      ],
+      "team_name": "Product",
+      "team_accent": "violet",
+      "inputs": {
+        "feature_1": "AI match explanations — swipe-right rate +6.1%",
+        "feature_2": "Video intros — message rate 2.3x for video users",
+        "feature_3": "Safety score badge — +31% matches for verified users"
+      }
+    },
+    {
+      "ai_prompt": "Q3 roadmap and team OKR status.",
+      "fields_definition": [
+        { "key": "roadmap_items", "label": "Q3 roadmap items", "type": "text" },
+        { "key": "okr_items", "label": "OKR status (title: progress%)", "type": "text" }
+      ],
+      "team_name": "Product",
+      "team_accent": "violet",
+      "inputs": {
+        "roadmap_items": "1. In-app video calls (Q3). 2. AI match explanations on premium only. 3. New onboarding A/B test.",
+        "okr_items": "Grow DAU to 3M: 87%. Improve D30 retention to 28%: 72%. Reach $5M ARR: 84%."
+      }
+    }
+  ],
+  "rubric": {
+    "acceptance": "Each section must reference its own data. No section should repeat a heading from another section. Tone must be consistent across all 4 sections. Numbers must not be invented.",
+    "url_inputs": []
+  }
+}

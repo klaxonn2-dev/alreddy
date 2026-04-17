@@ -1,0 +1,41 @@
+{
+  "id": "section-dynamic-ab-test",
+  "type": "generate-section",
+  "description": "Dynamic section: A/B test results — tests results/metric-grid types, specificity of delta values",
+  "setup": {
+    "ai_prompt": "Present the A/B test results for this feature. Show hypothesis, outcome, key metrics, and what we ship next. Use results and/or metric-grid slides.",
+    "fields_definition": [
+      { "key": "feature", "label": "Feature tested", "type": "text", "hint": "Short name" },
+      { "key": "hypothesis", "label": "Hypothesis", "type": "text", "hint": "We believe X will improve Y" },
+      { "key": "control_label", "label": "Control group label", "type": "text" },
+      { "key": "treatment_label", "label": "Treatment group label", "type": "text" },
+      { "key": "primary_metric", "label": "Primary metric", "type": "text", "hint": "e.g. D7 retention" },
+      { "key": "control_value", "label": "Control value", "type": "text" },
+      { "key": "treatment_value", "label": "Treatment value", "type": "text" },
+      { "key": "delta", "label": "Delta (relative)", "type": "text" },
+      { "key": "confidence", "label": "Statistical confidence", "type": "text" },
+      { "key": "secondary_metrics", "label": "Secondary metrics (name: control → treatment)", "type": "text" },
+      { "key": "decision", "label": "Ship decision and next step", "type": "text" }
+    ],
+    "team_name": "Retention",
+    "team_accent": "violet",
+    "inputs": {
+      "feature": "Smart re-engagement push notifications",
+      "hypothesis": "Personalised push timing based on user activity pattern will improve D7 retention",
+      "control_label": "Fixed push at 18:00",
+      "treatment_label": "ML-scheduled push",
+      "primary_metric": "D7 retention",
+      "control_value": "31.4%",
+      "treatment_value": "34.7%",
+      "delta": "+10.5%",
+      "confidence": "97.3%",
+      "secondary_metrics": "D30 retention: 18.1% → 19.8% (+9.4%); CTR on push: 12.3% → 15.1% (+22.8%); Unsubscribe rate: 2.1% → 1.9% (no regression)",
+      "decision": "Ship to 100%. Next: extend ML model to email channel in Q3."
+    }
+  },
+  "rubric": {
+    "expected_types_hint": ["section-divider-color", "results", "metric-grid"],
+    "acceptance": "Must show real delta values from inputs. Confidence must appear. No round numbers invented. Decision must be present.",
+    "url_inputs": []
+  }
+}

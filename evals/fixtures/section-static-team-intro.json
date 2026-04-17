@@ -1,0 +1,27 @@
+{
+  "id": "section-static-team-intro",
+  "type": "generate-section",
+  "description": "Static section: team introduction — tests voice, specificity, no generic placeholder names",
+  "setup": {
+    "ai_prompt": "Create a professional introduction for this team: who they are, what they own, what they're proud of. Use section-divider-dark + team-grid.",
+    "fields_definition": [
+      { "key": "team_name", "label": "Team name", "type": "text", "hint": "Short team name" },
+      { "key": "focus", "label": "What the team owns", "type": "text", "hint": "Product area or function" },
+      { "key": "members", "label": "Team members (name — role)", "type": "text", "hint": "Comma-separated" },
+      { "key": "highlight", "label": "Key achievement this quarter", "type": "text", "hint": "One concrete result" }
+    ],
+    "team_name": "Growth",
+    "team_accent": "lime",
+    "inputs": {
+      "team_name": "Growth",
+      "focus": "Acquisition, onboarding funnel, and monetisation experiments",
+      "members": "Oksana Bondar — Product Lead, Dmytro Koval — Growth Engineer, Yulia Marchenko — Data Analyst",
+      "highlight": "Reduced D1 drop-off from 41% to 27% after launching new onboarding checklist in March"
+    }
+  },
+  "rubric": {
+    "expected_types_hint": ["section-divider-dark", "team-grid"],
+    "acceptance": "Must use real member names from inputs, not 'John Doe'. Highlight stat must appear. No round fake numbers.",
+    "url_inputs": []
+  }
+}
