@@ -3,6 +3,7 @@
 // Deploy: npx supabase functions deploy generate-section --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@^2';
 import { safeFetch } from '../_shared/ssrf.ts';
+import { critiqueAndResolve } from '../_shared/critique.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +15,8 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 );
 
-const LLM_V2 = Deno.env.get('LLM_V2') === 'true';
+const LLM_V2     = Deno.env.get('LLM_V2') === 'true';
+const LLM_REFINE = Deno.env.get('LLM_REFINE') !== 'false'; // default true; set to 'false' to disable Phase E
 
 // ---------------------------------------------------------------------------
 // Phase C: cross-section style contract cache (5-minute TTL)
@@ -622,6 +624,15 @@ Generate 2–6 slides. Start with a section-divider.
 </constraints>`;
 
       slides = await callV2WithRetry(userMessage, anthropicKey);
+
+      // Phase E: critique + resolve on V2 output
+      if (LLM_REFINE && slides.length > 0) {
+        slides = await critiqueAndResolve(slides, {
+          anthropicKey,
+          sectionTitle: section.name,
+          styleContract,
+        });
+      }
 
       // Fallback to V1 Haiku if V2 fails completely
       if (slides.length === 0) {

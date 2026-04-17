@@ -3,6 +3,7 @@
 // Deploy: npx supabase functions deploy generate-slides
 // Budget: Step1 ~5s (Haiku outline), Step2 ~40–70s (Sonnet deck), Phase E critique ~10s — total < 90s
 import { createClient } from 'npm:@supabase/supabase-js@^2';
+import { critiqueAndResolve as _critiqueAndResolveShared } from '../_shared/critique.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -119,29 +120,6 @@ const EMIT_DECK_TOOL = {
   },
 };
 
-const EMIT_CRITIQUE_TOOL = {
-  name: 'emit_critique',
-  description: 'List all anti-pattern violations found in the deck.',
-  input_schema: {
-    type: 'object',
-    required: ['violations'],
-    properties: {
-      violations: {
-        type: 'array',
-        items: {
-          type: 'object',
-          required: ['slide_index', 'field_path', 'issue', 'suggested_fix'],
-          properties: {
-            slide_index:    { type: 'integer' },
-            field_path:     { type: 'string', description: 'e.g. "data.heading"' },
-            issue:          { type: 'string', description: 'What the violation is' },
-            suggested_fix:  { type: 'string', description: 'Concrete replacement text' },
-          },
-        },
-      },
-    },
-  },
-};
 
 // ---------------------------------------------------------------------------
 // V2 system prompt (cached)
@@ -311,103 +289,15 @@ Accent color family: ${accent}
 // ---------------------------------------------------------------------------
 // Phase E — critique pass (Haiku) + resolve pass (Sonnet)
 // ---------------------------------------------------------------------------
+// Delegates to _shared/critique.ts; this wrapper handles the deck envelope
+// and enforces the minimum slide count gate for decks (< 6 slides skipped).
 async function critiqueAndResolve(
   deck: { title: string; tagline: string; slides: Slide[] },
   anthropicKey: string,
 ): Promise<{ title: string; tagline: string; slides: Slide[] }> {
-  if (!LLM_REFINE || deck.slides.length <= 6) return deck;
-
-  // Step E1: Haiku critique
-  const critiqueRes = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': anthropicKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
-      system: `You are a presentation quality checker. Review the deck for anti-pattern violations only.
-
-${ANTI_PATTERNS_BLOCK}
-
-Call emit_critique with a list of violations. If there are none, return an empty violations array. Be concise — one entry per violation.
-You MUST call the emit_critique tool.`,
-      tools: [EMIT_CRITIQUE_TOOL],
-      tool_choice: { type: 'tool', name: 'emit_critique' },
-      messages: [{
-        role: 'user',
-        content: `Review this deck for anti-pattern violations:\n\n${JSON.stringify(deck.slides, null, 2)}`,
-      }],
-    }),
-  });
-
-  if (!critiqueRes.ok) {
-    console.warn('[Phase E] Critique call failed — skipping resolve');
-    return deck;
-  }
-
-  const critiqueData = await critiqueRes.json();
-  const critiqueTool = critiqueData.content?.find((b: { type: string }) => b.type === 'tool_use');
-  const violations = (critiqueTool?.input?.violations ?? []) as Array<{
-    slide_index: number; field_path: string; issue: string; suggested_fix: string;
-  }>;
-
-  console.log(`[Phase E] Critique found ${violations.length} violation(s)`);
-  if (violations.length === 0) return deck;
-
-  // Step E2: Sonnet resolve (cached system prompt already warm)
-  const resolveRes = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': anthropicKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-beta': 'prompt-caching-2024-07-31',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 8192,
-      temperature: 1.0,
-      system: [
-        {
-          type: 'text',
-          text: V2_DECK_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      tools: [EMIT_DECK_TOOL],
-      tool_choice: { type: 'any' },
-      messages: [{
-        role: 'user',
-        content: `The deck below has anti-pattern violations that must be fixed. Apply the suggested fixes and emit the corrected deck via emit_deck.
-
-<original_deck>${JSON.stringify(deck, null, 2)}</original_deck>
-
-<violations>
-${violations.map(v => `- Slide ${v.slide_index} / ${v.field_path}: ${v.issue}\n  Fix: ${v.suggested_fix}`).join('\n')}
-</violations>
-
-Fix exactly these violations. Do not change anything else. Call emit_deck with the corrected deck.`,
-      }],
-    }),
-  });
-
-  if (!resolveRes.ok) {
-    console.warn('[Phase E] Resolve call failed — returning original deck');
-    return deck;
-  }
-
-  const resolveData = await resolveRes.json();
-  const resolveTool = resolveData.content?.find((b: { type: string }) => b.type === 'tool_use');
-  if (!resolveTool?.input) {
-    console.warn('[Phase E] Resolve did not call emit_deck — returning original deck');
-    return deck;
-  }
-
-  console.log('[Phase E] Violations resolved');
-  return resolveTool.input;
+  if (!LLM_REFINE || deck.slides.length < 6) return deck;
+  const fixed = await _critiqueAndResolveShared(deck.slides, { anthropicKey });
+  return { ...deck, slides: fixed };
 }
 
 // ---------------------------------------------------------------------------
