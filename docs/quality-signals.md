@@ -87,6 +87,54 @@ LIMIT 20;
 
 ---
 
+## Token usage and cost dashboard
+
+Migration `027_ai_usage_tokens.sql` adds `engine`, `model`, `cache_*_input_tokens`, `latency_ms`, and `template_id` columns to `ai_usage`.
+
+### Per-engine cost query (last 7 days)
+
+```sql
+-- Cost per section per engine, last 7 days
+SELECT engine, model,
+       count(*)                                       AS calls,
+       sum(input_tokens)                              AS in_tok,
+       sum(output_tokens)                             AS out_tok,
+       sum(cache_read_input_tokens)                   AS cache_hits,
+       sum(cache_creation_input_tokens)               AS cache_writes,
+       avg(latency_ms)::int                           AS p50_latency
+FROM ai_usage
+WHERE created_at > now() - interval '7 days'
+GROUP BY engine, model
+ORDER BY in_tok DESC;
+```
+
+**Cache hit rate** (proves prompt caching is working):
+
+```sql
+SELECT
+  ROUND(
+    sum(cache_read_input_tokens)::numeric
+    / NULLIF(sum(cache_read_input_tokens) + sum(cache_creation_input_tokens), 0) * 100,
+    1
+  ) AS cache_hit_pct
+FROM ai_usage
+WHERE engine = 'v2' AND created_at > now() - interval '7 days';
+```
+
+**Target**: cache_hit_pct ≥ 15% for style-contract-heavy workloads after 2+ days of traffic.
+
+**V1 fallback rate** (should trend to 0):
+
+```sql
+SELECT
+  count(*) FILTER (WHERE engine = 'v1_fallback') AS fallbacks,
+  count(*) FILTER (WHERE engine = 'v2')          AS successes
+FROM ai_usage
+WHERE created_at > now() - interval '7 days';
+```
+
+---
+
 ## Eval runner (deterministic, run each commit)
 
 ```bash

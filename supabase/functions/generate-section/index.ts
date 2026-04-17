@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2';
 import { safeFetch } from '../_shared/ssrf.ts';
 import { critiqueAndResolve } from '../_shared/critique.ts';
+import { logUsage } from '../_shared/usage.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -336,7 +337,7 @@ async function callV2(
   userMessageContent: string | unknown[],
   anthropicKey: string,
   useThinking = true,
-): Promise<{ slides: Slide[]; inputTokens: number; outputTokens: number }> {
+): Promise<{ slides: Slide[]; inputTokens: number; outputTokens: number; cacheCreationTokens: number; cacheReadTokens: number }> {
   const body: Record<string, unknown> = {
     model: 'claude-sonnet-4-6',
     max_tokens: 8192,
@@ -381,7 +382,13 @@ async function callV2(
   if (!toolUse) {
     // Model didn't call the tool — log and return empty
     console.error('[V2] Model did not call emit_slides. Content:', JSON.stringify(data.content));
-    return { slides: [], inputTokens: usage.input_tokens ?? 0, outputTokens: usage.output_tokens ?? 0 };
+    return {
+      slides: [],
+      inputTokens: usage.input_tokens ?? 0,
+      outputTokens: usage.output_tokens ?? 0,
+      cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
+      cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+    };
   }
 
   const slides = (toolUse.input?.slides ?? []) as Slide[];
@@ -389,19 +396,23 @@ async function callV2(
     slides,
     inputTokens: usage.input_tokens ?? 0,
     outputTokens: usage.output_tokens ?? 0,
+    cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
+    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
   };
 }
 
 // ---------------------------------------------------------------------------
 // V2: retry without thinking if model skips tool
 // ---------------------------------------------------------------------------
+type V2Result = { slides: Slide[]; inputTokens: number; outputTokens: number; cacheCreationTokens: number; cacheReadTokens: number; retried: boolean };
+
 async function callV2WithRetry(
   userMessageContent: string | unknown[],
   anthropicKey: string,
-): Promise<Slide[]> {
-  const { slides } = await callV2(userMessageContent, anthropicKey, true);
+): Promise<V2Result> {
+  const first = await callV2(userMessageContent, anthropicKey, true);
 
-  if (slides.length > 0) return slides;
+  if (first.slides.length > 0) return { ...first, retried: false };
 
   console.warn('[V2] First attempt returned no slides — retrying with tool_choice:any, no thinking');
 
@@ -436,8 +447,16 @@ async function callV2WithRetry(
   if (!res.ok) throw new Error(`Retry API error ${res.status}: ${await res.text()}`);
 
   const data = await res.json();
+  const usage = data.usage ?? {};
   const toolUse = data.content?.find((b: { type: string }) => b.type === 'tool_use');
-  return (toolUse?.input?.slides ?? []) as Slide[];
+  return {
+    slides: (toolUse?.input?.slides ?? []) as Slide[],
+    inputTokens: usage.input_tokens ?? 0,
+    outputTokens: usage.output_tokens ?? 0,
+    cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
+    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+    retried: true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -568,6 +587,8 @@ Deno.serve(async (req) => {
 
   let slides: Slide[] = [];
   let engineUsed: 'v2' | 'v2_retry' | 'v1_fallback' | 'v1' = LLM_V2 ? 'v2' : 'v1';
+  const genStartMs = Date.now();
+  let genTokens: { input: number; output: number; cacheCreate: number; cacheRead: number } = { input: 0, output: 0, cacheCreate: 0, cacheRead: 0 };
 
   try {
     if (LLM_V2) {
@@ -623,7 +644,10 @@ ${styleContract ? 'Match the voice and heading rhythm described in <prior_sectio
 Generate 2–6 slides. Start with a section-divider.
 </constraints>`;
 
-      slides = await callV2WithRetry(userMessage, anthropicKey);
+      const v2Result = await callV2WithRetry(userMessage, anthropicKey);
+      slides = v2Result.slides;
+      if (v2Result.retried) engineUsed = 'v2_retry';
+      genTokens = { input: v2Result.inputTokens, output: v2Result.outputTokens, cacheCreate: v2Result.cacheCreationTokens, cacheRead: v2Result.cacheReadTokens };
 
       // Phase E: critique + resolve on V2 output
       if (LLM_REFINE && slides.length > 0) {
@@ -691,6 +715,21 @@ Generate slides for this team section.`;
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
+
+  // Log token usage (fire-and-forget)
+  const logTemplateId: string = (fill.template_sections as any).templates?.id ?? '';
+  logUsage(supabase, {
+    user_id: user.id,
+    template_id: logTemplateId || undefined,
+    engine: engineUsed,
+    model: (engineUsed === 'v1' || engineUsed === 'v1_fallback') ? 'claude-haiku-4-5-20251001' : 'claude-sonnet-4-6',
+    input_tokens: genTokens.input,
+    output_tokens: genTokens.output,
+    cache_creation_input_tokens: genTokens.cacheCreate,
+    cache_read_input_tokens: genTokens.cacheRead,
+    latency_ms: Date.now() - genStartMs,
+    status: engineUsed === 'v1_fallback' ? 'fallback' : 'ok',
+  });
 
   return new Response(
     JSON.stringify({ slide_count: slides.length, engine_used: engineUsed, v2_attempted: LLM_V2 }),

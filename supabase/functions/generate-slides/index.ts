@@ -4,6 +4,7 @@
 // Budget: Step1 ~5s (Haiku outline), Step2 ~40–70s (Sonnet deck), Phase E critique ~10s — total < 90s
 import { createClient } from 'npm:@supabase/supabase-js@^2';
 import { critiqueAndResolve as _critiqueAndResolveShared } from '../_shared/critique.ts';
+import { logUsage } from '../_shared/usage.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -398,6 +399,7 @@ Deno.serve(async (req) => {
   }
 
   let deck: { title: string; tagline: string; slides: Slide[] };
+  const genStartMs = Date.now();
 
   try {
     if (LLM_V2) {
@@ -419,6 +421,15 @@ Deno.serve(async (req) => {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
+
+  // Log generation usage (fire-and-forget; token counts tracked at function level)
+  logUsage(supabase, {
+    user_id: user.id,
+    engine: LLM_V2 ? 'deck' : 'v1',
+    model: LLM_V2 ? 'claude-sonnet-4-6' : 'claude-haiku-4-5-20251001',
+    latency_ms: Date.now() - genStartMs,
+    status: 'ok',
+  });
 
   if (!deck.slides?.length) {
     return new Response(JSON.stringify({ error: 'AI returned no slides' }), {
